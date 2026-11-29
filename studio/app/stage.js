@@ -278,7 +278,7 @@ function renderGuests(fresh) {
     </li>`).join("");
 }
 
-// «Mandádsela a vuestra pareja»: un enlace con sus datos (sin fotos) en el #, que no llega a
+// «Compartir con mi pareja»: un enlace con sus datos (sin fotos) en el #, que no llega a
 // ningún servidor. Primero eligen cómo se lo dicen (con fecha, sin anillo todavía o «elige tú»),
 // y luego WhatsApp, copiar o, en el móvil, el menú de compartir del sistema.
 const MOODS = [
