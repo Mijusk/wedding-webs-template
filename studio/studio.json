@@ -810,6 +810,251 @@
       "Preparando vuestra web…"
     ]
   },
+  "quiz": {
+    "_nota": "Minijuego del «Probar» (studio/app/quiz.js): 3 preguntas y el estilo que más puntos suma es el suyo. Cada opción da 1 punto a los estilos de su lista. kind: photo (foto de fondo), word (texto) o color (degradado con colors). Los ids de styles tienen que existir en styles.",
+    "questions": [
+      {
+        "id": "lugar",
+        "title": "¿Dónde os imagináis el día?",
+        "kind": "photo",
+        "options": [
+          {
+            "id": "campo",
+            "label": "En el campo",
+            "hint": "Finca, viñedo, olivos",
+            "photo": "demo/foto-06.jpg",
+            "styles": [
+              "villa",
+              "olivar",
+              "jardin",
+              "lino",
+              "vendimia",
+              "bordado",
+              "grabado",
+              "cumbre",
+              "botanica",
+              "acuarela",
+              "feston",
+              "postal",
+              "toile"
+            ]
+          },
+          {
+            "id": "mar",
+            "label": "Junto al mar",
+            "hint": "Playa, cala, terraza",
+            "photo": "demo/foto-02.jpg",
+            "styles": [
+              "costa",
+              "azulejo",
+              "riviera",
+              "atardecer",
+              "cartografia",
+              "carrete",
+              "seda",
+              "origami"
+            ]
+          },
+          {
+            "id": "ciudad",
+            "label": "En la ciudad",
+            "hint": "Un pueblo, un hotel, un museo",
+            "photo": "demo/foto-08.jpg",
+            "styles": [
+              "editorial",
+              "minimal",
+              "negro",
+              "galeria",
+              "ciudades",
+              "kintsugi",
+              "vegetal",
+              "marmol",
+              "capilla",
+              "caligrafia"
+            ]
+          },
+          {
+            "id": "noche",
+            "label": "De noche, con luces",
+            "hint": "Velas, estrellas, baile",
+            "photo": "demo/foto-04.jpg",
+            "styles": [
+              "estrellas",
+              "noche",
+              "palacio",
+              "terciopelo",
+              "etiqueta",
+              "chocolate",
+              "laca",
+              "negro"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ambiente",
+        "title": "¿Y cómo será la fiesta?",
+        "kind": "word",
+        "options": [
+          {
+            "id": "elegante",
+            "label": "Elegante",
+            "hint": "De gala, con calma",
+            "glyph": "✦",
+            "styles": [
+              "etiqueta",
+              "marmol",
+              "perla",
+              "monograma",
+              "regencia",
+              "lino",
+              "minimal",
+              "villa",
+              "palacio",
+              "vegetal"
+            ]
+          },
+          {
+            "id": "romantica",
+            "label": "Romántica",
+            "hint": "Flores, cartas, emoción",
+            "glyph": "❦",
+            "styles": [
+              "acuarela",
+              "toile",
+              "jardin",
+              "encaje",
+              "seda",
+              "carta",
+              "lacre",
+              "bordado",
+              "caligrafia",
+              "feston",
+              "chocolate"
+            ]
+          },
+          {
+            "id": "fiesta",
+            "label": "Un fiestón",
+            "hint": "Que no pare la música",
+            "glyph": "✺",
+            "styles": [
+              "verbena",
+              "palacio",
+              "carrete",
+              "galeria",
+              "riviera",
+              "partitura",
+              "terciopelo",
+              "ciudades"
+            ]
+          },
+          {
+            "id": "diferente",
+            "label": "Diferente",
+            "hint": "Con historia propia",
+            "glyph": "✧",
+            "styles": [
+              "cuento",
+              "cartografia",
+              "partitura",
+              "origami",
+              "estrellas",
+              "vendimia",
+              "laca",
+              "botanica",
+              "kintsugi",
+              "cumbre",
+              "grabado"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "colores",
+        "title": "¿Qué colores os gustan?",
+        "kind": "color",
+        "options": [
+          {
+            "id": "marfil",
+            "label": "Marfil y oro",
+            "colors": [
+              "#f6f1e7",
+              "#c9a55c"
+            ],
+            "styles": [
+              "perla",
+              "marmol",
+              "encaje",
+              "kintsugi",
+              "regencia",
+              "caligrafia",
+              "lino",
+              "monograma",
+              "galeria",
+              "postal"
+            ]
+          },
+          {
+            "id": "verde",
+            "label": "Verdes y tierra",
+            "colors": [
+              "#e9ece2",
+              "#5e6b3c"
+            ],
+            "styles": [
+              "villa",
+              "olivar",
+              "jardin",
+              "botanica",
+              "cumbre",
+              "feston",
+              "vendimia",
+              "cuento",
+              "acuarela",
+              "grabado"
+            ]
+          },
+          {
+            "id": "azul",
+            "label": "Azul y blanco",
+            "colors": [
+              "#f4f6f8",
+              "#1f3f8f"
+            ],
+            "styles": [
+              "azulejo",
+              "costa",
+              "riviera",
+              "toile",
+              "carta",
+              "regencia",
+              "bordado",
+              "cartografia"
+            ]
+          },
+          {
+            "id": "oscuro",
+            "label": "Noche y oro",
+            "colors": [
+              "#141a2a",
+              "#d1b06a"
+            ],
+            "styles": [
+              "estrellas",
+              "noche",
+              "palacio",
+              "terciopelo",
+              "etiqueta",
+              "chocolate",
+              "negro",
+              "laca"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "pricing": {
     "_nota": "rounds = rondas de cambios de diseño de cada tarifa (salen en la tarjeta y en las condiciones). recommended = id de la tarifa con el distintivo. En note, {deliveryDays} y {onlineMonths} salen de legal.",
     "currency": "€",

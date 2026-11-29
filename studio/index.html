@@ -102,7 +102,7 @@
       <p class="eyebrow hero__eyebrow" data-rise>Webs de boda con confirmación de asistencia</p>
       <h1 class="hero__title" id="brand-tagline" data-words>Vuestra web de boda, lista antes que las invitaciones.</h1>
       <!-- Prueba en un segundo: según escriben, el móvil de la portada cambia con sus nombres
-           (studio/app/quick.js). Al pulsar, sigue el paso a paso con los nombres ya puestos. -->
+           (studio/app/quick.js). Al pulsar, directos al juego de tres preguntas. -->
       <form class="quick" id="quick" data-rise style="--i:0" novalidate autocomplete="off">
         <p class="quick__label" id="quick-label">Escribid vuestros nombres y miradla cambiar</p>
         <div class="quick__row" role="group" aria-labelledby="quick-label">
@@ -110,7 +110,6 @@
           <span class="quick__amp" aria-hidden="true">&amp;</span>
           <input class="quick__name" id="q-b" name="b" type="text" placeholder="Martín" aria-label="El nombre de tu pareja" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
           <button class="btn btn--magnetic quick__go" type="submit">Crear nuestra web <span aria-hidden="true">→</span></button>
-          <button class="quick__tap" id="quick-tap" type="button" tabindex="-1" aria-label="Escribir vuestros nombres"></button>
         </div>
         <p class="quick__alt">Sin registros ni pagos. <a href="#estilos">O mirad antes los estilos</a></p>
       </form>
@@ -276,19 +275,20 @@
 <button class="btn btn--small nudge" id="nudge" type="button" hidden>Probar con vuestra boda</button>
 
 <!-- «Probar», paso 1 (studio/app/builder.js): solo los nombres, con la web cambiando al lado.
-     Paso 2: elegir estilo en la cuadrícula (#picker). Fecha, lugar y fotos, luego, encima de la web. -->
+     Paso 2: el juego de tres preguntas (#quiz). Paso 3: el móvil, con su web ya hecha detrás (#gate).
+     Fecha, lugar y fotos, luego, encima de la web. -->
 <div class="overlay overlay--wizard" id="builder" role="dialog" aria-modal="true" aria-labelledby="builder-title" hidden>
   <div class="wizard">
     <button class="close" type="button" data-close aria-label="Cerrar">×</button>
     <div class="wizard__main">
-      <div class="wizard__progress" aria-hidden="true"><span id="w-bar" style="width:50%"></span></div>
-      <p class="eyebrow" id="w-count">Paso 1 de 2</p>
+      <div class="wizard__progress" aria-hidden="true"><span id="w-bar" style="width:33%"></span></div>
+      <p class="eyebrow" id="w-count">Paso 1 de 3</p>
       <form id="builder-form" novalidate>
         <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
         <section class="wstep" data-step="nombres" aria-labelledby="builder-title">
           <h2 class="wstep__title" id="builder-title">¿Cómo os llamáis?</h2>
-          <p class="wstep__lead">Solo eso. Después elegís estilo y la veis entera, con vuestros nombres.</p>
+          <p class="wstep__lead">Solo eso. Después, un juego de tres preguntas para encontrar vuestro estilo, y la veis entera.</p>
           <div class="field-row">
             <div class="field"><label for="b-name-a">Nombre</label><input type="text" id="b-name-a" name="nameA" autocomplete="given-name" autocapitalize="words" maxlength="24" enterkeyhint="next" required></div>
             <div class="field"><label for="b-name-b">y nombre</label><input type="text" id="b-name-b" name="nameB" autocomplete="off" autocapitalize="words" maxlength="24" enterkeyhint="go" required></div>
@@ -298,7 +298,7 @@
 
         <p class="error" id="b-error" role="alert"></p>
         <div class="wizard__nav">
-          <button class="btn" type="submit" id="w-next">Elegir estilo <span aria-hidden="true">→</span></button>
+          <button class="btn" type="submit" id="w-next">Encontrar nuestro estilo <span aria-hidden="true">→</span></button>
         </div>
       </form>
     </div>
@@ -318,7 +318,7 @@
 <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
   <div class="picker__head">
     <div class="picker__text">
-      <p class="eyebrow" id="picker-step">Paso 2 de 2</p>
+      <p class="eyebrow" id="picker-step">Todos los estilos</p>
       <h2 class="picker__title" id="picker-title">¿Qué estilo os pega?</h2>
       <p class="picker__lead" id="picker-lead"></p>
       <button class="linkbtn" type="button" id="picker-names">Cambiar los nombres</button>
@@ -328,32 +328,16 @@
   <ul class="picker__grid" id="picker-grid" aria-label="Estilos"></ul>
 </div>
 
-<!-- Guardar la web: el email se pide aquí, cuando ya la han visto (studio/app/send.js). -->
-<div class="overlay" id="send" role="dialog" aria-modal="true" aria-labelledby="send-title" hidden>
-  <div class="sheet sheet--small">
+<!-- «Probar», paso 2 (studio/app/quiz.js): tres preguntas y una ruleta que se para en su estilo. -->
+<div class="quiz" id="quiz" role="dialog" aria-modal="true" aria-labelledby="qz-title-0" hidden>
+  <div class="quiz__head">
+    <button class="quiz__back" type="button" id="quiz-back" aria-label="Pregunta anterior" hidden>‹</button>
+    <p class="eyebrow quiz__count"><span id="quiz-count">Pregunta <span id="quiz-num">1</span> de <span id="quiz-total">3</span></span></p>
+    <div class="quiz__dots" id="quiz-dots" aria-hidden="true"></div>
     <button class="close" type="button" data-close aria-label="Cerrar">×</button>
-    <p class="eyebrow">Vuestra web</p>
-    <h2 id="send-title">¿Os la guardamos?</h2>
-    <p class="wstep__lead">Dejadnos vuestro móvil y os mandamos el enlace por WhatsApp, para que la tengáis a mano y podáis enseñarla.</p>
-    <form id="send-form" novalidate>
-      <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-      <div class="field">
-        <label for="b-phone">Vuestro móvil</label>
-        <input type="tel" id="b-phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="600 000 000" required>
-      </div>
-      <div class="field">
-        <label for="b-email">Email <span class="opt">opcional, si también lo queréis por email</span></label>
-        <input type="email" id="b-email" name="email" autocomplete="email">
-      </div>
-      <label class="consent" for="b-consent">
-        <input type="checkbox" id="b-consent" name="consent" value="si" required>
-        <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis (<a href="legal.html#privacidad" target="_blank">privacidad</a>).</span>
-      </label>
-      <p class="error" id="send-error" role="alert"></p>
-      <button class="btn btn--wide" type="submit" id="send-submit">Guardadla y mandadme el enlace</button>
-    </form>
-    <div class="send__thanks" id="send-thanks" hidden></div>
   </div>
+  <div class="quiz__body" id="quiz-body"></div>
+  <p class="quiz__foot"><button class="linkbtn" type="button" id="quiz-skip">Prefiero ver todos los estilos</button></p>
 </div>
 
 <!-- Pantalla de generación -->
@@ -373,14 +357,14 @@
       <p class="stage__names" id="stage-title"></p>
     </div>
     <div class="stage__styles" id="stage-styles" role="radiogroup" aria-label="Estilo"></div>
+    <p class="keep-tip" id="keep-tip" hidden>¿Os encanta? Es vuestra en un toque</p>
     <div class="stage__actions">
       <div class="seg" role="group" aria-label="Vista">
         <button type="button" id="view-desktop" aria-pressed="true">Escritorio</button>
         <button type="button" id="view-mobile" aria-pressed="false">Móvil</button>
       </div>
       <button class="btn btn--small btn--ghost" type="button" id="stage-edit">Editar datos</button>
-      <button class="btn btn--small btn--ghost" type="button" id="stage-save">Guardarla</button>
-      <button class="btn btn--small" type="button" id="stage-keep">Me la quedo</button>
+      <button class="btn btn--small stage-keep" type="button" id="stage-keep"><span aria-hidden="true">♥</span> Me la quedo</button>
       <button class="btn btn--small" type="button" id="stage-try" hidden>Probar con vuestra boda</button>
       <button class="close" type="button" data-close aria-label="Cerrar">×</button>
     </div>
@@ -465,25 +449,87 @@
       <button class="btn btn--small btn--ghost dock-all" type="button" id="stage-all"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg>Ver todas</button>
       </div>
       <div class="stage__tools">
-        <button class="btn btn--small btn--ghost" type="button" id="stage-guest"><span class="when-wide">Probadla como invitados</span><span class="when-narrow">Probar como invitado</span></button>
-        <button class="btn btn--small btn--ghost" type="button" id="stage-share"><span class="when-wide">Enseñádsela a vuestra pareja</span><span class="when-narrow">Compartir</span></button>
+        <button class="btn btn--small stage-share" type="button" id="stage-share"><span aria-hidden="true">💌</span> <span class="when-wide">Mandádsela a vuestra pareja</span><span class="when-narrow">A mi pareja</span></button>
+        <button class="btn btn--small btn--ghost" type="button" id="stage-guest"><span class="when-wide">Probadla como invitados</span><span class="when-narrow">Como invitado</span></button>
         <button class="btn btn--small btn--ghost" type="button" id="stage-sections" aria-expanded="false" aria-controls="sections-panel">Secciones</button>
       </div>
     </div>
     <div class="save-nudge" id="save-nudge" role="status" hidden>
-      <p>¿Os la guardamos y os mandamos el enlace?</p>
-      <button class="btn btn--small" type="button" id="save-nudge-yes">Sí, guardadla</button>
+      <p id="save-nudge-text">¿Se la enseñáis a vuestra pareja?</p>
+      <button class="btn btn--small" type="button" id="save-nudge-yes">Mandársela</button>
       <button class="close" type="button" id="save-nudge-no" aria-label="Ahora no">×</button>
     </div>
+    <p class="stage-toast" id="stage-toast" role="status" hidden></p>
     <div class="share-pop" id="share-pop" role="dialog" aria-labelledby="share-title" hidden>
-      <p class="share-pop__title" id="share-title">Enseñádsela a vuestra pareja</p>
-      <p class="share-pop__note">Un enlace con vuestros nombres, la fecha y el estilo. Las fotos no viajan: solo están en este navegador.</p>
-      <input class="share-pop__url" id="share-url" type="text" readonly aria-label="Enlace para compartir">
-      <div class="share-pop__actions">
-        <a class="btn btn--small" id="share-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-        <button class="btn btn--small btn--ghost" type="button" id="share-copy">Copiar enlace</button>
+      <p class="share-pop__title" id="share-title">Mandádsela a vuestra pareja</p>
+      <p class="share-pop__note">¿Cómo se lo decís? Tocad uno (o escribid lo vuestro):</p>
+      <div class="share-pop__moods" id="share-moods">
+        <button type="button" class="chip is-on" data-mood="0">Ya tenemos fecha</button>
+        <button type="button" class="chip" data-mood="1">Aún no hay anillo 🙈</button>
+        <button type="button" class="chip" data-mood="2">Que elija mi pareja</button>
       </div>
+      <textarea class="share-pop__text" id="share-text" rows="3" aria-label="Mensaje"></textarea>
+      <div class="share-pop__actions">
+        <a class="btn btn--small share-pop__wa" id="share-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        <button class="btn btn--small btn--ghost" type="button" id="share-copy">Copiar enlace</button>
+        <button class="btn btn--small btn--ghost" type="button" id="share-more" hidden>Otras apps</button>
+      </div>
+      <p class="share-pop__fine">El enlace lleva vuestros nombres y el estilo. Las fotos no viajan.</p>
       <button class="close" type="button" id="share-close" aria-label="Cerrar">×</button>
+    </div>
+
+    <!-- Paso 3 del «Probar» (studio/app/gate.js): su web, desenfocada detrás, y el móvil para verla. -->
+    <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
+      <form class="gate__card" id="gate-form" novalidate>
+        <div class="gate__seal" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect x="6" y="14" width="52" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 18l26 19 26-19" fill="none" stroke="currentColor" stroke-width="2"/><path class="gate__heart" d="M32 46c-6-4.6-10-8-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-4 7.4-10 12z" fill="currentColor"/></svg></div>
+        <p class="eyebrow" id="gate-kicker">Vuestra web</p>
+        <h2 class="gate__title" id="gate-title">Vuestra web ya está hecha</h2>
+        <p class="gate__lead">¿A qué móvil os la mandamos? Os llega el enlace por WhatsApp para verla y enseñarla cuando queráis.</p>
+        <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="field gate__field">
+          <label for="b-phone">Vuestro móvil</label>
+          <input type="tel" id="b-phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="600 000 000" enterkeyhint="go" required>
+        </div>
+        <label class="consent" for="b-consent">
+          <input type="checkbox" id="b-consent" name="consent" value="si" required>
+          <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis (<a href="legal.html#privacidad" target="_blank">privacidad</a>).</span>
+        </label>
+        <p class="error" id="gate-error" role="alert"></p>
+        <button class="btn btn--wide" type="submit" id="gate-submit">Ver nuestra web <span aria-hidden="true">→</span></button>
+        <p class="gate__fine">Solo os escribimos sobre vuestra web. Nada de spam.</p>
+        <button class="linkbtn gate__back" type="button" id="gate-back">‹ Volver</button>
+      </form>
+    </div>
+
+    <!-- «Me la quedo» (studio/app/keep.js): reservar ahí mismo, sin salir de su web. -->
+    <div class="keep" id="keep" role="dialog" aria-modal="true" aria-labelledby="keep-title" hidden>
+      <div class="keep__card">
+        <button class="close" type="button" data-close aria-label="Cerrar">×</button>
+        <div id="keep-main">
+          <p class="eyebrow">Me la quedo</p>
+          <h2 class="keep__title" id="keep-title">¡Es vuestra!</h2>
+          <p class="keep__lead" id="keep-lead"></p>
+          <form id="keep-form" novalidate>
+            <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <fieldset class="keep__tiers" id="keep-tiers"><legend class="hp">Tarifa</legend></fieldset>
+            <div class="keep__contact" id="keep-contact" hidden>
+              <div class="field">
+                <label for="k-phone">Vuestro móvil</label>
+                <input type="tel" id="k-phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="600 000 000">
+              </div>
+              <label class="consent" for="k-consent">
+                <input type="checkbox" id="k-consent" name="consent" value="si">
+                <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis (<a href="legal.html#privacidad" target="_blank">privacidad</a>).</span>
+              </label>
+            </div>
+            <p class="error" id="keep-error" role="alert"></p>
+            <button class="btn btn--wide" type="submit" id="keep-submit">Reservarla · 0 € ahora</button>
+            <p class="keep__fine">No pagáis nada todavía: os escribimos por WhatsApp para cerrar entrega y pago. Y si la primera versión no os gusta, os devolvemos el dinero.</p>
+            <button class="linkbtn keep__pay" type="button" id="keep-pay" hidden></button>
+          </form>
+        </div>
+        <div class="keep__thanks" id="keep-thanks" hidden></div>
+      </div>
     </div>
   </div>
 </div>

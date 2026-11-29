@@ -37,17 +37,27 @@ export function setupQuick({ style, url, withTheme, onStart }) {
   // Enter en el primer nombre pasa al segundo, no envía.
   a.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); b.focus(); } });
 
+  // Se escriben aquí mismo (también en el móvil) y el botón lleva directo al juego. Si falta un
+  // nombre, el campo vacío se marca y recibe el foco, sin salir de la portada.
+  const label = $("#quick-label"), labelText = label.textContent;
+  const missing = () => [a, b].find((i) => !i.value.trim());
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    onStart(names());
+    const empty = missing();
+    if (!empty) { label.textContent = labelText; form.classList.remove("is-missing"); return onStart(names()); }
+    focusName(empty);
   });
-  // En el móvil el teclado taparía el móvil de la portada: tocar un nombre abre el paso a paso a
-  // pantalla completa, con la web en grande encima y el teclado ya en ese nombre. Va con un botón
-  // por encima de los campos (solo se ve en el móvil, ver .quick__tap): el foco que se da en su
-  // clic es el que deja al iPhone abrir el teclado en el paso a paso.
-  $("#quick-tap")?.addEventListener("click", (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    onStart(names(), e.clientX > r.left + r.width / 2 ? "b" : "a");
-  });
-  return { paint };
+  const focusName = (input) => {
+    label.textContent = input === a && !b.value.trim() ? "Escribid vuestros dos nombres" : `Falta ${input === a ? "el primer" : "el segundo"} nombre`;
+    form.classList.remove("is-missing"); void form.offsetWidth; form.classList.add("is-missing");
+    form.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    input.focus({ preventScroll: true });
+  };
+  [a, b].forEach((i) => i.addEventListener("input", () => { if (!missing()) { label.textContent = labelText; form.classList.remove("is-missing"); } }));
+  return {
+    paint,
+    names,
+    ready: () => !missing(),
+    focus: () => focusName(missing() || a),
+  };
 }
