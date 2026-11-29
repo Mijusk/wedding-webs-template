@@ -58,6 +58,10 @@
       "destination": "/api/boda?slug=:slug"
     },
     {
+      "source": "/cuestionario/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
+      "destination": "/cuestionario/index.html"
+    },
+    {
       "source": "/seguimiento/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
       "destination": "/seguimiento/index.html"
     },
@@ -153,6 +157,23 @@
     },
     {
       "source": "/seguimiento/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/cuestionario/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

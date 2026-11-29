@@ -8,6 +8,8 @@ Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qu�
 
 1. La pareja prueba en el escaparate (nombres › juego o «ver todos» › su móvil › su web, que pueden cambiar tocando encima). Queda en **Panel › Contactos** con todo lo que probó.
 2. Reserva un plan. Se crea su **pedido** y le llega por email su enlace de **seguimiento** (`/seguimiento/CÓDIGO`): ahí paga, ve cómo va, aprueba propuestas o pide cambios, y descarga la factura.
+
+   **El cuestionario.** Cuando paguen, mándales su cuestionario: ficha del cliente › pedido › «Enlaces para la pareja» › «Mandar el cuestionario» (o en su boda › 4. Propuestas y cambios). Es una página bonita (`/cuestionario/CÓDIGO`) con su web en un móvil que cambia mientras contestan: estilo (pueden mirar otros), el día, qué partes quieren en la web, los detalles, sus colores y su toque, y cómo mandar las fotos. También les sale en su seguimiento antes de la primera propuesta. Lo que contestan te llega por email y sale en su boda › **4. Propuestas y cambios › Lo que nos han contado** y entero en «Pedir a Claude». No gasta rondas.
 3. Al crear su web, la pareja queda dada de alta en **su panel** (`/pareja/`). Entra con un enlace que vale para siempre. Le llega por email cuando lo pide desde su seguimiento o con el email «Web publicada» (también lo copias en el editor › **5. Acceso de la pareja** › «Su enlace para entrar»). Ahí gestiona invitados y respuestas y cambia horarios, dirección y regalo.
 
 ## Antes de que paguen
@@ -27,13 +29,13 @@ Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qu�
 Como Esencial, pero en el paso 3, en vez de Publicar, pulsas **Mandar propuesta** (arriba). La pareja la ve en su seguimiento y pulsa «Aprobar» o «Pedir cambios» (las rondas se cuentan solas). Lo que pidan sale en **4. Propuestas y cambios de la pareja** y el siguiente paso pasa a «Tiene cambios pendientes». Para hacer los cambios:
 
 - Si son pequeños, en el editor. Luego «Hecho» en cada cambio y «Mandar propuesta» otra vez.
-- Si prefieres que los haga Claude: **4. Propuestas y cambios › Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Lleva todo: lo que escribieron al reservar, las notas del pedido, del cliente y las tuyas, lo hablado con ellos, sus respuestas de Atelier, los cambios y la web entera. Claude te devuelve la web cambiada: **6. Interno › Avanzado** › pegar › Aplicar › «Mandar propuesta».
+- Si prefieres que los haga Claude: **4. Propuestas y cambios › Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Lleva todo: lo que escribieron al reservar, las notas del pedido, del cliente y las tuyas, lo hablado con ellos, su cuestionario o sus respuestas de Atelier, los cambios y la web entera. Claude te devuelve la web cambiada: **6. Interno › Avanzado** › pegar › Aplicar › «Mandar propuesta».
 
 Cuando la aprueben, el siguiente paso dice «Publícala»: **Publicar**.
 
 ## Atelier (a medida)
 
-Al pagar, en su seguimiento la pareja ve unas **preguntas guiadas** (cómo se la imaginan, colores, referencias, algo suyo, lo que no quieren). Sus respuestas te llegan por email y salen en el editor, en **4. Propuestas y cambios › Lo que nos han contado**.
+Al pagar, mándales el **cuestionario** (arriba): en Atelier pregunta además cómo se la imaginan. Sus respuestas te llegan por email y salen en el editor, en **4. Propuestas y cambios › Lo que nos han contado**.
 
 1. Crea su web como en Esencial (con el estilo que más se parezca).
 2. **Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Si cabe en una plantilla, Claude te da la web cambiada para pegarla en Avanzado; si hace falta un diseño nuevo, lo prepara en el repositorio y te dice cómo se llama.

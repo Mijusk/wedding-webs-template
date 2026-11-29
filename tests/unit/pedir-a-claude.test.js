@@ -29,7 +29,7 @@ test("Atelier: sus respuestas salen aparte y se pide un diseño propio", () => {
   const brief = { kind: "cambio", status: "pendiente", created_at: "2026-11-02", message: "Encargo a medida\n\n¿Cómo os imagináis vuestra web?\nCOMO-LA-INVITACION" };
   assert.ok(isAtelierBrief(brief));
   const text = claudeBrief({ w, config, plan: "Web de boda · Atelier", rounds: 3, requests: [brief], publicUrl: "https://x" });
-  assert.match(text, /preguntas de Atelier/);
+  assert.match(text, /Sus respuestas de Atelier/);
   assert.match(text, /COMO-LA-INVITACION/);
   assert.match(text, /Propón un diseño propio/);
   assert.match(text, /3 rondas/);
@@ -41,4 +41,16 @@ test("sin nada contado no sale el apartado", () => {
   const text = claudeBrief({ w: { ...w, notes: null }, config, plan: null, publicUrl: "https://x" });
   assert.ok(!text.includes("Lo que nos han contado"));
   assert.match(text, /Plan: sin pedido/);
+});
+
+test("cuestionario: sale como «Su cuestionario» y no como cambio pendiente", async () => {
+  const { isBrief, briefLabel } = await import("../../panel/js/claude.js");
+  const q = { kind: "correccion", status: "pendiente", created_at: "2026-11-29", message: "Cuestionario de la pareja\n\nEstilo\nPalacio (el que eligieron)\n\nSu toque\nColores: VERDE-SALVIA" };
+  assert.ok(isBrief(q));
+  assert.equal(briefLabel(q), "Su cuestionario");
+  const text = claudeBrief({ w, config, plan: "Web de boda · Completa", rounds: 2, requests: [q], publicUrl: "https://x" });
+  assert.match(text, /Su cuestionario \(2026-11-29\)/);
+  assert.match(text, /VERDE-SALVIA/);
+  assert.match(text, /Pendiente: nada/);
+  assert.ok(!/Propón un diseño propio/.test(text));
 });

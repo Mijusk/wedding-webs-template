@@ -72,7 +72,7 @@ export default async function cliente(ctx) {
       </form>
       <div class="btn-row" style="margin-top:12px">
         <select data-order-status="${o.id}" aria-label="Estado del pedido" style="width:auto">${ORDER_STATUSES.map(([v, l]) => html`<option value="${v}" ${o.status === v ? "selected" : ""}>${l}</option>`)}</select>
-        <button class="btn btn--small" type="button" data-track="${o.id}">Enlace para la pareja</button>
+        <button class="btn btn--small" type="button" data-track="${o.id}">Enlaces para la pareja</button>
         ${paid < o.total_cents ? html`<button class="btn btn--small" type="button" data-pay="${o.id}">Apuntar un pago</button>` : ""}
         ${isAdmin && paid > 0 && !main ? html`<button class="btn btn--small" type="button" data-invoice="${o.id}">Hacer la factura</button>` : ""}
         ${o.wedding_id ? html`<a class="btn btn--small btn--quiet" href="#/bodas/${o.wedding_id}">Su web</a>`
@@ -209,6 +209,8 @@ export default async function cliente(ctx) {
     const o = orders.find((x) => x.id === b.dataset.track);
     const url = `${siteUrl()}/seguimiento/${pretty(o.tracking_code)}`;
     const due = o.total_cents - paidOf(o);
+    const qUrl = `${siteUrl()}/cuestionario/${pretty(o.tracking_code)}`;
+    const qMsg = `¡Hola! Para preparar vuestra web, contadnos cómo la queréis aquí (son 4 minutos y la vais viendo con vuestro estilo): ${qUrl}`;
     const msg = due > 0 && o.status === "pendiente_pago"
       ? `¡Hola! Aquí podéis pagar vuestra web de boda (${fmtMoney(due)}) y ver cómo va, sin contraseña: ${url}`
       : `¡Hola! Aquí veis cómo va vuestra web de boda, las propuestas y podéis pedirnos cambios, sin contraseña: ${url}`;
@@ -218,9 +220,14 @@ export default async function cliente(ctx) {
       <div class="btn-row"><a class="btn btn--small btn--primary" href="${waLink(c.phone, msg) || `https://wa.me/?text=${encodeURIComponent(msg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Mandar por WhatsApp</a>
         <a class="btn btn--small" href="${url}" target="_blank" rel="noopener">Abrir</a></div>
       ${due > 0 && o.status !== "pendiente_pago" ? html`<p class="small muted">Para que puedan pagar desde ahí, el pedido tiene que estar «Pendiente de pago».</p>` : ""}
+      <h3 style="margin-top:18px">Cuestionario</h3>
+      <p class="muted">Un formulario bonito con su estilo a la vista: el día, las partes de la web, los detalles, sus colores y cómo mandar las fotos. Lo que contesten te llega por email y sale en su boda › «Lo que nos han contado» y en «Pedir a Claude». Se envía cuando el pedido está pagado.</p>
+      <div class="btn-row"><a class="btn btn--small btn--primary" href="${waLink(c.phone, qMsg) || `https://wa.me/?text=${encodeURIComponent(qMsg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Mandar el cuestionario</a>
+        <button class="btn btn--small" type="button" data-copy-q>Copiar enlace</button><a class="btn btn--small" href="${qUrl}" target="_blank" rel="noopener">Abrir</a></div>
       <div class="dlg__actions"><button class="btn" type="button" data-close>Cerrar</button></div></div>`);
     dlg.addEventListener("click", async (e) => {
       if (e.target.closest("[data-copy]")) { await navigator.clipboard?.writeText(url).catch(() => {}); toast("Enlace copiado."); }
+      if (e.target.closest("[data-copy-q]")) { await navigator.clipboard?.writeText(qUrl).catch(() => {}); toast("Enlace del cuestionario copiado."); }
     });
   }));
 
