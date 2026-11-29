@@ -949,3 +949,40 @@ body.has-nudge { padding-bottom: 64px; }
 .quick.is-missing .quick__row { animation: quick-shake .45s cubic-bezier(.36, .07, .19, .97); border-color: var(--accent); }
 .quick.is-missing .quick__label { color: var(--accent); font-weight: 600; }
 @keyframes quick-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Filtrar los estilos por grupo (app/filters.js, del PR #27): una fila de botones encima de las
+   tarjetas. En el móvil, una sola fila que se desliza de lado, con el borde difuminado para que se
+   note que sigue. Los estilos de .chip van solo dentro de .filters (hay otros .chip en la página). */
+main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no ensanche la página */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: -14px 0 30px; }
+.filters-bar:has(> .filters[hidden]) { display: none; }
+.filters-bar > .filters { margin: 0; }
+.filters .chip { flex: none; align-items: baseline; gap: 7px; padding: 9px 15px; font: 500 14px/1.2 var(--font-body);
+  white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .25s, border-color .25s, color .25s, transform .2s; }
+.filters .chip__n { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; transition: color .25s; }
+@media (hover: hover) { .filters .chip:hover { border-color: var(--ink); } }
+.filters .chip:active { transform: scale(.96); }
+.filters .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 500; }
+.filters .chip[aria-pressed="true"] .chip__n { color: color-mix(in srgb, var(--bg) 64%, transparent); }
+.style-card.is-filtered, .pick-card.is-filtered { animation: filter-in .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--fi, 0) * 45ms); }
+@keyframes filter-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .style-card.is-filtered, .pick-card.is-filtered { animation: none; } }
+.filters-bar--sticky { position: sticky; z-index: 5; top: calc(var(--top-h, 60px) + env(safe-area-inset-top, 0px));
+  margin: -14px 0 22px; padding-block: 10px; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); }
+.picker__bar { position: sticky; z-index: 1; top: calc(-1 * (20px + env(safe-area-inset-top, 0px))); max-width: 1160px; margin: -6px auto 18px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 56px 12px 0; background: var(--bg); }
+@media (max-width: 760px) {
+  .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+    padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 30px), transparent); }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters { margin-top: -18px; margin-bottom: 22px; }
+  .filters-bar > .filters { margin-block: 0; }
+  .filters-bar--sticky { margin: -18px 0 18px; }
+  .filters .chip { padding: 10px 15px; }
+  .picker__bar { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+    padding: calc(15px + env(safe-area-inset-top, 0px)) 58px 10px 0; margin-top: -6px; margin-bottom: 14px; }
+  .picker__bar > .filters { margin-inline: 0; }
+}
