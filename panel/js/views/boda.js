@@ -1,7 +1,7 @@
 // Editor de una boda: formulario a la izquierda y la web de verdad a la derecha, al momento.
 // Guardar = borrador (no cambia lo que ven los invitados). Publicar = versión nueva online.
 import { db, storage, siteUrl, weddingUrl, api } from "../supa.js";
-import { html, raw, render, $, $$, statusChip, fmtDate, fmtDateTime, formDialog, confirmDialog, showDialog, toast, fail, debounce, downloadCsv, icons, waLink, stepBox, partHead } from "../ui.js";
+import { html, raw, render, $, $$, statusChip, fmtDate, fmtDateTime, formDialog, confirmDialog, showDialog, toast, fail, debounce, downloadCsv, icons, waLink, stepBox, partHead, str } from "../ui.js";
 import { styles, baseConfig, sectionInfo, livePreview, toConfig, utcOffset } from "../catalogo.js";
 import { validate } from "/lib/config-schema.js";
 import { prepare } from "/lib/fotos.js";
@@ -485,6 +485,13 @@ export default async function boda(ctx) {
     if ("gallery" in config || "gallery" in base || srcs.length > 1) config.gallery = srcs.slice(1);
     config.story?.chapters?.forEach((c, i) => { if (srcs[i + 1]) { c.photo = srcs[i + 1]; delete c.photoFocus; } else delete c.photo; });
   }
+  // Al subir o borrar fotos, el siguiente paso cambia («Sube sus fotos» → el que toque) sin repintar
+  // la ficha (repintar perdería lo que no esté guardado).
+  const refreshStep = () => {
+    const box = $(".next-step", el);
+    const next = nextStep({ lead, client, order, wedding: w, hasPhotos: photos.length > 0, proposals, requests });
+    if (box && next.key !== box.dataset.step) box.outerHTML = str(stepBox(next, stepButtons));
+  };
   const paintPhotos = () => {
     $("[data-photos-note]", el).textContent = photos.length ? `${photos.length} ${photos.length === 1 ? "foto" : "fotos"}` : "sin fotos de la pareja";
     render(photosBox, html`${photos.map((p, i) => html`<div class="photo ${p.width && Math.max(p.width, p.height) < 1600 ? "is-warn" : ""}">
@@ -524,7 +531,7 @@ export default async function boda(ctx) {
       }
     }
     uploadStatus.textContent = "";
-    applyPhotos(); paintPhotos(); markDirty();
+    applyPhotos(); paintPhotos(); refreshStep(); markDirty();
   }
   const drop = $("[data-drop]", el);
   $("[data-files]", el).addEventListener("change", (e) => { upload([...e.target.files]); e.target.value = ""; });
@@ -562,7 +569,7 @@ export default async function boda(ctx) {
         await saveOrder();
         if (!photos.length) { config.event.photo = base.event.photo; delete config.event.photoFocus; }
       }
-      applyPhotos(); paintPhotos(); markDirty();
+      applyPhotos(); paintPhotos(); refreshStep(); markDirty();
     } catch (ex) { fail(ex); }
   });
   $("[data-focus]", el).addEventListener("click", (e) => {
