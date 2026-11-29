@@ -15,7 +15,7 @@ export default async function respuestas(ctx) {
   let { groups, loose, answers } = await loadGuests(weddingId);
 
   // Respuestas desde el enlace general: las casi seguras se unen solas a su grupo de la lista.
-  if (ext && groups.length && loose.length) {
+  if (groups.length && loose.length) {
     const sure = matchAnswers(loose, groups).filter((m) => m.kind === "seguro");
     let linked = 0;
     for (const m of sure) {
@@ -23,7 +23,7 @@ export default async function respuestas(ctx) {
     }
     if (linked) { await refreshData(); ({ groups, loose, answers } = await loadGuests(weddingId)); }
   }
-  const matches = ext && groups.length ? matchAnswers(loose, groups) : [];
+  const matches = groups.length ? matchAnswers(loose, groups) : [];
   const autoLinked = groups.filter((g) => g.answer?.payload?.emparejada === "auto");
   const s = data.stats;
   const pending = groups.filter((g) => !g.answer && !g.token_revoked_at);
@@ -228,7 +228,7 @@ async function manual(ctx, groups) {
     text: "Para quien os ha contestado por teléfono o en persona.",
     submit: "Apuntar",
     body: html`<div class="form">
-      ${ext && groups.length ? html`<div class="field"><label for="m-g">Grupo</label><select id="m-g" name="group"><option value="">— Nadie de la lista —</option>
+      ${groups.length ? html`<div class="field"><label for="m-g">Grupo</label><select id="m-g" name="group"><option value="">— Nadie de la lista —</option>
         ${groups.map((g) => html`<option value="${g.id}">${g.name}${g.answer ? " (ya contestó)" : ""}</option>`)}</select></div>` : ""}
       <div class="field"><label for="m-n">Nombre</label><input id="m-n" name="name" placeholder="Si es de la lista, se usa el nombre del grupo"></div>
       <div class="field"><span class="label">¿Viene?</span><div class="btn-row">

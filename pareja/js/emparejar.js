@@ -112,6 +112,11 @@ function groupScore(written, g) {
       const s = personScore(p, x.first_name, x.last_name);
       if (s > b.score) b = { score: s, guest: x };
     }
+    if (!(g.guests || []).length && g.extra?._apellidos) {
+      // Fila de la lista con nombre y apellidos separados («Carmen» · «Ortega Ruiz»): como una persona.
+      const s = personScore(p, g.extra._nombre, g.extra._apellidos);
+      if (s > b.score) b = { score: s, guest: null };
+    }
     if (!(g.guests || []).length) {
       // Grupo sin personas apuntadas: se compara con su nombre («Familia Ortega», «Marta y Pablo»).
       const gt = tokens(g.name);
