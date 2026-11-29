@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Hoja de contactos: la portada de cada estilo en el móvil (390 px), en el orden de studio.json,
 // con una medida de cuánto se mueve al entrar (diferencia entre el primer momento y 3,5 s después).
-//   SITE=http://localhost:3100 node tests/e2e/hoja-de-contactos.mjs [carpeta]
+//   SITE=http://localhost:3100 node tests/e2e/hoja-de-contactos.mjs [carpeta] [--solo-hoja]
 // Deja cada portada en tests/e2e/capturas/repaso/<carpeta>/estilos/ y la hoja en <carpeta>/hoja-de-contactos.png.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +22,8 @@ await ctx.route(/script\.google\.com|\/api\/lead/, (r) => r.fulfill({ status: 20
 await ctx.addInitScript(() => { try { localStorage.setItem("ww-consent", JSON.stringify({ analytics: false, ads: false, at: Date.now() })); } catch {} });
 const page = await ctx.newPage();
 
-for (const s of styles) {
+const onlySheet = process.argv.includes("--solo-hoja");
+for (const s of onlySheet ? [] : styles) {
   // El ejemplo de cada estilo, como «Ver en vivo», a pantalla completa en el móvil.
   await page.goto(`${SITE}/studio/?ver=${encodeURIComponent(s.id)}`);
   await page.waitForFunction(() => document.querySelector("#stage-frame")?.dataset.ready === "1", null, { timeout: 30000 });
@@ -38,9 +39,11 @@ for (const s of styles) {
   console.log(`✓ ${s.id}`);
 }
 
-// La hoja: una página con todas las portadas en cuadrícula, y su captura.
-const cells = styles.map((s, i) => `<figure data-a="${pathToFileURL(join(DIR, `${s.id}-entrada.png`))}" data-b="${pathToFileURL(join(DIR, `${s.id}.png`))}">
-  <img src="${pathToFileURL(join(DIR, `${s.id}.png`))}"><figcaption><b>${i + 1}. ${s.name}</b><span>${groupName[s.group] || ""}</span><i data-m></i></figcaption></figure>`).join("");
+// La hoja: una página con todas las portadas en cuadrícula, y su captura. Las imágenes van dentro
+// de la página (data:): desde file:// el navegador no deja medir sus píxeles.
+const img = (file) => `data:image/png;base64,${readFileSync(join(DIR, file)).toString("base64")}`;
+const cells = styles.map((s, i) => `<figure data-a="${img(`${s.id}-entrada.png`)}" data-b="${img(`${s.id}.png`)}">
+  <img src="${img(`${s.id}.png`)}"><figcaption><b>${i + 1}. ${s.name}</b><span>${groupName[s.group] || ""}</span><i data-m></i></figcaption></figure>`).join("");
 const htmlPath = join(DIR, "hoja.html");
 writeFileSync(htmlPath, `<!doctype html><meta charset="utf-8"><style>
   body{margin:0;padding:24px;background:#f6f4f1;font:14px/1.3 system-ui,sans-serif;color:#222}
@@ -50,7 +53,7 @@ writeFileSync(htmlPath, `<!doctype html><meta charset="utf-8"><style>
   img{display:block;width:100%;aspect-ratio:390/844;object-fit:cover;object-position:top}
   figcaption{padding:7px 9px;display:grid;gap:2px}figcaption span{color:#777;font-size:12px}
   i{font-style:normal;font-size:12px}
-</style><h1>Portadas en el móvil, en el orden actual</h1><p>Movimiento al entrar: diferencia entre el primer medio segundo y 4 s después (más alto = más se mueve).</p><div class="g">${cells}</div>
+</style><h1>Portadas en el móvil, en el orden de studio.json</h1><p>Movimiento al entrar: diferencia entre el primer medio segundo y 4 s después (más alto = más se mueve).</p><div class="g">${cells}</div>
 <script>
 async function diff(a,b){const L=(u)=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u});const [x,y]=await Promise.all([L(a),L(b)]);
 const c=document.createElement("canvas");c.width=97;c.height=211;const g=c.getContext("2d");g.drawImage(x,0,0,97,211);const A=g.getImageData(0,0,97,211).data;g.drawImage(y,0,0,97,211);const B=g.getImageData(0,0,97,211).data;
