@@ -48,7 +48,9 @@ export default async function boda(ctx) {
   ]);
   const order = orders[0] || null;
   const rounds = roundsOf(order); // 0 = Esencial (sin propuestas), null = Completa, número = Atelier
-  const usesProposals = Boolean(order) && rounds !== 0;
+  // Con pedido se pueden mandar propuestas en cualquier tarifa (en Esencial, para que la vean antes de
+  // publicar; solo pueden pedir correcciones). El siguiente paso, en Esencial, recomienda publicar.
+  const usesProposals = Boolean(order);
   const pendingReq = requests.filter((r) => r.status === "pendiente");
   const latestProposal = proposals[0] || null;
   const trackUrl = order ? `${siteUrl()}/seguimiento/${order.tracking_code.slice(0, 4)}-${order.tracking_code.slice(4)}` : null;
@@ -233,7 +235,7 @@ export default async function boda(ctx) {
             <span class="row__title">Propuesta ${x.number}${x.approved_at ? html` <span class="tag tag--accent">aprobada</span>` : ""}</span>
             <span class="row__side">${order ? html`<a class="btn btn--small" href="/b/${w.slug}?propuesta=${x.number}&amp;c=${order.tracking_code}" target="_blank" rel="noopener">Ver</a>` : ""}</span>
             <span class="row__sub">${fmtDateTime(x.sent_at)}${x.note ? `: ${x.note}` : ""}</span></div>`)}</div>`
-            : html`<p class="small muted">${usesProposals ? "Ninguna todavía. Cuando la tengas, pulsa «Mandar propuesta» arriba: se manda una copia fija del borrador guardado." : rounds === 0 ? "Su tarifa es «tal cual»: no hay propuestas, se publica directamente." : "Sin pedido enlazado no se pueden mandar propuestas."}</p>`}
+            : html`<p class="small muted">${rounds === 0 ? "Su tarifa es «tal cual»: se puede publicar directamente. Si quieres que la vean antes, «Mandar propuesta» (solo pueden pedir correcciones)." : usesProposals ? "Ninguna todavía. Cuando la tengas, pulsa «Mandar propuesta» arriba: se manda una copia fija del borrador guardado." : "Sin pedido enlazado no se pueden mandar propuestas."}</p>`}
 
           <h3 class="sec__sub">Hacer los cambios con Claude</h3>
           <p class="small muted">Copia un texto con todo lo de arriba y la web entera para pegarlo en el chat del proyecto. Claude te devuelve la web cambiada para pegarla en 6. Interno › Avanzado.</p>

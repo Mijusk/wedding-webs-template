@@ -94,7 +94,7 @@ try {
   await lp.getByRole("button", { name: "Crear y abrir el editor" }).click();
   await lp.waitForURL(/#\/bodas\/[0-9a-f-]{36}$/);
   const weddingId = lp.url().split("/").pop();
-  await lp.locator("[data-step=propuesta]").waitFor(); // siguiente paso: «Manda la propuesta»
+  await lp.locator("[data-step=fotos]").waitFor(); // siguiente paso: aún sin sus fotos
   await lp.locator("[data-send-proposal]").click();
   await lp.fill("dialog[open] textarea[name=note]", "¡Primera versión! Falta poner vuestras fotos.");
   await lp.locator("dialog[open]").getByRole("button", { name: "Mandar" }).click();

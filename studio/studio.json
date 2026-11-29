@@ -200,6 +200,71 @@
       "theme": "editorial"
     },
     {
+      "id": "palacio",
+      "name": "Palacio",
+      "template": "palacio",
+      "theme": "palacio",
+      "status": "available",
+      "group": "elegantes",
+      "swatch": [
+        "#0f4c3a",
+        "#c9a55c"
+      ],
+      "description": "Art Déco de los años 20: puertas doradas que se abren, abanicos y esmeralda. Para bodas de noche con mucho baile."
+    },
+    {
+      "id": "acuarela",
+      "name": "Acuarela",
+      "template": "acuarela",
+      "theme": "acuarela",
+      "status": "available",
+      "group": "romanticos",
+      "swatch": [
+        "#fbfaf7",
+        "#9daa92"
+      ],
+      "description": "Manchas de acuarela suaves, fotos con borde pintado e iconos dibujados a mano. Romántica y luminosa, para primavera y jardín."
+    },
+    {
+      "id": "cuento",
+      "name": "Cuento",
+      "template": "cuento",
+      "theme": "cuento",
+      "status": "available",
+      "group": "originales",
+      "swatch": [
+        "#faf5e9",
+        "#24382e"
+      ],
+      "description": "Un libro de tapa de tela verde y letras doradas que se abre al entrar. Cada sección es un capítulo con letra capital."
+    },
+    {
+      "id": "riviera",
+      "name": "Riviera",
+      "template": "riviera",
+      "theme": "riviera",
+      "status": "available",
+      "group": "mediterraneos",
+      "swatch": [
+        "#f6f1e7",
+        "#1f3a5f"
+      ],
+      "description": "Toldo de rayas azul marino y crema con el borde festoneado y la foto como un cartel de verano. Para bodas en la costa."
+    },
+    {
+      "id": "lacre",
+      "name": "Lacre",
+      "template": "lacre",
+      "theme": "lacre",
+      "status": "available",
+      "group": "elegantes",
+      "swatch": [
+        "#f4efe6",
+        "#7a1f2b"
+      ],
+      "description": "Un sobre cerrado con sello de lacre que se abre al tocarlo. Dentro, la invitación de papel."
+    },
+    {
       "id": "minimal",
       "name": "Minimal",
       "template": "minimal",
@@ -211,19 +276,6 @@
         "#141414"
       ],
       "description": "Blanco, negro y mucho aire. Nombres enormes, líneas finas y fotos en blanco y negro. Para parejas de pocas palabras."
-    },
-    {
-      "id": "verbena",
-      "name": "Verbena",
-      "template": "verbena",
-      "theme": "verbena",
-      "status": "available",
-      "group": "originales",
-      "swatch": [
-        "#f5d547",
-        "#e2412b"
-      ],
-      "description": "Banderines, pegatinas y colores a tope. Para bodas que son, sobre todo, un fiestón."
     },
     {
       "id": "postal",
@@ -265,32 +317,6 @@
       "description": "Azul marino y oro, como una invitación grabada. Con código de vestimenta, para bodas de gala."
     },
     {
-      "id": "lacre",
-      "name": "Lacre",
-      "template": "lacre",
-      "theme": "lacre",
-      "status": "available",
-      "group": "elegantes",
-      "swatch": [
-        "#f4efe6",
-        "#7a1f2b"
-      ],
-      "description": "Un sobre cerrado con sello de lacre que se abre al tocarlo. Dentro, la invitación de papel."
-    },
-    {
-      "id": "acuarela",
-      "name": "Acuarela",
-      "template": "acuarela",
-      "theme": "acuarela",
-      "status": "available",
-      "group": "romanticos",
-      "swatch": [
-        "#fbfaf7",
-        "#9daa92"
-      ],
-      "description": "Manchas de acuarela suaves, fotos con borde pintado e iconos dibujados a mano. Romántica y luminosa, para primavera y jardín."
-    },
-    {
       "id": "monograma",
       "name": "Monograma",
       "template": "monograma",
@@ -328,19 +354,6 @@
         "#4f6d8f"
       ],
       "description": "Estampado francés de escenas campestres en azul y un lazo de seda que se deshace al entrar. Romántica, para jardín o château."
-    },
-    {
-      "id": "palacio",
-      "name": "Palacio",
-      "template": "palacio",
-      "theme": "palacio",
-      "status": "available",
-      "group": "elegantes",
-      "swatch": [
-        "#0f4c3a",
-        "#c9a55c"
-      ],
-      "description": "Art Déco de los años 20: puertas doradas que se abren, abanicos y esmeralda. Para bodas de noche con mucho baile."
     },
     {
       "id": "jardin",
@@ -525,19 +538,6 @@
       "description": "Una carta náutica antigua con rosa de los vientos, las coordenadas reales del lugar y un itinerario que se traza al bajar."
     },
     {
-      "id": "cuento",
-      "name": "Cuento",
-      "template": "cuento",
-      "theme": "cuento",
-      "status": "available",
-      "group": "originales",
-      "swatch": [
-        "#faf5e9",
-        "#24382e"
-      ],
-      "description": "Un libro de tapa de tela verde y letras doradas que se abre al entrar. Cada sección es un capítulo con letra capital."
-    },
-    {
       "id": "bordado",
       "name": "Bordado",
       "template": "bordado",
@@ -562,6 +562,19 @@
         "#b8913f"
       ],
       "description": "Calma japonesa: un círculo de pincel que se traza solo, grietas de oro entre secciones y un sello rojo con vuestras iniciales."
+    },
+    {
+      "id": "verbena",
+      "name": "Verbena",
+      "template": "verbena",
+      "theme": "verbena",
+      "status": "available",
+      "group": "originales",
+      "swatch": [
+        "#f5d547",
+        "#e2412b"
+      ],
+      "description": "Banderines, pegatinas y colores a tope. Para bodas que son, sobre todo, un fiestón."
     },
     {
       "id": "partitura",
@@ -666,19 +679,6 @@
         "#a9573a"
       ],
       "description": "Una invitación escrita a mano con plumilla sobre papel de algodón con el canto desbarbado, y la foto como una copia posada al lado."
-    },
-    {
-      "id": "riviera",
-      "name": "Riviera",
-      "template": "riviera",
-      "theme": "riviera",
-      "status": "available",
-      "group": "mediterraneos",
-      "swatch": [
-        "#f6f1e7",
-        "#1f3a5f"
-      ],
-      "description": "Toldo de rayas azul marino y crema con el borde festoneado y la foto como un cartel de verano. Para bodas en la costa."
     },
     {
       "id": "seda",

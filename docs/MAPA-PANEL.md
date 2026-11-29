@@ -90,7 +90,7 @@ Lo calcula `panel/js/siguiente.js` con el estado de verdad (pedido, pagos, fotos
 | 5. Acceso de la pareja | Personas con acceso, enlace de siempre, ver su panel, lista de invitados ampliada, enlace de vista previa | `couple_users`, `weddings.features`, `weddings.preview_token` | Panel de la pareja |
 | 6. Interno (plegado) | Cliente, notas internas, hoja de Google, dominio propio, fechas de retirada, tarjeta para WhatsApp, versiones publicadas, quitar/retirar/borrar, Avanzado (JSON) | `weddings` | Notas: **ahora también** en «Pedir a Claude» |
 
-Botones de arriba (sin repetir abajo): **Guardar borrador**, **Mandar propuesta** (solo en Completa y Atelier, con pedido enlazado) y **Publicar**.
+Botones de arriba (sin repetir abajo): **Guardar borrador**, **Mandar propuesta** (si la web tiene pedido; en Esencial el siguiente paso recomienda publicar directamente) y **Publicar**.
 
 ## «Pedir a Claude»: qué lleva
 
