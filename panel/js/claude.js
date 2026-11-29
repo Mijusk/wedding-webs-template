@@ -7,7 +7,13 @@
 // (ver docs/MAPA-PANEL.md).
 const STATUS = { pendiente: "pendiente", hecho: "hecho", descartado: "descartado" };
 export const ATELIER_PREFIX = "Encargo a medida";
+export const QUESTIONNAIRE_PREFIX = "Cuestionario de la pareja"; // cuestionario/cuestionario.js
 export const isAtelierBrief = (r) => String(r?.message || "").startsWith(ATELIER_PREFIX);
+export const isQuestionnaire = (r) => String(r?.message || "").startsWith(QUESTIONNAIRE_PREFIX);
+// Lo que nos cuentan de una vez (cuestionario o preguntas de Atelier): no es un cambio que hacer, es el encargo.
+export const isBrief = (r) => isAtelierBrief(r) || isQuestionnaire(r);
+export const briefLabel = (r) => (isQuestionnaire(r) ? "Su cuestionario" : "Sus respuestas de Atelier");
+export const briefText = (r) => String(r?.message || "").replace(isQuestionnaire(r) ? QUESTIONNAIRE_PREFIX : ATELIER_PREFIX, "").trim();
 
 const roundsText = (rounds) => (rounds === 0 ? "sin rondas de cambios de diseño (se publica tal cual)"
   : rounds == null ? "rondas de cambios: las que acordemos" : `${rounds} rondas de cambios de diseño`);
@@ -30,8 +36,9 @@ export function toldItems({ lead = null, order = null, client = null, w = null, 
 
 export function claudeBrief({ w, config, plan, rounds, requests = [], proposals = [], lead = null, leadNotes = [], client = null, order = null, publicUrl, previewUrl }) {
   const [a, b] = config.event?.couple || [];
+  const briefs = requests.filter(isBrief);
   const atelier = requests.filter(isAtelierBrief);
-  const rest = requests.filter((r) => !isAtelierBrief(r));
+  const rest = requests.filter((r) => !isBrief(r));
   const pending = rest.filter((r) => r.status === "pendiente");
   const done = rest.filter((r) => r.status !== "pendiente");
   const custom = /medida|atelier/i.test(plan || "") || atelier.length > 0;
@@ -55,7 +62,7 @@ export function claudeBrief({ w, config, plan, rounds, requests = [], proposals 
     `Qué necesito: ${ask}`,
     ``,
     told.length ? `Lo que nos han contado:\n${told.map(([label, text]) => `${label}:\n${text}`).join("\n\n")}` : "",
-    atelier.length ? `\nSus respuestas a las preguntas de Atelier:\n${atelier.map((r) => `(${String(r.created_at || "").slice(0, 10)})\n${r.message.slice(ATELIER_PREFIX.length).trim()}`).join("\n\n")}` : "",
+    briefs.length ? `\n${briefs.map((r) => `${briefLabel(r)} (${String(r.created_at || "").slice(0, 10)}):\n${briefText(r)}`).join("\n\n")}` : "",
     ``,
     pending.length ? `Pendiente:\n${pending.map(line).join("\n")}` : "Pendiente: nada.",
     done.length ? `\nYa resuelto (para que tengas el contexto):\n${done.map((r) => `${line(r)} → ${STATUS[r.status] || r.status}`).join("\n")}` : "",

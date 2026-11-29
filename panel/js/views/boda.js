@@ -8,7 +8,7 @@ import { prepare } from "/lib/fotos.js";
 import { loadSchema } from "./nueva-boda.js";
 import { formatIban, ibanOk } from "/lib/iban.js";
 import { textGroups, setText, plain } from "../textos.js";
-import { claudeBrief, toldItems, isAtelierBrief } from "../claude.js";
+import { claudeBrief, toldItems, isBrief, briefLabel, briefText } from "../claude.js";
 import { nextStep, roundsOf, planName } from "../siguiente.js";
 
 const BUCKET = "wedding-assets";
@@ -87,9 +87,11 @@ export default async function boda(ctx) {
   const published = ["publicada", "archivada"].includes(w.status);
   const step = nextStep({ lead, client, order, wedding: w, hasPhotos: photos.length > 0, proposals, requests });
   const told = toldItems({ lead, order, client, w, leadNotes });
-  const atelierBriefs = requests.filter(isAtelierBrief);
-  const otherRequests = requests.filter((r) => !isAtelierBrief(r));
+  const atelierBriefs = requests.filter(isBrief);
+  const otherRequests = requests.filter((r) => !isBrief(r));
   const waPhone = client?.phone || lead?.phone || "";
+  const questionnaireUrl = trackUrl ? trackUrl.replace("/seguimiento/", "/cuestionario/") : "";
+  const questionnaireMsg = `¡Hola! Para preparar vuestra web, contadnos cómo la queréis aquí (son 4 minutos y la vais viendo con vuestro estilo): ${questionnaireUrl}`;
   const remindMsg = latestProposal && trackUrl ? `¡Hola! ¿Habéis podido ver la propuesta ${latestProposal.number} de vuestra web? Si os encanta, aprobadla desde aquí; si no, pedidnos los cambios: ${trackUrl}` : "";
   const clientHref = order?.client_id || w.client_id ? `#/clientes/${order?.client_id || w.client_id}` : null;
   const stepButtons = {
@@ -210,20 +212,22 @@ export default async function boda(ctx) {
 
         <details class="sec" ${open.propuestas ? "open" : ""} data-part="propuestas"><summary class="part__sum">${partHead(4, "Propuestas y cambios de la pareja", "Todo lo que nos han contado, lo que piden cambiar y las propuestas que les mandas.",
           pendingReq.length ? `${pendingReq.length} por hacer` : proposals.length ? `${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}` : "")}</summary><div class="sec__body">
-          ${order ? html`<p class="small muted">Lo ven en su página de seguimiento: <a href="${trackUrl}" target="_blank" rel="noopener">${trackUrl.replace(/^https?:\/\//, "")}</a> (pedido ${order.number}${planName(order) ? `, ${planName(order)}` : ""}).</p>`
+          ${order ? html`<p class="small muted">Lo ven en su página de seguimiento: <a href="${trackUrl}" target="_blank" rel="noopener">${trackUrl.replace(/^https?:\/\//, "")}</a> (pedido ${order.number}${planName(order) ? `, ${planName(order)}` : ""}).</p>
+            <div class="btn-row"><a class="btn btn--small" href="${waLink(waPhone, questionnaireMsg) || `https://wa.me/?text=${encodeURIComponent(questionnaireMsg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Mandar el cuestionario</a>
+              <a class="btn btn--small btn--quiet" href="${questionnaireUrl}" target="_blank" rel="noopener">Ver el cuestionario</a></div>`
             : html`<p class="notice">Esta web no está enlazada a ningún pedido. Enlázala desde la ficha del cliente (pedido › «Enlazar con su web») para mandar propuestas y que la pareja pida cambios.</p>`}
           ${latestProposal?.approved_at && !published ? html`<p class="notice notice--ok">La pareja aprobó la propuesta ${latestProposal.number} el ${fmtDate(latestProposal.approved_at)}. Ya puedes publicarla.</p>` : ""}
 
           <h3 class="sec__sub">Lo que nos han contado</h3>
           ${told.length || atelierBriefs.length ? html`<div class="told">
             ${told.map(([label, text]) => html`<div class="told__item"><span class="told__label">${label}</span><span class="told__text">${text}</span></div>`)}
-            ${atelierBriefs.map((r) => html`<div class="told__item"><span class="told__label">Sus respuestas de Atelier (${fmtDate(r.created_at)})${r.status === "pendiente" ? "" : ` · ${r.status === "hecho" ? "ya tenidas en cuenta" : "descartadas"}`}</span>
-              <span class="told__text">${r.message.replace(/^Encargo a medida\s*/, "")}</span></div>`)}
+            ${atelierBriefs.map((r) => html`<div class="told__item"><span class="told__label">${briefLabel(r)} (${fmtDate(r.created_at)})${r.status === "pendiente" ? "" : ` · ${r.status === "hecho" ? "ya tenidas en cuenta" : "descartadas"}`}</span>
+              <span class="told__text">${briefText(r)}</span></div>`)}
           </div>` : html`<p class="small muted">Nada todavía. Aquí sale lo que escriban al reservar, las notas del pedido y del cliente, tus notas internas y, en Atelier, sus respuestas a las preguntas guiadas.</p>`}
 
           <h3 class="sec__sub">Lo que piden</h3>
           ${otherRequests.length || atelierBriefs.some((r) => r.status === "pendiente") ? html`<div class="rows">${[...atelierBriefs.filter((r) => r.status === "pendiente"), ...otherRequests].map((r) => html`<div class="row">
-            <span class="row__title request-brief" style="font-weight:500">${isAtelierBrief(r) ? "Encargo a medida (sus respuestas, arriba)" : r.message}</span>
+            <span class="row__title request-brief" style="font-weight:500">${isBrief(r) ? `${briefLabel(r)} (arriba, en «Lo que nos han contado»)` : r.message}</span>
             <span class="row__side">${r.status === "pendiente" ? html`<button class="btn btn--small" type="button" data-req="${r.id}" data-to="hecho">Hecho</button>
               <button class="btn btn--small btn--quiet" type="button" data-req="${r.id}" data-to="descartado">No se hará</button>` : statusChip(r.status === "hecho" ? "hecha" : "cancelada")}
               <button class="btn btn--small btn--quiet" type="button" data-reply="${r.id}">Responder</button></span>
