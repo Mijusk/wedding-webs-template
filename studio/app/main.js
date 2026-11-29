@@ -4,7 +4,8 @@ import { loadStudio, makeCatalog, applyLivePrices, renderStyleCards, limitToTwoR
 import { setupBuilder, openBuilder, closeBuilder } from "./builder.js";
 import { setupStage, prepareStage, openStage, closeStage, toggleSectionsPanel, stageState, weddingFromHash, updateWedding, showStyle, openShare } from "./stage.js";
 import { setupPicker, openPicker, closePicker, pickerOpen } from "./picker.js";
-import { setupEdit, openEdit, closeEdit, editOpen, armPrompt, hidePrompt } from "./edit.js";
+import { setupEdit, openEdit, closeEdit, editOpen, armPrompt, hidePrompt, editField, promptAgain } from "./edit.js";
+import { setupTapEdit } from "./tap-edit.js";
 import { setupQuick } from "./quick.js";
 import { setupQuiz, openQuiz, closeQuiz, quizOpen } from "./quiz.js";
 import { setupGate, lockStage, gateOpen, toast } from "./gate.js";
@@ -220,6 +221,16 @@ async function start() {
       setupPricing.prefill(saved ? { ...wedding, ...saved } : wedding);
       if (saved) saveTrial(saved, stageState()).catch(() => {});
     },
+  });
+  // Tocar un dato de su web (nombres, fecha, lugar…) abre sus datos en ese campo; tocar varias veces
+  // fuera, el aviso de los datos otra vez (tap-edit.js). Solo en su web, sin otra capa encima.
+  setupTapEdit({
+    frame: $("#stage-frame"),
+    getConfig: () => stageState()?.config,
+    enabled: () => !$("#stage").hidden && Boolean(stageState()?.wedding) && !gateOpen() && !keepOpen() && !pickerOpen()
+      && $("#share-pop").hidden && $("#sections-panel").hidden && $("#guest-panel").hidden && $("#switching").hidden,
+    onField: (campo) => { if (!editOpen()) track("datos_abiertos", { desde: "toque", campo }); editField(campo); },
+    onTaps: () => promptAgain(), // cuenta en Umami como aviso_datos › toques
   });
   const quick = setupQuick({
     style: available[0], url: urlOf(available[0]), withTheme,

@@ -31,7 +31,7 @@ export default async function leads({ el, query, go, refreshCounts }) {
 
   render(el, html`
     <div class="page-head">
-      <div><h1>Leads</h1><p>${rows.length} ${rows.length === 1 ? "pareja" : "parejas"}${f.q || f.origen || f.campana || f.desde || f.hasta || (view === "tabla" && f.estado) ? " con estos filtros" : ""}.</p></div>
+      <div><h1>Contactos</h1><p>${rows.length} ${rows.length === 1 ? "pareja" : "parejas"}${f.q || f.origen || f.campana || f.desde || f.hasta || (view === "tabla" && f.estado) ? " con estos filtros" : ""}.</p></div>
       <div class="page-actions">
         <div class="seg" role="group" aria-label="Vista">
           <a href="#/leads?${new URLSearchParams({ ...f, vista: "tablero" })}" aria-current="${view === "tablero"}">Tablero</a>

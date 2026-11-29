@@ -19,7 +19,7 @@ export default async function inicio({ el, staff, refreshCounts }) {
         <p>${fmtDateLong(today)}</p>
       </div>
       <div class="page-actions">
-        <a class="btn" href="#/leads">Ver todos los leads</a>
+        <a class="btn" href="#/leads">Ver todos los contactos</a>
         <a class="btn btn--primary" href="#/bodas/nueva">Nueva boda</a>
       </div>
     </div>
@@ -50,7 +50,7 @@ export default async function inicio({ el, staff, refreshCounts }) {
             <div><div class="task__title">${l.next_action}</div>
               <div class="task__sub"><span class="task__due ${new Date(l.next_action_at) < new Date() ? "is-late" : ""}">${fmtDateTime(l.next_action_at)}</span> · <a href="#/leads/${l.id}">${l.names}</a></div></div>
             ${statusChip(l.status)}</div>`)}`
-          : html`<p class="empty"><strong>Nada pendiente para hoy.</strong>Las tareas y próximas acciones de cada lead aparecen aquí el día que tocan.</p>`}
+          : html`<p class="empty"><strong>Nada pendiente para hoy.</strong>Las tareas y próximas acciones de cada contacto aparecen aquí el día que tocan.</p>`}
         </div>
       </section>
 
@@ -86,8 +86,8 @@ export default async function inicio({ el, staff, refreshCounts }) {
       </section>
 
       <section class="panel-block">
-        <h2 class="block-title">Embudo <a href="#/leads">${total} leads</a></h2>
-        <div class="funnel" role="img" aria-label="Leads por estado">
+        <h2 class="block-title">Embudo <a href="#/leads">${total} contactos</a></h2>
+        <div class="funnel" role="img" aria-label="Contactos por estado">
           ${LEAD_STATUSES.map(([s]) => (d.embudo[s] ? html`<span style="width:${(d.embudo[s] / total) * 100}%;background:${STATUS_COLOR[s]}"></span>` : ""))}
         </div>
         <div class="funnel-legend">${LEAD_STATUSES.map(([s, label]) => html`<span><i class="dot" style="background:${STATUS_COLOR[s]}"></i>${label} <b>${d.embudo[s] || 0}</b></span>`)}</div>

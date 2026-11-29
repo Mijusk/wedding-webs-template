@@ -1,14 +1,15 @@
 // Editor de una boda: formulario a la izquierda y la web de verdad a la derecha, al momento.
 // Guardar = borrador (no cambia lo que ven los invitados). Publicar = versión nueva online.
 import { db, storage, siteUrl, weddingUrl, api } from "../supa.js";
-import { html, raw, render, $, $$, statusChip, fmtDate, fmtDateTime, formDialog, confirmDialog, showDialog, toast, fail, debounce, downloadCsv, icons } from "../ui.js";
+import { html, raw, render, $, $$, statusChip, fmtDate, fmtDateTime, formDialog, confirmDialog, showDialog, toast, fail, debounce, downloadCsv, icons, waLink, stepBox, partHead, str } from "../ui.js";
 import { styles, baseConfig, sectionInfo, livePreview, toConfig, utcOffset } from "../catalogo.js";
 import { validate } from "/lib/config-schema.js";
 import { prepare } from "/lib/fotos.js";
 import { loadSchema } from "./nueva-boda.js";
 import { formatIban, ibanOk } from "/lib/iban.js";
 import { textGroups, setText, plain } from "../textos.js";
-import { claudeBrief } from "../claude.js";
+import { claudeBrief, toldItems, isAtelierBrief } from "../claude.js";
+import { nextStep, roundsOf, planName } from "../siguiente.js";
 
 const BUCKET = "wedding-assets";
 const TZS = [["Europe/Madrid", "Península y Baleares"], ["Atlantic/Canary", "Canarias"], ["Europe/Lisbon", "Portugal"], ["Europe/London", "Reino Unido"], ["Europe/Paris", "Francia, Italia, Alemania…"], ["America/Mexico_City", "México"], ["America/New_York", "Nueva York"]];
@@ -33,19 +34,27 @@ export default async function boda(ctx) {
     styles(), loadSchema(), sectionInfo(),
     db.select("clients", { select: "id,display_name", order: "display_name" }),
   ]);
-  const [couples, plan, orders, proposals, requests] = await Promise.all([
+  if (!w) return render(el, html`<p class="empty"><strong>Esta boda no existe.</strong><a href="#/bodas">Volver</a></p>`);
+  const [couples, plan, orders, proposals, requests, lead, leadNotes, client] = await Promise.all([
     db.select("couple_users", { select: "*", wedding_id: `eq.${id}`, order: "created_at" }),
     db.rpc("pareja_resumen", { p_wedding_id: id }).then((r) => r.features).catch(() => ({})),
-    db.select("orders", { select: "id,number,tracking_code,status", wedding_id: `eq.${id}`, status: "not.in.(cancelado,reembolsado,borrador)", order: "created_at.desc" }),
+    db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
+      wedding_id: `eq.${id}`, status: "not.in.(cancelado,reembolsado,borrador)", order: "created_at.desc" }),
     db.select("wedding_proposals", { select: "id,number,sent_at,approved_at,note", wedding_id: `eq.${id}`, order: "number.desc" }),
     db.select("change_requests", { select: "*", wedding_id: `eq.${id}`, order: "created_at.desc" }),
+    w.lead_id ? db.one("leads", { select: "id,names,message,status,phone", id: `eq.${w.lead_id}` }).catch(() => null) : null,
+    w.lead_id ? db.select("activities", { select: "kind,title,body,created_at", lead_id: `eq.${w.lead_id}`, order: "created_at.asc", limit: 100 }).catch(() => []) : [],
+    w.client_id ? db.one("clients", { select: "id,display_name,notes,phone", id: `eq.${w.client_id}` }).catch(() => null) : null,
   ]);
   const order = orders[0] || null;
+  const rounds = roundsOf(order); // 0 = Esencial (sin propuestas), null = Completa, número = Atelier
+  // Con pedido se pueden mandar propuestas en cualquier tarifa (en Esencial, para que la vean antes de
+  // publicar; solo pueden pedir correcciones). El siguiente paso, en Esencial, recomienda publicar.
+  const usesProposals = Boolean(order);
   const pendingReq = requests.filter((r) => r.status === "pendiente");
   const latestProposal = proposals[0] || null;
   const trackUrl = order ? `${siteUrl()}/seguimiento/${order.tracking_code.slice(0, 4)}-${order.tracking_code.slice(4)}` : null;
-  let version = w?.updated_at; // para avisar si la pareja cambió la boda mientras se editaba aquí
-  if (!w) return render(el, html`<p class="empty"><strong>Esta boda no existe.</strong><a href="#/bodas">Volver</a></p>`);
+  let version = w.updated_at; // para avisar si la pareja cambió la boda mientras se editaba aquí
 
   let config = structuredClone(w.config);
   let template = w.template;
@@ -75,32 +84,53 @@ export default async function boda(ctx) {
   el.bodaListeners?.abort();
   const { signal } = (el.bodaListeners = new AbortController());
 
+  const published = ["publicada", "archivada"].includes(w.status);
+  const step = nextStep({ lead, client, order, wedding: w, hasPhotos: photos.length > 0, proposals, requests });
+  const told = toldItems({ lead, order, client, w, leadNotes });
+  const atelierBriefs = requests.filter(isAtelierBrief);
+  const otherRequests = requests.filter((r) => !isAtelierBrief(r));
+  const waPhone = client?.phone || lead?.phone || "";
+  const remindMsg = latestProposal && trackUrl ? `¡Hola! ¿Habéis podido ver la propuesta ${latestProposal.number} de vuestra web? Si os encanta, aprobadla desde aquí; si no, pedidnos los cambios: ${trackUrl}` : "";
+  const clientHref = order?.client_id || w.client_id ? `#/clientes/${order?.client_id || w.client_id}` : null;
+  const stepButtons = {
+    "ir-fotos": html`<button class="btn btn--primary" type="button" data-step-act="fotos">Ir a Fotos</button>`,
+    "ver-cambios": html`<button class="btn ${step.key === "cambios" ? "btn--primary" : ""}" type="button" data-step-act="propuestas">Ver lo que piden</button>`,
+    "mandar-propuesta": usesProposals ? html`<button class="btn btn--primary" type="button" data-step-act="mandar">Mandar propuesta</button>` : "",
+    publicar: html`<button class="btn btn--primary" type="button" data-step-act="publicar">Publicar</button>`,
+    recordar: remindMsg ? html`<a class="btn" href="${waLink(waPhone, remindMsg) || `https://wa.me/?text=${encodeURIComponent(remindMsg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Recordárselo por WhatsApp</a>` : "",
+    "abrir-web": html`<a class="btn" href="${publicUrl}" target="_blank" rel="noopener">Abrir su web</a>`,
+    "enlace-pago": clientHref ? html`<a class="btn btn--primary" href="${clientHref}">Ir a su pedido</a>` : "",
+  };
+  const open = { fotos: !photos.length, propuestas: pendingReq.length > 0 || Boolean(latestProposal?.approved_at && !published) };
+
   render(el, html`
     <a class="back" href="#/bodas">← Bodas</a>
     <div class="page-head">
       <div>
         <h1 class="serif" data-names>${names()}</h1>
         <p>${statusChip(w.status)} ${w.wedding_date ? html`<span style="margin-left:8px">${fmtDate(w.wedding_date)}</span>` : ""}
-          ${["publicada", "archivada"].includes(w.status) ? html` · <a href="${publicUrl}" target="_blank" rel="noopener">${publicUrl.replace(/^https?:\/\//, "")}</a>` : ""}</p>
+          ${planName(order) ? html` · ${planName(order)}` : ""}
+          ${published ? html` · <a href="${publicUrl}" target="_blank" rel="noopener">${publicUrl.replace(/^https?:\/\//, "")}</a>` : ""}
+          ${clientHref ? html` · <a href="${clientHref}">Ficha del cliente</a>` : ""}</p>
       </div>
     </div>
+    ${stepBox(step, stepButtons)}
     <div class="editor__bar">
       <span data-state class="saved">${w.published_at ? `Publicada por última vez el ${fmtDateTime(w.published_at)}` : "Sin publicar"}</span>
       <div class="btn-row">
-        <button class="btn" type="button" data-claude title="Copia un texto con sus datos y lo que han pedido, para pegarlo en el chat de Claude">Pedir a Claude</button>
-        <button class="btn" type="button" data-share>Enlace de vista previa</button>
-        <button class="btn" type="button" data-save>Guardar borrador</button>
-        <button class="btn btn--primary" type="button" data-publish>${["publicada", "archivada"].includes(w.status) ? "Publicar cambios" : "Publicar"}</button>
+        <button class="btn" type="button" data-save title="Guarda tus cambios sin que los vean los invitados (Ctrl+S)">Guardar borrador</button>
+        ${usesProposals ? html`<button class="btn" type="button" data-send-proposal title="La pareja la ve en su página de seguimiento y la aprueba o pide cambios">Mandar propuesta</button>` : ""}
+        <button class="btn btn--primary" type="button" data-publish>${published ? "Publicar cambios" : "Publicar"}</button>
       </div>
     </div>
     <div class="seg editor-tabs" role="tablist" style="margin-bottom:12px">
-      <button type="button" data-tab="datos" aria-pressed="true">Datos</button><button type="button" data-tab="vista" aria-pressed="false">Vista previa</button>
+      <button type="button" data-tab="datos" aria-pressed="true">Editar</button><button type="button" data-tab="vista" aria-pressed="false">Ver la web</button>
     </div>
     <div class="problems" data-problems hidden></div>
 
     <div class="editor" data-tab="datos">
       <form class="editor__form" data-form novalidate autocomplete="off">
-        <details class="sec" open><summary>Pareja y fecha</summary><div class="sec__body">
+        <details class="sec" open data-part="datos"><summary class="part__sum">${partHead(1, "Datos de la boda", "Nombres, fecha, lugar y horario: lo primero que ven los invitados.")}</summary><div class="sec__body">
           <div class="grid-2">
             <div class="field"><label for="f-a">Nombre 1</label><input id="f-a" data-path="event.couple.0" value="${config.event?.couple?.[0] || ""}"></div>
             <div class="field"><label for="f-b">Nombre 2</label><input id="f-b" data-path="event.couple.1" value="${config.event?.couple?.[1] || ""}"></div>
@@ -113,9 +143,8 @@ export default async function boda(ctx) {
           <div class="field"><label for="f-tz">Zona horaria del lugar</label><select id="f-tz" data-when="tz">${TZS.map(([v, l]) => html`<option value="${v}" ${tzOf() === v ? "selected" : ""}>${l}</option>`)}</select>
             <span class="hint">Así la cuenta atrás y «Añadir al calendario» salen bien aunque el invitado viva en otro país.</span></div>
           <div class="field"><label for="f-tag">Frase de portada</label><input id="f-tag" data-path="event.tagline" value="${config.event?.tagline || ""}"></div>
-        </div></details>
 
-        <details class="sec"><summary>Lugar</summary><div class="sec__body">
+          <h3 class="sec__sub">Lugar</h3>
           <div class="field"><label for="f-vn">Nombre del lugar</label><input id="f-vn" data-path="venue.name" value="${config.venue?.name || ""}"></div>
           <div class="grid-2">
             <div class="field"><label for="f-va">Dirección</label><input id="f-va" data-path="venue.address" value="${config.venue?.address || ""}"></div>
@@ -127,20 +156,13 @@ export default async function boda(ctx) {
             <div class="field"><label for="f-lat">Latitud</label><input id="f-lat" data-path="venue.lat" data-num value="${config.venue?.lat ?? ""}" inputmode="decimal"></div>
             <div class="field"><label for="f-lon">Longitud</label><input id="f-lon" data-path="venue.lon" data-num value="${config.venue?.lon ?? ""}" inputmode="decimal"></div>
           </div><p class="hint">Costa y Noche estrellada las usan para la puesta de sol y el cielo de esa noche. En Google Maps: clic derecho sobre el sitio.</p>` : ""}
-        </div></details>
 
-        <details class="sec"><summary>Programa del día <span class="summary-note" data-count-schedule>${(config.schedule || []).length} momentos</span></summary><div class="sec__body">
+          <h3 class="sec__sub">Programa del día <span class="summary-note" data-count-schedule>${(config.schedule || []).length} momentos</span></h3>
           <div class="repeat" data-schedule></div>
           <div><button class="btn btn--small" type="button" data-add-schedule>Añadir momento</button></div>
         </div></details>
 
-        ${hasStory() ? html`<details class="sec"><summary>Vuestra historia</summary><div class="sec__body">
-          <div class="repeat" data-story></div>
-          <div><button class="btn btn--small" type="button" data-add-story>Añadir capítulo</button></div>
-          <p class="hint">Las fotos 2, 3… se colocan solas en los capítulos, en orden.</p>
-        </div></details>` : ""}
-
-        <details class="sec" ${photos.length ? "" : "open"}><summary>Fotos <span class="summary-note" data-photos-note></span></summary><div class="sec__body">
+        <details class="sec" ${open.fotos ? "open" : ""} data-part="fotos"><summary class="part__sum">${partHead(2, "Fotos", "Las suyas, en buena calidad. La primera es la portada; las demás van a la galería y a la historia.", html`<span data-photos-note></span>`)}</summary><div class="sec__body">
           <label class="drop" data-drop><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-files>
             <strong>Arrastra aquí las fotos originales o pulsa para elegirlas</strong>
             <span class="small">Las que ya caben se suben tal cual (solo sin datos internos ni GPS). La calidad no se toca.</span></label>
@@ -149,113 +171,138 @@ export default async function boda(ctx) {
           <div data-focus></div>
         </div></details>
 
-        <details class="sec"><summary>Regalo</summary><div class="sec__body">
+        <details class="sec" data-part="diseno"><summary class="part__sum">${partHead(3, "Diseño y secciones", "Estilo, qué partes de la web se ven y lo que pone en cada una: historia, regalo, confirmación y textos.", style()?.name || template)}</summary><div class="sec__body">
+          <h3 class="sec__sub">Estilo <span class="summary-note" data-style-name>${style()?.name || template}</span></h3>
+          ${sts.filter((s) => s.template === template).length > 1 ? html`<div class="style-pick">${sts.filter((s) => s.template === template).map((s) => html`<label>
+            <input type="radio" name="theme" value="${s.theme}" ${s.theme === config.theme ? "checked" : ""} data-theme><span class="swatch" style="--a:${s.swatch?.[0]};--b:${s.swatch?.[1]}"></span>${s.name}</label>`)}</div>` : ""}
+          <div><button class="btn btn--small" type="button" data-change-template>Cambiar a otro estilo</button></div>
+          <p class="hint">Al cambiar de estilo se conservan nombres, fecha, lugar, programa, fotos, regalo y confirmación; los textos vuelven a los del estilo nuevo.</p>
+
+          <h3 class="sec__sub">Secciones que se ven</h3>
+          <div class="toggles" data-sections>${sectionsAvailable().map((s) => html`<label class="${info[s]?.fixed ? "is-fixed" : ""}">
+            <input type="checkbox" value="${s}" ${(config.sections || []).includes(s) ? "checked" : ""} ${info[s]?.fixed ? "disabled" : ""}>${info[s]?.name || s}</label>`)}</div>
+
+          ${hasStory() ? html`<h3 class="sec__sub">Vuestra historia</h3>
+          <div class="repeat" data-story></div>
+          <div><button class="btn btn--small" type="button" data-add-story>Añadir capítulo</button></div>
+          <p class="hint">Las fotos 2, 3… se colocan solas en los capítulos, en orden.</p>` : ""}
+
+          <h3 class="sec__sub">Regalo</h3>
           <div class="field"><label for="f-gh">Titular de la cuenta</label><input id="f-gh" data-path="gifts.holder" value="${config.gifts?.holder || ""}"></div>
           <div class="field"><label for="f-gi">IBAN</label><input id="f-gi" data-path="gifts.iban" data-iban value="${config.gifts?.iban || ""}" autocapitalize="characters" spellcheck="false">
             <span class="hint" data-iban-check></span></div>
-        </div></details>
 
-        <details class="sec"><summary>Confirmación de asistencia <span class="summary-note">${rsvp.length ? `${yes} vienen · ${rsvp.length - yes} no` : "sin respuestas"}</span></summary><div class="sec__body">
+          <h3 class="sec__sub">Confirmación de asistencia <span class="summary-note">${rsvp.length ? `${yes} vienen · ${rsvp.length - yes} no` : "sin respuestas"}</span></h3>
           <div class="grid-2">
             <div class="field"><label for="f-dl">Fecha límite (incluida)</label><input id="f-dl" type="date" data-path="rsvp.deadline" value="${config.rsvp?.deadline || ""}"></div>
             <div class="field"><label for="f-bl">Texto del botón</label><input id="f-bl" data-path="rsvp.buttonLabel" value="${config.rsvp?.buttonLabel || ""}"></div>
           </div>
           ${rsvp.length ? html`<div class="rows small">${rsvp.slice(0, 8).map((r) => html`<div class="row"><span class="row__title" style="font-weight:500">${r.name}${r.times_answered > 1 ? html` <span class="tag">cambió ${r.times_answered - 1} vez/veces</span>` : ""}</span><span class="row__side">${r.attending ? "Sí" : "No"}</span>${r.song ? html`<span class="row__sub">${r.song}</span>` : ""}</div>`)}</div>
             <div><button class="btn btn--small" type="button" data-rsvp-export>Descargar las ${rsvp.length} respuestas (Excel)</button></div>` : html`<p class="muted small">Cuando los invitados contesten, sus respuestas aparecen aquí (vale la última de cada persona).</p>`}
+
+          <details class="sub" data-texts-sec><summary>Todos los textos de la web</summary><div class="sec__body">
+            <p class="small muted">Todos los textos del estilo, sección por sección. Para encontrar uno, escribe un trozo tal como se ve en la web.</p>
+            <div class="field"><label for="f-tsearch">Buscar un texto</label><input id="f-tsearch" type="search" data-texts-search autocomplete="off" placeholder="Por ejemplo: confirmar"></div>
+            <p class="small muted" data-texts-none hidden>Ningún texto con eso. Prueba con otra palabra.</p>
+            <div data-texts></div>
+          </div></details>
         </div></details>
 
-        <details class="sec"><summary>Secciones visibles</summary><div class="sec__body">
-          <div class="toggles" data-sections>${sectionsAvailable().map((s) => html`<label class="${info[s]?.fixed ? "is-fixed" : ""}">
-            <input type="checkbox" value="${s}" ${(config.sections || []).includes(s) ? "checked" : ""} ${info[s]?.fixed ? "disabled" : ""}>${info[s]?.name || s}</label>`)}</div>
+        <details class="sec" ${open.propuestas ? "open" : ""} data-part="propuestas"><summary class="part__sum">${partHead(4, "Propuestas y cambios de la pareja", "Todo lo que nos han contado, lo que piden cambiar y las propuestas que les mandas.",
+          pendingReq.length ? `${pendingReq.length} por hacer` : proposals.length ? `${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}` : "")}</summary><div class="sec__body">
+          ${order ? html`<p class="small muted">Lo ven en su página de seguimiento: <a href="${trackUrl}" target="_blank" rel="noopener">${trackUrl.replace(/^https?:\/\//, "")}</a> (pedido ${order.number}${planName(order) ? `, ${planName(order)}` : ""}).</p>`
+            : html`<p class="notice">Esta web no está enlazada a ningún pedido. Enlázala desde la ficha del cliente (pedido › «Enlazar con su web») para mandar propuestas y que la pareja pida cambios.</p>`}
+          ${latestProposal?.approved_at && !published ? html`<p class="notice notice--ok">La pareja aprobó la propuesta ${latestProposal.number} el ${fmtDate(latestProposal.approved_at)}. Ya puedes publicarla.</p>` : ""}
+
+          <h3 class="sec__sub">Lo que nos han contado</h3>
+          ${told.length || atelierBriefs.length ? html`<div class="told">
+            ${told.map(([label, text]) => html`<div class="told__item"><span class="told__label">${label}</span><span class="told__text">${text}</span></div>`)}
+            ${atelierBriefs.map((r) => html`<div class="told__item"><span class="told__label">Sus respuestas de Atelier (${fmtDate(r.created_at)})${r.status === "pendiente" ? "" : ` · ${r.status === "hecho" ? "ya tenidas en cuenta" : "descartadas"}`}</span>
+              <span class="told__text">${r.message.replace(/^Encargo a medida\s*/, "")}</span></div>`)}
+          </div>` : html`<p class="small muted">Nada todavía. Aquí sale lo que escriban al reservar, las notas del pedido y del cliente, tus notas internas y, en Atelier, sus respuestas a las preguntas guiadas.</p>`}
+
+          <h3 class="sec__sub">Lo que piden</h3>
+          ${otherRequests.length || atelierBriefs.some((r) => r.status === "pendiente") ? html`<div class="rows">${[...atelierBriefs.filter((r) => r.status === "pendiente"), ...otherRequests].map((r) => html`<div class="row">
+            <span class="row__title request-brief" style="font-weight:500">${isAtelierBrief(r) ? "Encargo a medida (sus respuestas, arriba)" : r.message}</span>
+            <span class="row__side">${r.status === "pendiente" ? html`<button class="btn btn--small" type="button" data-req="${r.id}" data-to="hecho">Hecho</button>
+              <button class="btn btn--small btn--quiet" type="button" data-req="${r.id}" data-to="descartado">No se hará</button>` : statusChip(r.status === "hecho" ? "hecha" : "cancelada")}
+              <button class="btn btn--small btn--quiet" type="button" data-reply="${r.id}">Responder</button></span>
+            <span class="row__sub">${r.kind === "cambio" ? "Cambio de diseño" : "Corrección"}${r.proposal_id ? ` · propuesta ${proposals.find((x) => x.id === r.proposal_id)?.number ?? ""}` : ""} · ${fmtDateTime(r.created_at)}${r.reply ? html` · <i>Respuesta: ${r.reply}</i>` : ""}</span></div>`)}</div>`
+            : html`<p class="small muted">Sin cambios pedidos.</p>`}
+
+          <h3 class="sec__sub">Propuestas mandadas</h3>
+          ${proposals.length ? html`<div class="rows">${proposals.map((x) => html`<div class="row">
+            <span class="row__title">Propuesta ${x.number}${x.approved_at ? html` <span class="tag tag--accent">aprobada</span>` : ""}</span>
+            <span class="row__side">${order ? html`<a class="btn btn--small" href="/b/${w.slug}?propuesta=${x.number}&amp;c=${order.tracking_code}" target="_blank" rel="noopener">Ver</a>` : ""}</span>
+            <span class="row__sub">${fmtDateTime(x.sent_at)}${x.note ? `: ${x.note}` : ""}</span></div>`)}</div>`
+            : html`<p class="small muted">${rounds === 0 ? "Su tarifa es «tal cual»: se puede publicar directamente. Si quieres que la vean antes, «Mandar propuesta» (solo pueden pedir correcciones)." : usesProposals ? "Ninguna todavía. Cuando la tengas, pulsa «Mandar propuesta» arriba: se manda una copia fija del borrador guardado." : "Sin pedido enlazado no se pueden mandar propuestas."}</p>`}
+
+          <h3 class="sec__sub">Hacer los cambios con Claude</h3>
+          <p class="small muted">Copia un texto con todo lo de arriba y la web entera para pegarlo en el chat del proyecto. Claude te devuelve la web cambiada para pegarla en 6. Interno › Avanzado.</p>
+          <div><button class="btn btn--small" type="button" data-claude>Pedir a Claude</button></div>
         </div></details>
 
-        <details class="sec"><summary>Estilo <span class="summary-note" data-style-name>${style()?.name || template}</span></summary><div class="sec__body">
-          ${sts.filter((s) => s.template === template).length > 1 ? html`<div class="style-pick">${sts.filter((s) => s.template === template).map((s) => html`<label>
-            <input type="radio" name="theme" value="${s.theme}" ${s.theme === config.theme ? "checked" : ""} data-theme><span class="swatch" style="--a:${s.swatch?.[0]};--b:${s.swatch?.[1]}"></span>${s.name}</label>`)}</div>` : ""}
-          <div><button class="btn btn--small" type="button" data-change-template>Cambiar a otra plantilla</button></div>
-          <p class="hint">Al cambiar de plantilla se conservan nombres, fecha, lugar, programa, fotos, regalo y confirmación; los textos vuelven a los de la plantilla nueva.</p>
+        <details class="sec" data-part="acceso"><summary class="part__sum">${partHead(5, "Acceso de la pareja", "Cómo entran en su panel (invitados, respuestas, horario y regalo) y el enlace para enseñarles el borrador.",
+          couples.length ? couples.map((c) => c.name || c.email).join(", ") : "sin dar de alta")}</summary><div class="sec__body">
+          <p class="small muted">La pareja entra en ${siteUrl().replace(/^https?:\/\//, "")}/pareja/ sin contraseña: con un enlace que les llega por email o que les mandas tú por WhatsApp.</p>
+          ${couples.length ? html`<div class="rows">${couples.map((c) => html`<div class="row">
+            <span class="row__title">${c.name || c.email}</span>
+            <span class="row__side"><button class="btn btn--small" type="button" data-access="${c.email}">Su enlace para entrar</button>
+              <button class="icon-btn" type="button" data-del-couple="${c.id}" aria-label="Quitar acceso">${raw(icons.trash)}</button></span>
+            <span class="row__sub">${c.email}${c.last_link_at ? ` · último enlace ${fmtDateTime(c.last_link_at)}` : ""} · resumen: ${c.digest}</span></div>`)}</div>` : ""}
+          <div class="grid-2"><input data-couple-email type="email" placeholder="Email de uno de los dos" aria-label="Email"><input data-couple-name placeholder="Nombre" aria-label="Nombre"></div>
+          <div class="btn-row"><button class="btn btn--small" type="button" data-add-couple>Dar acceso</button>
+            <a class="btn btn--small btn--quiet" href="/pareja/?boda=${id}" target="_blank" rel="noopener">Ver su panel</a></div>
+          <div class="field"><label for="f-ext">Lista de invitados ampliada</label>
+            <select id="f-ext" data-ext style="max-width:420px">
+              <option value="" ${w.features?.rsvp_ampliado === undefined ? "selected" : ""}>Según su plan</option>
+              <option value="si" ${w.features?.rsvp_ampliado === true ? "selected" : ""}>Activada en esta boda</option>
+              <option value="no" ${w.features?.rsvp_ampliado === false ? "selected" : ""}>Desactivada en esta boda</option></select>
+            <span class="hint">Ahora mismo: <b data-ext-now>${plan.rsvp_ampliado ? "activada" : "desactivada"}</b>. Enlaces personales por grupo, acompañantes, niños, alergias y autobús. Se aplica al momento, sin publicar.</span></div>
+          <h3 class="sec__sub">Enseñarles el borrador</h3>
+          <p class="small muted">Un enlace con lo último que has guardado, para que lo vean antes de publicar.</p>
+          <div><button class="btn btn--small" type="button" data-share>Enlace de vista previa</button></div>
         </div></details>
 
-        <details class="sec"><summary>Tarjeta para WhatsApp</summary><div class="sec__body">
+        <details class="sec" data-part="interno"><summary class="part__sum">${partHead(6, "Interno", "Solo para ti: notas, pedido, versiones publicadas y opciones que casi nunca hacen falta.")}</summary><div class="sec__body">
+          <div class="field"><label for="f-client">Cliente</label><select id="f-client" data-row="client_id"><option value="">—</option>${clients.map((c) => html`<option value="${c.id}" ${w.client_id === c.id ? "selected" : ""}>${c.display_name}</option>`)}</select></div>
+          <div class="field"><label for="f-notes">Notas internas</label><textarea id="f-notes" data-row="notes" placeholder="Lo que quieras recordar de esta web. También van a «Pedir a Claude».">${w.notes || ""}</textarea></div>
+          ${order ? html`<div class="field"><span class="label">Notas del pedido ${order.number}</span>
+            <p class="small ${order.notes ? "" : "muted"}" style="white-space:pre-line">${order.notes || "Sin notas."}</p>
+            <span class="hint">Se escriben en la ficha del cliente, en el pedido.${clientHref ? html` <a href="${clientHref}">Ir</a>` : ""}</span></div>` : ""}
+          <div class="field"><label for="f-sheet">Copiar también las respuestas a una hoja de Google</label><input id="f-sheet" data-row="rsvp_sheet_endpoint" value="${w.rsvp_sheet_endpoint || ""}" placeholder="https://script.google.com/macros/s/…/exec">
+            <span class="hint">Opcional, para la transición: la dirección del Apps Script de la hoja de la pareja.</span></div>
+          <div class="field"><label for="f-domain">Dominio propio (plan Atelier)</label><input id="f-domain" data-row="custom_domain" value="${w.custom_domain || ""}" placeholder="luciaymartin.com"></div>
+          <dl class="facts small"><dt>Se retira</dt><dd>${w.retire_at ? fmtDate(w.retire_at) : "—"} (12 meses después de la boda)</dd>
+            <dt>Datos de invitados</dt><dd>se borran el ${w.guest_data_delete_at ? fmtDate(w.guest_data_delete_at) : "—"}</dd></dl>
+
+          <h3 class="sec__sub">Tarjeta para WhatsApp</h3>
           <p class="small muted">La imagen que sale al compartir el enlace (1200 × 630). Si no hay, se usa la foto de portada. Puedes hacerla con Herramientas › Compartir y subirla aquí.</p>
           <div class="btn-row">
             <label class="btn btn--small">Subir imagen para compartir<input type="file" accept="image/jpeg,image/png" hidden data-share-file="image"></label>
             <label class="btn btn--small">Subir icono (iniciales)<input type="file" accept="image/png" hidden data-share-file="icon"></label>
           </div>
           <p class="small" data-share-state>${config.share?.image ? html`Imagen: <a href="${config.share.image}" target="_blank" rel="noopener">ver</a>` : "Sin imagen propia."} ${config.share?.icon ? html`Icono: <a href="${config.share.icon}" target="_blank" rel="noopener">ver</a>` : ""}</p>
-        </div></details>
 
-        <details class="sec" ${pendingReq.length || (latestProposal?.approved_at && w.status !== "publicada") ? "open" : ""} data-proposals><summary>Propuestas y cambios <span class="summary-note">${pendingReq.length ? `${pendingReq.length} cambio${pendingReq.length === 1 ? "" : "s"} por hacer` : proposals.length ? `${proposals.length} enviada${proposals.length === 1 ? "" : "s"}` : ""}</span></summary><div class="sec__body">
-          ${order ? html`<p class="small muted">Lo ven en su página de seguimiento: <a href="${trackUrl}" target="_blank" rel="noopener">${trackUrl.replace(/^https?:\/\//, "")}</a> (pedido ${order.number}).</p>`
-            : html`<p class="notice">Esta web no está enlazada a ningún pedido pagado. Enlázala desde la ficha del cliente (pedido › «Enlazar con su web») para mandar propuestas y que la pareja pida cambios.</p>`}
-          ${latestProposal?.approved_at && !["publicada", "archivada"].includes(w.status) ? html`<p class="notice notice--ok">La pareja aprobó la propuesta ${latestProposal.number} el ${fmtDate(latestProposal.approved_at)}. Ya puedes publicarla.</p>` : ""}
-          ${requests.length ? html`<div class="rows">${requests.map((r) => html`<div class="row">
-            <span class="row__title" style="font-weight:500;white-space:pre-line">${r.message}</span>
-            <span class="row__side">${r.status === "pendiente" ? html`<button class="btn btn--small" type="button" data-req="${r.id}" data-to="hecho">Hecho</button>
-              <button class="btn btn--small btn--quiet" type="button" data-req="${r.id}" data-to="descartado">No se hará</button>` : statusChip(r.status === "hecho" ? "hecha" : "cancelada")}
-              <button class="btn btn--small btn--quiet" type="button" data-reply="${r.id}">Responder</button></span>
-            <span class="row__sub">${r.kind === "cambio" ? "Cambio de diseño" : "Corrección"}${r.proposal_id ? ` · propuesta ${proposals.find((x) => x.id === r.proposal_id)?.number ?? ""}` : ""} · ${fmtDateTime(r.created_at)}${r.reply ? html` · <i>Respuesta: ${r.reply}</i>` : ""}</span></div>`)}</div>`
-            : html`<p class="small muted">Sin cambios pedidos.</p>`}
-          ${proposals.length ? html`<div class="rows">${proposals.map((x) => html`<div class="row">
-            <span class="row__title">Propuesta ${x.number}${x.approved_at ? html` <span class="tag tag--accent">aprobada</span>` : ""}</span>
-            <span class="row__side">${order ? html`<a class="btn btn--small" href="/b/${w.slug}?propuesta=${x.number}&amp;c=${order.tracking_code}" target="_blank" rel="noopener">Ver</a>` : ""}</span>
-            <span class="row__sub">${fmtDateTime(x.sent_at)}${x.note ? `: ${x.note}` : ""}</span></div>`)}</div>` : ""}
-          <div class="btn-row"><button class="btn btn--primary" type="button" data-send-proposal ${order ? "" : "disabled"}>Mandar la propuesta ${(latestProposal?.number || 0) + 1} a la pareja</button></div>
-          <p class="small muted">Se manda una foto fija del borrador guardado (si hay cambios sin guardar, se guardan antes). La pareja recibe un email y la ve en su página de seguimiento.</p>
-        </div></details>
-
-        <details class="sec"><summary>Pareja y acceso a su panel <span class="summary-note">${couples.length ? couples.map((c) => c.name || c.email).join(", ") : "sin dar de alta"}</span></summary><div class="sec__body">
-          <p class="small muted">La pareja entra en ${siteUrl().replace(/^https?:\/\//, "")}/pareja/ sin contraseña: con un enlace que les llega por email o que les mandas tú por WhatsApp.</p>
-          ${couples.length ? html`<div class="rows">${couples.map((c) => html`<div class="row">
-            <span class="row__title">${c.name || c.email}</span>
-            <span class="row__side"><button class="btn btn--small" type="button" data-access="${c.email}">Enlace de acceso</button>
-              <button class="icon-btn" type="button" data-del-couple="${c.id}" aria-label="Quitar acceso">${raw(icons.trash)}</button></span>
-            <span class="row__sub">${c.email}${c.last_link_at ? ` · último enlace ${fmtDateTime(c.last_link_at)}` : ""} · resumen: ${c.digest}</span></div>`)}</div>` : ""}
-          <div class="grid-2"><input data-couple-email type="email" placeholder="Email de uno de los dos" aria-label="Email"><input data-couple-name placeholder="Nombre" aria-label="Nombre"></div>
-          <div class="btn-row"><button class="btn btn--small" type="button" data-add-couple>Dar acceso</button>
-            <a class="btn btn--small btn--quiet" href="/pareja/?boda=${id}" target="_blank" rel="noopener">Ver su panel</a></div>
-          <div class="field"><label for="f-ext">Lista de invitados y RSVP ampliado</label>
-            <select id="f-ext" data-ext style="max-width:420px">
-              <option value="" ${w.features?.rsvp_ampliado === undefined ? "selected" : ""}>Según su plan</option>
-              <option value="si" ${w.features?.rsvp_ampliado === true ? "selected" : ""}>Activado en esta boda</option>
-              <option value="no" ${w.features?.rsvp_ampliado === false ? "selected" : ""}>Desactivado en esta boda</option></select>
-            <span class="hint">Ahora mismo: <b data-ext-now>${plan.rsvp_ampliado ? "activado" : "desactivado"}</b>. Enlaces personales por grupo, acompañantes, niños, alergias y autobús. Se aplica al momento, sin publicar.</span></div>
-        </div></details>
-
-        <details class="sec"><summary>Datos internos</summary><div class="sec__body">
-          <div class="field"><label for="f-client">Cliente</label><select id="f-client" data-row="client_id"><option value="">—</option>${clients.map((c) => html`<option value="${c.id}" ${w.client_id === c.id ? "selected" : ""}>${c.display_name}</option>`)}</select></div>
-          <div class="field"><label for="f-notes">Notas</label><textarea id="f-notes" data-row="notes">${w.notes || ""}</textarea></div>
-          <div class="field"><label for="f-sheet">Copiar también las respuestas a una hoja de Google</label><input id="f-sheet" data-row="rsvp_sheet_endpoint" value="${w.rsvp_sheet_endpoint || ""}" placeholder="https://script.google.com/macros/s/…/exec">
-            <span class="hint">Opcional, para la transición: la URL del Apps Script de la hoja de la pareja.</span></div>
-          <div class="field"><label for="f-domain">Dominio propio (plan Atelier)</label><input id="f-domain" data-row="custom_domain" value="${w.custom_domain || ""}" placeholder="luciaymartin.com"></div>
-          <dl class="facts small"><dt>Se retira</dt><dd>${w.retire_at ? fmtDate(w.retire_at) : "—"} (12 meses después de la boda)</dd>
-            <dt>Datos de invitados</dt><dd>se borran el ${w.guest_data_delete_at ? fmtDate(w.guest_data_delete_at) : "—"}</dd></dl>
-          <div class="btn-row">
-            ${["publicada", "archivada"].includes(w.status) ? html`<button class="btn btn--small" type="button" data-unpublish="borrador">Quitar de internet (vuelve a borrador)</button>` : ""}
-            ${w.status !== "retirada" ? html`<button class="btn btn--small" type="button" data-unpublish="retirada">Retirar la web</button>` : ""}
-            ${isAdmin ? html`<button class="btn btn--small btn--danger" type="button" data-delete>Borrar boda</button>` : ""}
-          </div>
-        </div></details>
-
-        <details class="sec"><summary>Versiones publicadas <span class="summary-note">${versions.length}</span></summary><div class="sec__body">
+          <h3 class="sec__sub">Versiones publicadas <span class="summary-note">${versions.length}</span></h3>
           ${versions.length ? html`<div class="rows versions">${versions.map((v) => html`<div class="row">
             <span class="row__title">Versión ${v.version}${v.id === w.published_version_id ? html` <span class="tag tag--accent">online</span>` : ""}</span>
             <span class="row__side"><button class="btn btn--small" type="button" data-see-version="${v.id}">Ver</button><button class="btn btn--small" type="button" data-restore="${v.id}">Volver a esta</button></span>
             <span class="row__sub">${fmtDateTime(v.created_at)}${v.staff?.name ? `, ${v.staff.name}` : ""}${v.note ? `: ${v.note}` : ""}</span></div>`)}</div>`
             : html`<p class="muted small">Cada vez que publiques se guarda una versión; desde aquí puedes volver a cualquiera.</p>`}
-        </div></details>
 
-        <details class="sec" data-texts-sec><summary>Textos de la web</summary><div class="sec__body">
-          <p class="small muted">Todos los textos de la plantilla, sección por sección. Para encontrar uno, escribe un trozo tal como se ve en la web.</p>
-          <div class="field"><label for="f-tsearch">Buscar un texto</label><input id="f-tsearch" type="search" data-texts-search autocomplete="off" placeholder="Por ejemplo: confirmar"></div>
-          <p class="small muted" data-texts-none hidden>Ningún texto con eso. Prueba con otra palabra.</p>
-          <div data-texts></div>
-        </div></details>
+          <details class="sub"><summary>Avanzado: todos los textos (JSON)</summary><div class="sec__body">
+            <p class="small muted">La web entera en formato técnico. Aquí se pega lo que te devuelve «Pedir a Claude». Se comprueba antes de aplicarlo.</p>
+            <textarea class="code" data-json spellcheck="false" aria-label="Config de la web en JSON"></textarea>
+            <div class="btn-row"><button class="btn btn--small" type="button" data-json-apply>Aplicar</button><button class="btn btn--small btn--quiet" type="button" data-json-reset>Deshacer cambios del JSON</button></div>
+          </div></details>
 
-        <details class="sec"><summary>Avanzado: todos los textos (JSON)</summary><div class="sec__body">
-          <p class="small muted">El config completo de la web. Útil para cambiar un texto concreto de la plantilla. Se comprueba antes de aplicarlo.</p>
-          <textarea class="code" data-json spellcheck="false" aria-label="Config de la web en JSON"></textarea>
-          <div class="btn-row"><button class="btn btn--small" type="button" data-json-apply>Aplicar</button><button class="btn btn--small btn--quiet" type="button" data-json-reset>Deshacer cambios del JSON</button></div>
+          <h3 class="sec__sub">Quitarla o borrarla</h3>
+          <div class="btn-row">
+            ${published ? html`<button class="btn btn--small" type="button" data-unpublish="borrador">Quitar de internet (vuelve a borrador)</button>` : ""}
+            ${w.status !== "retirada" ? html`<button class="btn btn--small" type="button" data-unpublish="retirada">Retirar la web</button>` : ""}
+            ${isAdmin ? html`<button class="btn btn--small btn--danger" type="button" data-delete>Borrar boda</button>` : ""}
+          </div>
         </div></details>
       </form>
 
@@ -265,6 +312,20 @@ export default async function boda(ctx) {
         <p class="small muted" data-preview-note>Así se verá con los cambios de ahora (aún sin guardar).</p>
       </aside>
     </div>`);
+
+  // Siguiente paso: abre la parte que toca o lanza el mismo botón de arriba.
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-step-act]");
+    if (!b) return;
+    const act = b.dataset.stepAct;
+    if (act === "mandar") return $("[data-send-proposal]", el)?.click();
+    if (act === "publicar") return $("[data-publish]", el).click();
+    const part = $(`[data-part="${act}"]`, el);
+    if (!part) return;
+    switchTab("datos");
+    part.open = true;
+    part.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, { signal });
 
   const form = $("[data-form]", el);
   const state = $("[data-state]", el);
@@ -426,6 +487,13 @@ export default async function boda(ctx) {
     if ("gallery" in config || "gallery" in base || srcs.length > 1) config.gallery = srcs.slice(1);
     config.story?.chapters?.forEach((c, i) => { if (srcs[i + 1]) { c.photo = srcs[i + 1]; delete c.photoFocus; } else delete c.photo; });
   }
+  // Al subir o borrar fotos, el siguiente paso cambia («Sube sus fotos» → el que toque) sin repintar
+  // la ficha (repintar perdería lo que no esté guardado).
+  const refreshStep = () => {
+    const box = $(".next-step", el);
+    const next = nextStep({ lead, client, order, wedding: w, hasPhotos: photos.length > 0, proposals, requests });
+    if (box && next.key !== box.dataset.step) box.outerHTML = str(stepBox(next, stepButtons));
+  };
   const paintPhotos = () => {
     $("[data-photos-note]", el).textContent = photos.length ? `${photos.length} ${photos.length === 1 ? "foto" : "fotos"}` : "sin fotos de la pareja";
     render(photosBox, html`${photos.map((p, i) => html`<div class="photo ${p.width && Math.max(p.width, p.height) < 1600 ? "is-warn" : ""}">
@@ -465,7 +533,7 @@ export default async function boda(ctx) {
       }
     }
     uploadStatus.textContent = "";
-    applyPhotos(); paintPhotos(); markDirty();
+    applyPhotos(); paintPhotos(); refreshStep(); markDirty();
   }
   const drop = $("[data-drop]", el);
   $("[data-files]", el).addEventListener("change", (e) => { upload([...e.target.files]); e.target.value = ""; });
@@ -503,7 +571,7 @@ export default async function boda(ctx) {
         await saveOrder();
         if (!photos.length) { config.event.photo = base.event.photo; delete config.event.photoFocus; }
       }
-      applyPhotos(); paintPhotos(); markDirty();
+      applyPhotos(); paintPhotos(); refreshStep(); markDirty();
     } catch (ex) { fail(ex); }
   });
   $("[data-focus]", el).addEventListener("click", (e) => {
@@ -537,7 +605,7 @@ export default async function boda(ctx) {
   // ── Plantilla ──
   $("[data-change-template]", el).addEventListener("click", async () => {
     const data = await formDialog({
-      title: "Cambiar de plantilla", submit: "Cambiar",
+      title: "Cambiar de estilo", submit: "Cambiar",
       text: "Se conservan nombres, fecha, lugar, programa, fotos, regalo y confirmación. Los textos de la plantilla vuelven a los de la nueva.",
       body: html`<div class="style-pick">${sts.map((s) => html`<label><input type="radio" name="style" value="${s.id}" ${s === style() ? "checked" : ""}>
         <span class="swatch" style="--a:${s.swatch?.[0]};--b:${s.swatch?.[1]}"></span>${s.name}</label>`)}</div>`,
@@ -694,19 +762,16 @@ export default async function boda(ctx) {
 
   $("[data-claude]", el).addEventListener("click", async () => {
     try {
-      const [lines, lead] = await Promise.all([
-        orders[0] ? db.select("order_lines", { select: "description,position", order_id: `eq.${orders[0].id}`, order: "position" }) : [],
-        w.lead_id ? db.one("leads", { select: "message", id: `eq.${w.lead_id}` }).catch(() => null) : null,
-      ]);
       const numberOf = Object.fromEntries(proposals.map((x) => [x.id, x.number]));
+      // Las notas internas, como estén escritas ahora (aunque no se hayan guardado).
       const text = claudeBrief({
-        w, config, lead, publicUrl, previewUrl,
-        plan: lines[0]?.description || null,
+        w: { ...w, notes: $("#f-notes", el).value.trim() || null }, config, lead, leadNotes, client, order, proposals, publicUrl, previewUrl,
+        plan: planName(order) || order?.order_lines?.[0]?.description || null, rounds,
         requests: requests.map((r) => ({ ...r, proposal_number: numberOf[r.proposal_id] })),
       });
       showDialog(html`<div class="dlg"><h2>Pedir a Claude</h2>
-        <p class="muted">Copia esto y pégalo en el chat del proyecto de WeddingWebs. Lleva sus datos, su plan, lo que han pedido y la web entera.
-          Claude te devuelve el JSON para pegarlo abajo en «Avanzado: todos los textos (JSON)» › Aplicar.${dirty ? " Ojo: tienes cambios sin guardar; también van en el texto." : ""}</p>
+        <p class="muted">Copia esto y pégalo en el chat del proyecto de WeddingWebs. Lleva sus datos, su plan, todo lo que nos han contado, lo que piden y la web entera.
+          Claude te devuelve la web cambiada: pégala en 6. Interno › «Avanzado» › Aplicar.${dirty ? " Ojo: tienes cambios sin guardar; también van en el texto." : ""}</p>
         <textarea class="code" readonly rows="12" data-brief></textarea>
         <div class="dlg__actions"><button class="btn" type="button" data-close>Cerrar</button><button class="btn btn--primary" type="button" data-copy-brief>Copiar</button></div></div>`);
       const box = document.querySelector("[data-brief]");

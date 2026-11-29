@@ -30,7 +30,7 @@ export default async function clientes({ el, query, go }) {
         <td>${c.orders?.length || 0}</td>
         <td class="nowrap">${fmtDate(c.created_at)}</td>
       </tr>`)}</tbody></table></div>`
-    : html`<p class="empty"><strong>${q ? "Nadie coincide con la búsqueda." : "Aún no hay clientes."}</strong>${q ? "" : "Un lead se convierte en cliente desde su ficha, con el botón «Convertir en cliente»."}</p>`}`);
+    : html`<p class="empty"><strong>${q ? "Nadie coincide con la búsqueda." : "Aún no hay clientes."}</strong>${q ? "" : "Un contacto se convierte en cliente desde su ficha, con el botón «Convertir en cliente»."}</p>`}`);
 
   $("[data-q]", el).addEventListener("input", debounce((e) => go(`/clientes${e.target.value ? `?q=${encodeURIComponent(e.target.value)}` : ""}`), 400));
   if (q) { const i = $("[data-q]", el); i.focus(); i.setSelectionRange(q.length, q.length); }

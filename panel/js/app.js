@@ -10,8 +10,8 @@ let currentHash = location.hash;
 
 const ROUTES = [
   [/^\/?$/, "inicio", "Inicio"],
-  [/^\/leads$/, "leads", "Leads"],
-  [/^\/leads\/(?<id>[0-9a-f-]{36})$/, "lead", "Lead"],
+  [/^\/leads$/, "leads", "Contactos"],
+  [/^\/leads\/(?<id>[0-9a-f-]{36})$/, "lead", "Contacto"],
   [/^\/tareas$/, "tareas", "Tareas"],
   [/^\/clientes$/, "clientes", "Clientes"],
   [/^\/clientes\/(?<id>[0-9a-f-]{36})$/, "cliente", "Cliente"],
@@ -25,7 +25,7 @@ const ROUTES = [
 ];
 
 const NAV = [
-  ["/", "Inicio", icons.home], ["/leads", "Leads", icons.leads], ["/tareas", "Tareas", icons.tasks],
+  ["/", "Inicio", icons.home], ["/leads", "Contactos", icons.leads], ["/tareas", "Tareas", icons.tasks],
   ["/clientes", "Clientes"], ["/bodas", "Bodas", icons.weddings], ["/facturas", "Facturas"], ["/automatizaciones", "Automatizaciones"], ["/importar", "Importar"], ["/ajustes", "Ajustes"],
 ];
 
@@ -63,7 +63,7 @@ function showLogin(message = "") {
   app.className = "";
   render(app, html`<main class="login"><div class="login__card">
     <img class="login__mark" src="/studio/icono.svg" alt="">
-    <div><h1>Panel de WeddingWebs</h1><p class="muted">Leads, bodas y clientes en un solo sitio.</p></div>
+    <div><h1>Panel de WeddingWebs</h1><p class="muted">Contactos, clientes y bodas en un solo sitio.</p></div>
     <form id="login-form" novalidate>
       <div class="field"><label for="l-email">Email</label><input id="l-email" name="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
@@ -169,7 +169,7 @@ function renderShell() {
     </div>
     <nav class="tabs" aria-label="Secciones">
       <a href="#/" data-nav="/">${raw(icons.home)}Inicio</a>
-      <a href="#/leads" data-nav="/leads">${raw(icons.leads)}Leads<span class="count" data-count hidden></span></a>
+      <a href="#/leads" data-nav="/leads">${raw(icons.leads)}Contactos<span class="count" data-count hidden></span></a>
       <a href="#/tareas" data-nav="/tareas">${raw(icons.tasks)}Tareas</a>
       <a href="#/bodas" data-nav="/bodas">${raw(icons.weddings)}Bodas</a>
       <button type="button" data-more>${raw(icons.more)}Más</button>
@@ -253,7 +253,7 @@ async function route() {
 
 function setupSearch() {
   const input = $("#search"), box = $("#search-results");
-  const KIND = { lead: ["Lead", "/leads/"], cliente: ["Cliente", "/clientes/"], boda: ["Boda", "/bodas/"] };
+  const KIND = { lead: ["Contacto", "/leads/"], cliente: ["Cliente", "/clientes/"], boda: ["Boda", "/bodas/"] };
   let items = [], sel = -1;
   const close = () => { box.hidden = true; sel = -1; };
   const paint = () => {

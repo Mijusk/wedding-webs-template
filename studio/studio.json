@@ -191,6 +191,7 @@
       "name": "Editorial",
       "template": "editorial",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#e6d6d0",
         "#12181e"
@@ -199,11 +200,77 @@
       "theme": "editorial"
     },
     {
+      "id": "palacio",
+      "name": "Palacio",
+      "template": "palacio",
+      "theme": "palacio",
+      "status": "available",
+      "group": "elegantes",
+      "swatch": [
+        "#0f4c3a",
+        "#c9a55c"
+      ],
+      "description": "Art Déco de los años 20: puertas doradas que se abren, abanicos y esmeralda. Para bodas de noche con mucho baile."
+    },
+    {
+      "id": "acuarela",
+      "name": "Acuarela",
+      "template": "acuarela",
+      "theme": "acuarela",
+      "status": "available",
+      "group": "romanticos",
+      "swatch": [
+        "#fbfaf7",
+        "#9daa92"
+      ],
+      "description": "Manchas de acuarela suaves, fotos con borde pintado e iconos dibujados a mano. Romántica y luminosa, para primavera y jardín."
+    },
+    {
+      "id": "cuento",
+      "name": "Cuento",
+      "template": "cuento",
+      "theme": "cuento",
+      "status": "available",
+      "group": "originales",
+      "swatch": [
+        "#faf5e9",
+        "#24382e"
+      ],
+      "description": "Un libro de tapa de tela verde y letras doradas que se abre al entrar. Cada sección es un capítulo con letra capital."
+    },
+    {
+      "id": "riviera",
+      "name": "Riviera",
+      "template": "riviera",
+      "theme": "riviera",
+      "status": "available",
+      "group": "mediterraneos",
+      "swatch": [
+        "#f6f1e7",
+        "#1f3a5f"
+      ],
+      "description": "Toldo de rayas azul marino y crema con el borde festoneado y la foto como un cartel de verano. Para bodas en la costa."
+    },
+    {
+      "id": "lacre",
+      "name": "Lacre",
+      "template": "lacre",
+      "theme": "lacre",
+      "status": "available",
+      "group": "elegantes",
+      "swatch": [
+        "#f4efe6",
+        "#7a1f2b"
+      ],
+      "description": "Un sobre cerrado con sello de lacre que se abre al tocarlo. Dentro, la invitación de papel."
+    },
+    {
       "id": "minimal",
       "name": "Minimal",
       "template": "minimal",
       "theme": "minimal",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#fafaf7",
         "#141414"
@@ -211,23 +278,12 @@
       "description": "Blanco, negro y mucho aire. Nombres enormes, líneas finas y fotos en blanco y negro. Para parejas de pocas palabras."
     },
     {
-      "id": "verbena",
-      "name": "Verbena",
-      "template": "verbena",
-      "theme": "verbena",
-      "status": "available",
-      "swatch": [
-        "#f5d547",
-        "#e2412b"
-      ],
-      "description": "Banderines, pegatinas y colores a tope. Para bodas que son, sobre todo, un fiestón."
-    },
-    {
       "id": "postal",
       "name": "Postal",
       "template": "postal",
       "theme": "postal",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#e9e3d6",
         "#6f7d5c"
@@ -240,6 +296,7 @@
       "template": "villa",
       "theme": "villa",
       "status": "available",
+      "group": "mediterraneos",
       "swatch": [
         "#f6f2ea",
         "#5e6b3c"
@@ -252,6 +309,7 @@
       "template": "etiqueta",
       "theme": "etiqueta",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#0f1b2d",
         "#c6a15b"
@@ -259,35 +317,12 @@
       "description": "Azul marino y oro, como una invitación grabada. Con código de vestimenta, para bodas de gala."
     },
     {
-      "id": "lacre",
-      "name": "Lacre",
-      "template": "lacre",
-      "theme": "lacre",
-      "status": "available",
-      "swatch": [
-        "#f4efe6",
-        "#7a1f2b"
-      ],
-      "description": "Un sobre cerrado con sello de lacre que se abre al tocarlo. Dentro, la invitación de papel."
-    },
-    {
-      "id": "acuarela",
-      "name": "Acuarela",
-      "template": "acuarela",
-      "theme": "acuarela",
-      "status": "available",
-      "swatch": [
-        "#fbfaf7",
-        "#9daa92"
-      ],
-      "description": "Manchas de acuarela suaves, fotos con borde pintado e iconos dibujados a mano. Romántica y luminosa, para primavera y jardín."
-    },
-    {
       "id": "monograma",
       "name": "Monograma",
       "template": "monograma",
       "theme": "monograma",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#f5efe4",
         "#6e1f2f"
@@ -300,6 +335,7 @@
       "template": "negro",
       "theme": "negro",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#0e0e0e",
         "#9e1b22"
@@ -312,6 +348,7 @@
       "template": "toile",
       "theme": "toile",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#f7f1e6",
         "#4f6d8f"
@@ -319,23 +356,12 @@
       "description": "Estampado francés de escenas campestres en azul y un lazo de seda que se deshace al entrar. Romántica, para jardín o château."
     },
     {
-      "id": "palacio",
-      "name": "Palacio",
-      "template": "palacio",
-      "theme": "palacio",
-      "status": "available",
-      "swatch": [
-        "#0f4c3a",
-        "#c9a55c"
-      ],
-      "description": "Art Déco de los años 20: puertas doradas que se abren, abanicos y esmeralda. Para bodas de noche con mucho baile."
-    },
-    {
       "id": "jardin",
       "name": "Jardín Inglés",
       "template": "jardin",
       "theme": "jardin",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#faf6ef",
         "#7c8b5e"
@@ -348,6 +374,7 @@
       "template": "lino",
       "theme": "lino",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#ede6db",
         "#6e5e4c"
@@ -360,6 +387,7 @@
       "template": "azulejo",
       "theme": "azulejo",
       "status": "available",
+      "group": "mediterraneos",
       "swatch": [
         "#fbfaf6",
         "#1f3f8f"
@@ -372,6 +400,7 @@
       "template": "carrete",
       "theme": "carrete",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#f4f1ea",
         "#d98b3a"
@@ -384,6 +413,7 @@
       "template": "carta",
       "theme": "carta",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#fbf7f0",
         "#2c3e66"
@@ -396,6 +426,7 @@
       "template": "vegetal",
       "theme": "vegetal",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#ececea",
         "#a7a9ac"
@@ -408,6 +439,7 @@
       "template": "capilla",
       "theme": "capilla",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#efe9df",
         "#6b2737"
@@ -420,6 +452,7 @@
       "template": "botanica",
       "theme": "botanica",
       "status": "available",
+      "group": "campo",
       "swatch": [
         "#f3ecdd",
         "#536b4e"
@@ -432,6 +465,7 @@
       "template": "costa",
       "theme": "costa",
       "status": "available",
+      "group": "mediterraneos",
       "swatch": [
         "#f7f5f0",
         "#1e4a6b"
@@ -444,6 +478,7 @@
       "template": "estrellas",
       "theme": "estrellas",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#0d1424",
         "#d8b46a"
@@ -456,6 +491,7 @@
       "template": "galeria",
       "theme": "galeria",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#e9e4da",
         "#b38e4a"
@@ -468,6 +504,7 @@
       "template": "ciudades",
       "theme": "ciudades",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#f5f2ec",
         "#b23a2e"
@@ -480,6 +517,7 @@
       "template": "vendimia",
       "theme": "vendimia",
       "status": "available",
+      "group": "campo",
       "swatch": [
         "#f4ede1",
         "#5e1b2b"
@@ -492,6 +530,7 @@
       "template": "cartografia",
       "theme": "cartografia",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#efe6d2",
         "#9a3b2a"
@@ -499,23 +538,12 @@
       "description": "Una carta náutica antigua con rosa de los vientos, las coordenadas reales del lugar y un itinerario que se traza al bajar."
     },
     {
-      "id": "cuento",
-      "name": "Cuento",
-      "template": "cuento",
-      "theme": "cuento",
-      "status": "available",
-      "swatch": [
-        "#faf5e9",
-        "#24382e"
-      ],
-      "description": "Un libro de tapa de tela verde y letras doradas que se abre al entrar. Cada sección es un capítulo con letra capital."
-    },
-    {
       "id": "bordado",
       "name": "Bordado",
       "template": "bordado",
       "theme": "bordado",
       "status": "available",
+      "group": "campo",
       "swatch": [
         "#f1ebe0",
         "#2e3a55"
@@ -528,6 +556,7 @@
       "template": "kintsugi",
       "theme": "kintsugi",
       "status": "available",
+      "group": "modernos",
       "swatch": [
         "#f3efe6",
         "#b8913f"
@@ -535,11 +564,25 @@
       "description": "Calma japonesa: un círculo de pincel que se traza solo, grietas de oro entre secciones y un sello rojo con vuestras iniciales."
     },
     {
+      "id": "verbena",
+      "name": "Verbena",
+      "template": "verbena",
+      "theme": "verbena",
+      "status": "available",
+      "group": "originales",
+      "swatch": [
+        "#f5d547",
+        "#e2412b"
+      ],
+      "description": "Banderines, pegatinas y colores a tope. Para bodas que son, sobre todo, un fiestón."
+    },
+    {
       "id": "partitura",
       "name": "Partitura",
       "template": "partitura",
       "theme": "partitura",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#f7f3ea",
         "#7a2734"
@@ -552,6 +595,7 @@
       "template": "cumbre",
       "theme": "cumbre",
       "status": "available",
+      "group": "campo",
       "swatch": [
         "#f4f3ef",
         "#3d5a4c"
@@ -564,6 +608,7 @@
       "template": "origami",
       "theme": "origami",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#faf7f3",
         "#d4a99c"
@@ -576,6 +621,7 @@
       "template": "regencia",
       "theme": "regencia",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#f3f1ec",
         "#4f6b85"
@@ -588,6 +634,7 @@
       "template": "encaje",
       "theme": "encaje",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#fbf7f4",
         "#8f6b63"
@@ -600,6 +647,7 @@
       "template": "chocolate",
       "theme": "chocolate",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#3b2620",
         "#c9a464"
@@ -612,6 +660,7 @@
       "template": "laca",
       "theme": "laca",
       "status": "available",
+      "group": "originales",
       "swatch": [
         "#a3271f",
         "#2f6b5e"
@@ -624,6 +673,7 @@
       "template": "caligrafia",
       "theme": "caligrafia",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#ede6da",
         "#a9573a"
@@ -631,23 +681,12 @@
       "description": "Una invitación escrita a mano con plumilla sobre papel de algodón con el canto desbarbado, y la foto como una copia posada al lado."
     },
     {
-      "id": "riviera",
-      "name": "Riviera",
-      "template": "riviera",
-      "theme": "riviera",
-      "status": "available",
-      "swatch": [
-        "#f6f1e7",
-        "#1f3a5f"
-      ],
-      "description": "Toldo de rayas azul marino y crema con el borde festoneado y la foto como un cartel de verano. Para bodas en la costa."
-    },
-    {
       "id": "seda",
       "name": "Seda",
       "template": "seda",
       "theme": "seda",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#f7f2ee",
         "#6e3f50"
@@ -660,6 +699,7 @@
       "template": "feston",
       "theme": "feston",
       "status": "available",
+      "group": "romanticos",
       "swatch": [
         "#eef0e8",
         "#4c5c44"
@@ -672,6 +712,7 @@
       "template": "perla",
       "theme": "perla",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#fbfaf7",
         "#b49c7a"
@@ -684,6 +725,7 @@
       "template": "marmol",
       "theme": "marmol",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#f5f3f0",
         "#b08d57"
@@ -696,6 +738,7 @@
       "template": "terciopelo",
       "theme": "terciopelo",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#1e3029",
         "#c8a15a"
@@ -708,6 +751,7 @@
       "template": "grabado",
       "theme": "grabado",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#f7f4ec",
         "#8e2f25"
@@ -720,6 +764,7 @@
       "template": "clasica",
       "theme": "olivar",
       "status": "available",
+      "group": "campo",
       "swatch": [
         "#eef0ea",
         "#8f6f43"
@@ -732,6 +777,7 @@
       "template": "clasica",
       "theme": "atardecer",
       "status": "available",
+      "group": "mediterraneos",
       "swatch": [
         "#f4ece2",
         "#b0532c"
@@ -744,11 +790,45 @@
       "template": "clasica",
       "theme": "noche",
       "status": "available",
+      "group": "elegantes",
       "swatch": [
         "#141a2a",
         "#d1b06a"
       ],
       "description": "Azul noche con detalles dorados. Para bodas de tarde que acaban de madrugada."
+    }
+  ],
+  "_groupsNota": "Grupos para filtrar los estilos (portada, «Ver todos» de Probar y plantillas.html). Cada estilo lleva su grupo en styles[].group; aquí, el nombre y el orden de los botones. Un estilo nuevo sin grupo hace fallar npm test.",
+  "groups": [
+    {
+      "id": "elegantes",
+      "name": "Elegantes",
+      "phrase": "Clásicos y de gala: oro, papel grabado y mucha ceremonia."
+    },
+    {
+      "id": "romanticos",
+      "name": "Románticos",
+      "phrase": "Flores, encaje y acuarela. Suaves y delicados."
+    },
+    {
+      "id": "modernos",
+      "name": "Modernos",
+      "phrase": "Sencillos y con mucho aire: foto grande y letra limpia."
+    },
+    {
+      "id": "mediterraneos",
+      "name": "De playa y mediterráneos",
+      "phrase": "Mar, cal, azulejo y luz de verano."
+    },
+    {
+      "id": "campo",
+      "name": "De campo y montaña",
+      "phrase": "Fincas, viñedos, olivos y cumbres."
+    },
+    {
+      "id": "originales",
+      "name": "Divertidos y originales",
+      "phrase": "Una idea distinta: un carrete, un mapa, un cuento, una verbena…"
     }
   ],
   "sections": {

@@ -91,7 +91,8 @@ export function hidePrompt() {
   $("#data-prompt").hidden = true;
 }
 
-// Con los datos de la vista previa. focus: "names", "date", "venue" o "photos".
+// Con los datos de la vista previa. focus: "names" (o "nameA"/"nameB"), "date", "time", "venue" o
+// "city": ese campo, con el cursor ya puesto (también al tocar el dato en la web, ver tap-edit.js).
 export function openEdit(focus = "") {
   const w = ctx.getState()?.wedding;
   if (!w) return;
@@ -113,12 +114,32 @@ export function openEdit(focus = "") {
   $("#stage-frame").dataset.still = "";
   $("#edit-panel").hidden = false;
   $("#stage").classList.add("is-editing");
-  const field = { names: "e-name-a", date: "e-date", venue: "e-venue" }[focus] || (w.partial && !w.date ? "e-date" : "e-name-a");
+  const field = FIELDS[focus] || (w.partial && !w.date ? "e-date" : "e-name-a");
   // En el móvil, sin abrir el teclado de golpe salvo que hayan pedido un campo concreto.
   if (focus || !matchMedia("(pointer: coarse)").matches) $(`#${field}`).focus({ preventScroll: true });
   aim($(`#${field}`).dataset.aim);
 }
 let before = null;
+const FIELDS = { names: "e-name-a", nameA: "e-name-a", nameB: "e-name-b", date: "e-date", time: "e-time", venue: "e-venue", city: "e-city" };
+
+// Han tocado un dato en la web: con el panel cerrado se abre en ese campo; abierto, se pasa a él.
+export function editField(focus) {
+  if ($("#edit-panel").hidden) return openEdit(focus);
+  const input = $(`#${FIELDS[focus] || "e-name-a"}`);
+  input.focus({ preventScroll: true });
+  if (input.type === "text") input.select();
+}
+
+// Tocan varias veces seguidas fuera de un dato: el aviso otra vez (aunque ya lo vieran).
+export function promptAgain() {
+  if (!$("#edit-panel").hidden || !$("#data-prompt").hidden) return false;
+  clearTimeout(promptTimer);
+  prompted = true;
+  $("#save-nudge").hidden = true;
+  $("#data-prompt").hidden = false;
+  ctx.onPrompt?.("toques");
+  return true;
+}
 
 export function closeEdit() {
   if ($("#edit-panel").hidden) return;

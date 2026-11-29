@@ -2,9 +2,10 @@
 // tareas, datos de la boda, publicidad y consentimiento.
 import { db } from "../supa.js";
 import { html, raw, render, $, $$, LEAD_STATUSES, SOURCES, STATUS_COLOR, statusChip, fmtDate, fmtDateLong, fmtDateTime, timeAgo, untilDate,
-  formDialog, confirmDialog, showDialog, toast, fail, waLink, mailLink, icons } from "../ui.js";
+  formDialog, confirmDialog, showDialog, toast, fail, waLink, mailLink, icons, stepBox, partHead } from "../ui.js";
 import { MENSAJES, fillMessage } from "../mensajes.js";
-import { styles, withSamplePhotos, livePreview } from "../catalogo.js";
+import { styles, withSamplePhotos, livePreview, sectionInfo } from "../catalogo.js";
+import { nextStep, currentOrder } from "../siguiente.js";
 
 export async function askLostReason() {
   const data = await formDialog({
@@ -31,7 +32,7 @@ export default async function lead(ctx) {
     db.select("tasks", { select: "*", lead_id: `eq.${id}`, status: "eq.pendiente", order: "due_at.asc.nullslast" }),
     db.select("weddings", { select: "id,slug,status,template", lead_id: `eq.${id}` }),
   ]);
-  if (!l) return render(el, html`<p class="empty"><strong>Este lead no existe o se ha borrado.</strong><a href="#/leads">Volver a los leads</a></p>`);
+  if (!l) return render(el, html`<p class="empty"><strong>Este contacto no existe o se ha borrado.</strong><a href="#/leads">Volver a los contactos</a></p>`);
   setTitle(l.names || l.email);
   const reload = () => lead(ctx);
   const isAdmin = ["owner", "admin"].includes(staff.role);
@@ -40,8 +41,36 @@ export default async function lead(ctx) {
   const first = l.lead_attribution?.find((a) => a.touch === "primero");
   const last = l.lead_attribution?.find((a) => a.touch === "ultimo");
 
+  // Siguiente paso: si ya es cliente, lo que toca con su pedido y su web.
+  const wedding = weddings[0] || null;
+  const [client, orders, photoCount, proposals, requests, info] = await Promise.all([
+    l.client_id ? db.one("clients", { select: "id,display_name,phone", id: `eq.${l.client_id}` }).catch(() => null) : null,
+    l.client_id ? db.select("orders", { select: "id,number,status,total_cents,paid_cents,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
+    wedding ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wedding.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
+    wedding ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wedding.id}`, order: "number.desc" }).catch(() => []) : [],
+    wedding ? db.select("change_requests", { select: "status,created_at", wedding_id: `eq.${wedding.id}` }).catch(() => []) : [],
+    sectionInfo().catch(() => ({})),
+  ]);
+  const ord = currentOrder(orders);
+  const step = nextStep({ lead: l, client, order: ord, wedding, hasPhotos: photoCount > 0, proposals, requests });
+  const clientLink = l.client_id ? `#/clientes/${l.client_id}` : null;
+  const weddingLink = wedding ? `#/bodas/${wedding.id}` : null;
+  const goWedding = weddingLink ? html`<a class="btn btn--primary" href="${weddingLink}">Abrir su web en el editor</a>` : "";
+  const stepButtons = {
+    whatsapp: l.phone ? html`<button class="btn btn--primary" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} WhatsApp</button>` : "",
+    email: l.email ? html`<button class="btn ${l.phone ? "" : "btn--primary"}" type="button" data-contact="email">${raw(icons.mail)} Email</button>` : "",
+    convertir: html`<button class="btn btn--primary" type="button" data-convert>Convertir en cliente</button>`,
+    "proxima-accion": html`<button class="btn" type="button" data-focus-next>Apuntar la próxima acción</button>`,
+    "nuevo-pedido": clientLink ? html`<a class="btn btn--primary" href="${clientLink}">Crear su pedido en su ficha</a>` : "",
+    "enlace-pago": clientLink ? html`<a class="btn btn--primary" href="${clientLink}">Ir a su pedido</a>` : "",
+    "crear-web": html`<a class="btn btn--primary" href="#/bodas/nueva?${ord ? `pedido=${ord.id}` : `lead=${l.id}`}">Crear su web</a>`,
+    "ir-fotos": goWedding, "ver-cambios": goWedding, "mandar-propuesta": goWedding, publicar: goWedding, recordar: goWedding,
+    "abrir-web": weddingLink ? html`<a class="btn" href="${weddingLink}">Ver su web</a>` : "",
+  };
+  const chosen = Array.isArray(l.sections) ? l.sections.map((s) => info[s]?.name || s) : [];
+
   render(el, html`
-    <a class="back" href="#/leads">← Leads</a>
+    <a class="back" href="#/leads">← Contactos</a>
     <div class="page-head who">
       <div>
         <h1>${l.names || l.email || l.phone}</h1>
@@ -49,6 +78,7 @@ export default async function lead(ctx) {
           ${l.email ? html`<a href="mailto:${l.email}">${l.email}</a>` : ""}
           ${l.phone ? html`<a href="tel:${l.phone}">${l.phone}</a>` : ""}
           <span>${SOURCES[l.source] || l.source}, ${timeAgo(l.created_at)}</span>
+          ${clientLink ? html`<a href="${clientLink}">Ficha del cliente</a>` : ""}
         </div>
       </div>
       <div class="page-actions">
@@ -57,34 +87,58 @@ export default async function lead(ctx) {
       </div>
     </div>
 
-    <div class="pipeline" role="group" aria-label="Estado">
-      ${order.map((s, i) => html`<button type="button" data-status="${s}" style="--c:${STATUS_COLOR[s]}" aria-pressed="${l.status === s}" class="${i < pos ? "is-past" : ""}">${LEAD_STATUSES.find(([x]) => x === s)[1]}</button>`)}
-      <button type="button" class="btn btn--small pipeline-lost ${l.status === "perdido" ? "" : "btn--quiet"}" data-status="perdido" aria-pressed="${l.status === "perdido"}">${l.status === "perdido" ? `Perdido: ${l.lost_reason}` : "Marcar como perdido"}</button>
-    </div>
+    ${stepBox(step, stepButtons)}
 
-    <div class="actions">
-      ${l.phone ? html`<button class="btn" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} WhatsApp</button>` : ""}
-      ${l.email ? html`<button class="btn" type="button" data-contact="email">${raw(icons.mail)} Email</button>` : ""}
-      ${l.phone ? html`<button class="btn" type="button" data-contact="llamada">${raw(icons.phone)} Apuntar llamada</button>` : ""}
-      ${weddings.length ? weddings.map((w) => html`<a class="btn" href="#/bodas/${w.id}">Ver su web /b/${w.slug}</a>`)
-        : html`<a class="btn btn--primary" href="#/bodas/nueva?lead=${l.id}">Crear su web</a>`}
-      ${l.client_id ? html`<a class="btn" href="#/clientes/${l.client_id}">Ver cliente</a>`
-        : html`<button class="btn" type="button" data-convert>Convertir en cliente</button>`}
-    </div>
+    <section class="panel-block">
+      ${partHead(1, "En qué punto está", "Muévelo según habléis. Si se pierde, apunta por qué: sirve para saber qué falla.")}
+      <div class="pipeline" role="group" aria-label="Estado">
+        ${order.map((s, i) => html`<button type="button" data-status="${s}" style="--c:${STATUS_COLOR[s]}" aria-pressed="${l.status === s}" class="${i < pos ? "is-past" : ""}">${LEAD_STATUSES.find(([x]) => x === s)[1]}</button>`)}
+        <button type="button" class="btn btn--small pipeline-lost ${l.status === "perdido" ? "" : "btn--quiet"}" data-status="perdido" aria-pressed="${l.status === "perdido"}">${l.status === "perdido" ? `Perdido: ${l.lost_reason}` : "Marcar como perdido"}</button>
+      </div>
+    </section>
 
     <div class="cols" style="margin-top:18px">
       <div class="stack">
         <section class="panel-block">
-          <h2>Próxima acción</h2>
+          ${partHead(2, "Hablar con ellos", "Abre el mensaje ya escrito y queda apuntado en el historial.")}
+          <div class="actions" style="margin-bottom:14px">
+            ${l.phone ? html`<button class="btn" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} WhatsApp</button>` : ""}
+            ${l.email ? html`<button class="btn" type="button" data-contact="email">${raw(icons.mail)} Email</button>` : ""}
+            ${l.phone ? html`<button class="btn" type="button" data-contact="llamada">${raw(icons.phone)} Apuntar llamada</button>` : ""}
+          </div>
           <form class="next-action" data-next>
-            <div class="field"><label for="na-text">Qué hay que hacer</label><input id="na-text" name="next_action" value="${l.next_action || ""}" placeholder="Llamar para resolver dudas"></div>
+            <div class="field"><label for="na-text">Próxima acción</label><input id="na-text" name="next_action" value="${l.next_action || ""}" placeholder="Llamar para resolver dudas"></div>
             <div class="field"><label for="na-when">Cuándo</label><input id="na-when" name="next_action_at" type="datetime-local" value="${toLocalInput(l.next_action_at)}"></div>
             <button class="btn" type="submit">Guardar</button>
           </form>
+          <p class="hint" style="margin-top:6px">Sale en Inicio › «Para hoy» el día que toca.</p>
         </section>
 
+
         <section class="panel-block">
-          <h2>Historial</h2>
+          ${partHead(3, "Su boda", "Lo que nos han dado ellos o has apuntado tú. Se usa al crear su web.")}
+          <dl class="facts">
+            <dt>Fecha</dt><dd>${l.wedding_date ? html`${fmtDateLong(l.wedding_date)}${l.wedding_time ? `, ${l.wedding_time.slice(0, 5)}` : ""} <span class="muted">(${untilDate(l.wedding_date)})</span>` : "—"}</dd>
+            <dt>Lugar</dt><dd>${[l.venue, l.city && !String(l.venue || "").includes(l.city) ? l.city : ""].filter(Boolean).join(", ") || "—"}</dd>
+            <dt>Estilo</dt><dd>${l.style || "—"}</dd>
+            <dt>Tarifa</dt><dd>${l.tier || "—"}${l.reserved_at ? html` <span class="tag tag--accent">reservó ${timeAgo(l.reserved_at)}</span>` : ""}</dd>
+            <dt>Pruebas</dt><dd>${l.trials ? `${l.trials} en el escaparate` : "—"}</dd>
+            ${chosen.length ? html`<dt>Secciones</dt><dd>${chosen.join(", ")}</dd>` : ""}
+            ${l.message ? html`<dt>Nos escribieron</dt><dd style="white-space:pre-line">${l.message}</dd>` : ""}
+          </dl>
+          <div class="btn-row" style="margin-top:12px">
+            ${l.trial_config ? html`<button class="btn btn--small" type="button" data-trial>Ver la web que probaron</button>` : ""}
+            ${weddings.length ? weddings.map((w) => html`<a class="btn btn--small" href="#/bodas/${w.id}">Su web: /b/${w.slug}</a>`)
+              : html`<a class="btn btn--small" href="#/bodas/nueva?lead=${l.id}">Crear su web</a>`}
+            ${l.client_id ? "" : html`<button class="btn btn--small" type="button" data-convert>Convertir en cliente</button>`}
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+
+        <section class="panel-block">
+          ${partHead(4, "Historial y notas", "Lo que ha pasado y lo que te han dicho. Las notas y llamadas también van a «Pedir a Claude».")}
           <form class="note-form" data-note>
             <label class="sr-only" for="note">Nota</label>
             <textarea id="note" name="body" placeholder="Apunta algo: qué te han dicho, qué quieren cambiar…"></textarea>
@@ -99,51 +153,38 @@ export default async function lead(ctx) {
                 ${a.kind === "nota" && (a.actor_id === staff.id || isAdmin) ? html` · <button class="btn--quiet" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer" data-del-note="${a.id}" type="button">borrar</button>` : ""}</div>
             </div></div>`)}</div>
         </section>
-      </div>
-
-      <div class="stack">
-        <section class="panel-block">
-          <h2>La boda</h2>
-          <dl class="facts">
-            <dt>Fecha</dt><dd>${l.wedding_date ? html`${fmtDateLong(l.wedding_date)}${l.wedding_time ? `, ${l.wedding_time.slice(0, 5)}` : ""} <span class="muted">(${untilDate(l.wedding_date)})</span>` : "—"}</dd>
-            <dt>Lugar</dt><dd>${[l.venue, l.city && !String(l.venue || "").includes(l.city) ? l.city : ""].filter(Boolean).join(", ") || "—"}</dd>
-            <dt>Estilo</dt><dd>${l.style || "—"}</dd>
-            <dt>Tarifa</dt><dd>${l.tier || "—"}${l.reserved_at ? html` <span class="tag tag--accent">reservó ${timeAgo(l.reserved_at)}</span>` : ""}</dd>
-            <dt>Pruebas</dt><dd>${l.trials ? `${l.trials} en el escaparate` : "—"}</dd>
-            ${l.message ? html`<dt>Mensaje</dt><dd>${l.message}</dd>` : ""}
-          </dl>
-          ${l.trial_config ? html`<p style="margin-top:12px"><button class="btn btn--small" type="button" data-trial>Ver la web que probaron</button></p>` : ""}
-        </section>
 
         <section class="panel-block">
-          <h2 class="block-title">Tareas <a href="#/tareas">Todas</a></h2>
+          ${partHead(5, "Tareas", "Recordatorios sobre esta pareja.", html`<a href="#/tareas">Todas</a>`)}
           <form class="form" data-task style="margin-bottom:8px">
             <div class="grid-2"><input name="title" placeholder="Nueva tarea" aria-label="Nueva tarea"><input name="due_at" type="datetime-local" aria-label="Para cuándo"></div>
             <div><button class="btn btn--small" type="submit">Añadir tarea</button></div>
           </form>
           ${tasks.map((t) => html`<div class="task"><input type="checkbox" data-done="${t.id}" aria-label="Hecha">
-            <div><div class="task__title">${t.title}</div><div class="task__sub">${t.due_at ? fmtDateTime(t.due_at) : "Sin fecha"}</div></div><span></span></div>`)}
+            <div><div class="task__title">${t.title}</div>${t.notes ? html`<div class="task__notes">${t.notes}</div>` : ""}<div class="task__sub">${t.due_at ? fmtDateTime(t.due_at) : "Sin fecha"}</div></div><span></span></div>`)}
         </section>
 
-        <section class="panel-block">
-          <h2>De dónde vino</h2>
-          ${first || last ? html`<dl class="facts">
-            ${[["Primer toque", first], ["Último toque", last]].filter(([, a]) => a).map(([label, a]) => html`
-              <dt>${label}</dt><dd>${[a.utm_source, a.utm_medium, a.utm_campaign].filter(Boolean).join(" / ") || "Directo"}
-                ${a.gclid ? html`<div class="small muted">Google Ads (gclid)</div>` : ""}${a.fbclid ? html`<div class="small muted">Meta (fbclid)</div>` : ""}
-                ${a.referrer ? html`<div class="small muted">Desde ${a.referrer}</div>` : ""}
-                ${a.landing_page ? html`<div class="small muted">Entró por ${a.landing_page}</div>` : ""}</dd>`)}
-          </dl>` : html`<p class="muted small">Sin datos de publicidad (llegó directamente o se creó a mano).</p>`}
-        </section>
-
-        <section class="panel-block">
-          <h2>Consentimiento</h2>
-          ${l.consents?.length ? l.consents.map((c) => html`<p class="small">Aceptó el ${fmtDateTime(c.created_at)}${c.ip ? `, desde la IP ${c.ip}` : ""}:</p>
-            <p class="small muted" style="margin-top:4px">«${c.text}»</p>`)
-          : html`<p class="muted small">${l.source === "reserva" ? "Pidió presupuesto (reserva): se le puede escribir para cerrar la contratación." : "No hay consentimiento guardado para comunicaciones comerciales."}</p>`}
-        </section>
+        <details class="sec">
+          <summary class="part__sum">${partHead(6, "De dónde vino y permisos", "Qué anuncio les trajo y qué aceptaron. Solo para consultar.")}</summary>
+          <div class="sec__body">
+            <h3 class="sec__sub">De dónde vino</h3>
+            ${first || last ? html`<dl class="facts">
+              ${[["Primer toque", first], ["Último toque", last]].filter(([, a]) => a).map(([label, a]) => html`
+                <dt>${label}</dt><dd>${[a.utm_source, a.utm_medium, a.utm_campaign].filter(Boolean).join(" / ") || "Directo"}
+                  ${a.gclid ? html`<div class="small muted">Google Ads (gclid)</div>` : ""}${a.fbclid ? html`<div class="small muted">Meta (fbclid)</div>` : ""}
+                  ${a.referrer ? html`<div class="small muted">Desde ${a.referrer}</div>` : ""}
+                  ${a.landing_page ? html`<div class="small muted">Entró por ${a.landing_page}</div>` : ""}</dd>`)}
+            </dl>` : html`<p class="muted small">Sin datos de publicidad (llegó directamente o se creó a mano).</p>`}
+            <h3 class="sec__sub">Permiso para escribirles</h3>
+            ${l.consents?.length ? l.consents.map((c) => html`<p class="small">Aceptó el ${fmtDateTime(c.created_at)}${c.ip ? `, desde la IP ${c.ip}` : ""}:</p>
+              <p class="small muted" style="margin-top:4px">«${c.text}»</p>`)
+            : html`<p class="muted small">${l.source === "reserva" ? "Pidió presupuesto (reserva): se le puede escribir para cerrar la contratación." : "No hay consentimiento guardado para comunicaciones comerciales."}</p>`}
+          </div>
+        </details>
       </div>
     </div>`);
+
+  $("[data-focus-next]", el)?.addEventListener("click", () => { $("#na-text", el).focus(); $("#na-text", el).scrollIntoView({ block: "center", behavior: "smooth" }); });
 
   // Estado
   $$("[data-status]", el).forEach((b) => b.addEventListener("click", async () => {
@@ -162,16 +203,16 @@ export default async function lead(ctx) {
   // Contacto
   $$("[data-contact]", el).forEach((b) => b.addEventListener("click", () => contact(b.dataset.contact, l, staff, reload)));
 
-  $("[data-convert]", el)?.addEventListener("click", async () => {
+  $$("[data-convert]", el).forEach((cb) => cb.addEventListener("click", async () => {
     if (!(await confirmDialog("¿Convertir en cliente?", "Se crea su ficha de cliente con estos datos y el lead pasa a Ganado.", "Convertir"))) return;
     try { const cid = await db.rpc("convert_lead_to_client", { p_lead_id: id }); toast("Ya es cliente."); go(`/clientes/${cid}`); }
     catch (e) { fail(e); }
-  });
+  }));
 
   $("[data-edit]", el).addEventListener("click", () => editLead(l, reload));
   $("[data-delete]", el)?.addEventListener("click", async () => {
-    if (!(await confirmDialog("¿Borrar este lead?", "Se borra con su historial y sus tareas. Hazlo si la pareja te pide que borres sus datos. No se puede deshacer.", "Borrar", true))) return;
-    try { await db.remove("leads", { id: `eq.${id}` }); toast("Lead borrado."); go("/leads"); }
+    if (!(await confirmDialog("¿Borrar este contacto?", "Se borra con su historial y sus tareas. Hazlo si la pareja te pide que borres sus datos. No se puede deshacer.", "Borrar", true))) return;
+    try { await db.remove("leads", { id: `eq.${id}` }); toast("Contacto borrado."); go("/leads"); }
     catch (e) { fail(e); }
   });
 

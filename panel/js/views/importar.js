@@ -49,7 +49,7 @@ export default async function importar({ el, go }) {
         }
         render($("[data-result]", el), html`<div class="notice notice--ok" style="margin-top:12px">
           <strong>Hecho.</strong> ${total.importados} importados, ${total.repetidos} ya estaban en el panel${total.errores.length ? `, ${total.errores.length} con errores (filas ${total.errores.map((x) => x.fila + 1).join(", ")}: email no válido)` : ""}.
-          <p style="margin-top:8px"><a href="#/leads">Ver los leads</a></p></div>`);
+          <p style="margin-top:8px"><a href="#/leads">Ver los contactos</a></p></div>`);
         ev.target.textContent = "Importado";
         toast(`${total.importados} contactos importados.`);
       } catch (ex) {
