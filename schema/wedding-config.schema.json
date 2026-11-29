@@ -178,6 +178,8 @@
       "title": "Tarjeta para WhatsApp e icono",
       "additionalProperties": false,
       "properties": {
+        "title": { "type": "string", "maxLength": 120, "title": "Título de la tarjeta de WhatsApp (si no, «X y Y se casan»)" },
+        "description": { "type": "string", "maxLength": 300, "title": "Texto de la tarjeta de WhatsApp" },
         "image": { "type": "string", "maxLength": 1000, "pattern": "^https?://", "title": "Imagen 1200×630 para compartir" },
         "icon": { "type": "string", "maxLength": 1000, "pattern": "^https?://", "title": "Icono con las iniciales" }
       }
