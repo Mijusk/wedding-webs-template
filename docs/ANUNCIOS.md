@@ -95,19 +95,25 @@ marcado como «Desduplicado».
 
 ## 4. Dónde abandona la gente (embudo del generador)
 
-Con la analítica aceptada, el «Probar» manda a Umami un evento por paso (desde el 27/11/2026 son
-tres toques: nombres → estilo → su web con datos de ejemplo):
+Con la analítica aceptada, el «Probar» manda a Umami un evento por paso (desde el 29/11/2026:
+nombres → juego de tres preguntas → móvil, con su web ya hecha detrás → su web):
 
 1. `probar_abierto` (con `desde`: portada_nombres, boton, boton_fijo, estilos).
 2. `paso_generador` con `paso: nombres`: han escrito los dos nombres.
-3. `estilos_abiertos` y `estilo_elegido` (con `estilo` y `posicion` en la cuadrícula).
-4. `prueba_generada`: ya ven su web.
-5. `aviso_datos` (`accion`: visto, si, no) y `datos_puestos` (`completos`: si/no): el aviso que sale
-   al bajar por la web y el panel para poner fecha, lugar y fotos encima de ella.
-6. `guardar_abierto` y `lead_prueba`.
+3. `juego_abierto`, `juego_respuesta` (`pregunta`, `opcion`) y `juego_resultado` (`estilo`,
+   `respuestas`). Quien prefiere mirar: `estilos_abiertos` y `estilo_elegido` (cuadrícula).
+4. `prueba_generada` y `movil_pedido`: la tarjeta del móvil a la vista. `movil_dejado` y
+   `lead_prueba` si lo dejan; `movil_volver` si se echan atrás.
+5. Ya viendo su web: `me_la_quedo` (abren la hoja), `reserva_desde_web` y `reserva` (reservada,
+   con `tarifa`); `pagar_ya` si eligen pagar con tarjeta.
+6. Compartir: `compartir_abierto` (`desde`: barra, aviso, reservada), `compartir_tono` y
+   `prueba_compartida` (`via`: whatsapp, copiar, sistema). `aviso_compartir` (visto, si, no) es la
+   burbuja de los 20 s. `prueba_abierta_compartida`: la pareja abre el enlace.
+7. `aviso_datos` y `datos_puestos`: fecha, lugar y fotos encima de la web.
 
-El salto más grande entre un paso y el siguiente es el que hay que mejorar. `ver_todas` cuenta
-cuántos vuelven a la cuadrícula desde la vista previa.
+El salto más grande entre un paso y el siguiente es el que hay que mejorar; el más vigilado es
+`movil_pedido` → `movil_dejado`. Las preguntas y qué estilos suma cada respuesta están en
+`studio/studio.json > quiz`.
 
 ## 5. Pie «Hecha con WeddingWebs» en las webs de boda
 

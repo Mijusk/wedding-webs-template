@@ -2,12 +2,14 @@ import { $, esc, session, friendlyError, faqItems } from "./util.js";
 import { fitScaled } from "./preview.js";
 import { loadStudio, makeCatalog, applyLivePrices, renderStyleCards, limitToTwoRows } from "./catalog.js";
 import { setupBuilder, openBuilder, closeBuilder } from "./builder.js";
-import { setupStage, prepareStage, openStage, closeStage, toggleSectionsPanel, stageState, weddingFromHash, updateWedding, showStyle } from "./stage.js";
+import { setupStage, prepareStage, openStage, closeStage, toggleSectionsPanel, stageState, weddingFromHash, updateWedding, showStyle, openShare } from "./stage.js";
 import { setupPicker, openPicker, closePicker, pickerOpen } from "./picker.js";
 import { setupEdit, openEdit, closeEdit, editOpen, armPrompt, hidePrompt } from "./edit.js";
 import { setupQuick } from "./quick.js";
-import { setupSend, closeSend, sendOpen, scheduleSaveNudge, hideNudge } from "./send.js";
-import { setupPricing } from "./pricing.js";
+import { setupQuiz, openQuiz, closeQuiz, quizOpen } from "./quiz.js";
+import { setupGate, lockStage, gateOpen, toast } from "./gate.js";
+import { setupKeep, openKeep, closeKeep, keepOpen } from "./keep.js";
+import { setupPricing, withoutPhotos } from "./pricing.js";
 import { saveLead } from "./leads.js";
 import { startEntrance, revealOnScroll, scrollToHash } from "./entrance.js";
 import { watchViewport } from "./viewport.js";
@@ -65,47 +67,124 @@ async function start() {
     onEdit: () => { track("datos_abiertos", { desde: "barra" }); openEdit(); },
     onAll: (state) => { track("ver_todas", { estilo: state.style.id }); pickWedding = state.wedding; openPicker(state.wedding, { now: state.style.id }); },
     onTry: (styleId) => openBuilder(styleId, { names: lastNames }),
-    onKeep: (state) => setupPricing.choose(state),
-    onClose: () => { hideNudge(); hidePrompt(); closeEdit(); },
+    onKeep: () => { stopGlow(); openKeep(); },
+    onClose: () => { stopGlow(); hideNudge(); hidePrompt(); closeEdit(); },
     onGuest: () => track("probar_como_invitado", { estilo: stageState()?.style.id }),
-    onShare: () => track("prueba_compartida", { estilo: stageState()?.style.id }),
+    onShareOpen: (desde) => { hideNudge(); track("compartir_abierto", { estilo: stageState()?.style.id, desde }); },
+    onShareMood: (tono) => track("compartir_tono", { tono }),
+    onShare: (via) => track("prueba_compartida", { estilo: stageState()?.style.id, via }),
   });
 
-  // Guardar la prueba (el email se pide al final, ver send.js). Cada email es un contacto; si
+  // El móvil se pide siempre justo antes de ver su web (gate.js). Cada móvil es un contacto; si
   // después editan los datos o cambian de estilo, se actualiza su fila sin volver a preguntar.
-  let saved = null; // { phone, email } de la última vez que la guardaron
+  let saved = null; // { phone } de la última vez que lo dejaron
   const saveTrial = async (contact, { wedding, style }) => {
     const { payload } = await saveLead(leadFromTrial({ ...wedding, ...contact }, style), studio.contact);
     const key = `studio-lead:${(contact.phone || contact.email).replace(/\s+/g, "").toLowerCase()}`;
     if (!session.get(key)) { session.set(key, "1"); conversion("lead", { estilo: style.id }, { eventId: payload.eventId }); }
     saved = contact;
+    $("#stage-kind").textContent = "Vuestra web · guardada ✓";
     setupPricing.prefill({ ...wedding, ...contact });
   };
-  setupSend({
+  setupGate({
     getState: () => stageState(),
-    onOpen: (from) => track("guardar_abierto", { desde: from }),
-    onSave: saveTrial,
+    onSave: async (contact, state) => { await saveTrial(contact, state); track("movil_dejado", { estilo: state.style.id }); },
+    onBack: () => { track("movil_volver"); closeStage(); openQuiz(lastNames || ["", ""]); },
+    onView: () => afterUnlock(),
   });
+  setupKeep({
+    studio,
+    getState: () => stageState(),
+    contact: () => saved,
+    onOpen: () => track("me_la_quedo", { estilo: stageState()?.style.id }),
+    onShare: () => openShare("reservada"),
+    onPay: (state, tierId) => {
+      track("pagar_ya", { tarifa: tierId });
+      closeStage();
+      setupPricing.choose(state);
+      document.querySelector(`#tiers [data-pick="${CSS.escape(tierId)}"]`)?.click();
+    },
+    onReserve: async (contact, tier, { wedding, style, config }) => {
+      const [a, b] = wedding.couple;
+      const { payload } = await saveLead({
+        ...leadFromTrial({ ...wedding, ...contact }, style, saved ? "b-consent" : "k-consent"),
+        type: "reserva", tier: tier.id, wedding: withoutPhotos(config),
+        message: `Reservada desde «Me la quedo» (${tier.name}, estilo ${style.name}).`,
+        name: `${a} y ${b}`,
+      }, studio.contact);
+      conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] }, { eventId: payload.eventId });
+      track("reserva_desde_web", { tarifa: tier.id, estilo: style.id });
+      saved ||= contact;
+    },
+  });
+
+  // Viendo ya su web: a los 5 s, «Me la quedo» brilla y dice «Es vuestra en un toque»; a los 20 s,
+  // una vez, «¿Se la enseñáis a vuestra pareja?».
+  let glowTimer = 0, tipTimer = 0, nudgeTimer = 0, nudged = false;
+  const stopGlow = () => { clearTimeout(glowTimer); clearTimeout(tipTimer); $("#stage-keep").classList.remove("is-glowing"); $("#keep-tip").hidden = true; };
+  const hideNudge = () => { clearTimeout(nudgeTimer); $("#save-nudge").hidden = true; };
+  const afterUnlock = ({ shareAfter = 20000 } = {}) => {
+    stopGlow();
+    glowTimer = setTimeout(() => {
+      if ($("#stage").hidden || $("#stage-keep").classList.contains("is-done") || keepOpen()) return;
+      $("#stage-keep").classList.add("is-glowing");
+      $("#keep-tip").hidden = false;
+      tipTimer = setTimeout(() => { $("#keep-tip").hidden = true; }, 5200);
+    }, 5000);
+    clearTimeout(nudgeTimer);
+    if (!nudged && shareAfter) nudgeTimer = setTimeout(() => {
+      const busyNow = keepOpen() || gateOpen() || !$("#share-pop").hidden || !$("#edit-panel").hidden || !$("#data-prompt").hidden;
+      if ($("#stage").hidden || busyNow || !stageState()?.wedding) return;
+      nudged = true;
+      $("#save-nudge").hidden = false;
+      track("aviso_compartir", { accion: "visto" });
+    }, shareAfter);
+  };
+  $("#save-nudge-yes").addEventListener("click", () => { track("aviso_compartir", { accion: "si" }); openShare("aviso"); });
+  $("#save-nudge-no").addEventListener("click", () => { track("aviso_compartir", { accion: "no" }); hideNudge(); });
 
   // «Probar» en tres toques: los nombres (builder.js) -> el estilo (picker.js) -> su web, con
   // datos de ejemplo. Fecha, lugar y fotos, si quieren, encima de la propia web (edit.js).
   let lastNames = null;   // los últimos nombres que han puesto (para no volver a pedirlos)
   let pickWedding = null; // la boda con la que se pintan las tarjetas
   const withNames = (names) => ({ couple: names, date: "", time: "", venue: "", city: "", photos: [], partial: true });
-  const showTrial = async (wedding, style) => {
+  // Su web, ya preparada: si aún no nos han dejado el móvil, detrás de la tarjeta que lo pide.
+  const reveal = async (wedding, style) => {
+    openStage();
+    if (saved) {
+      saveTrial(saved, { wedding, style }).catch(() => {});
+      afterUnlock();
+      if (wedding.partial) armPrompt();
+      return;
+    }
+    track("movil_pedido", { estilo: style.id });
+    const ok = await lockStage({ couple: wedding.couple, styleName: style.name });
+    if (ok && wedding.partial) armPrompt();
+  };
+  const showTrial = async (wedding, style, ready) => {
     setupPricing.prefill(saved ? { ...wedding, ...saved } : wedding);
     await prepareStage(wedding, style);
-    openStage();
-    if (saved) saveTrial(saved, { wedding, style }).catch(() => {});
-    else if (wedding.partial) armPrompt();
-    else scheduleSaveNudge();
+    ready?.();
+    await reveal(wedding, style);
   };
   const choose = (names, from) => {
     lastNames = names;
     pickWedding = withNames(names);
-    track("estilos_abiertos", { desde: from });
-    openPicker(pickWedding);
+    track("juego_abierto", { desde: from });
+    openQuiz(names);
   };
+  setupQuiz({
+    studio,
+    onAnswer: (q, o) => track("juego_respuesta", { pregunta: q.id, opcion: o.id }),
+    onReveal: (style) => { setupPricing.prefill(saved ? { ...pickWedding, ...saved } : pickWedding); return prepareStage(pickWedding, style); },
+    onDone: async (style, { answers }) => {
+      track("juego_resultado", { estilo: style.id, respuestas: answers.join("-") });
+      track("prueba_generada", { estilo: style.id, desde: "juego" });
+      closeQuiz({ restoreFocus: false });
+      await reveal(pickWedding, style);
+    },
+    onSkip: () => { track("estilos_abiertos", { desde: "juego" }); openPicker(pickWedding); },
+  });
 
   setupBuilder({
     studio, previewFor,
@@ -125,8 +204,7 @@ async function start() {
       try {
         if (!$("#stage").hidden) { closePicker({ restoreFocus: false }); await showStyle(style.id); return; }
         track("prueba_generada", { estilo: style.id, desde: "cuadricula" });
-        await showTrial(pickWedding, style);
-        closePicker({ restoreFocus: false });
+        await showTrial(pickWedding, style, () => closePicker({ restoreFocus: false }));
       } catch (e) { console.error("[WeddingWebs] vista previa:", e); }
     },
     onNames: () => openBuilder("", { names: lastNames }),
@@ -141,7 +219,6 @@ async function start() {
       track("datos_puestos", { estilo: stageState()?.style.id, completos: wedding.partial ? "no" : "si", fotos: wedding.photos.length });
       setupPricing.prefill(saved ? { ...wedding, ...saved } : wedding);
       if (saved) saveTrial(saved, stageState()).catch(() => {});
-      else if (!wedding.partial) scheduleSaveNudge(8000);
     },
   });
   const quick = setupQuick({
@@ -157,7 +234,9 @@ async function start() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (sendOpen()) closeSend();
+    if (gateOpen()) return;
+    if (keepOpen()) closeKeep();
+    else if (quizOpen()) closeQuiz();
     else if (pickerOpen()) closePicker();
     else if (!$("#builder").hidden) closeBuilder();
     else if (editOpen()) closeEdit();
@@ -192,7 +271,13 @@ async function start() {
     track("prueba_abierta_compartida", { estilo: shared.style });
     setupPricing.prefill(shared.wedding);
     lastNames = shared.wedding.couple;
-    try { await prepareStage(shared.wedding, pick(shared.style) || available[0]); openStage(); shared.wedding.partial ? armPrompt(15000) : scheduleSaveNudge(30000); }
+    try {
+      await prepareStage(shared.wedding, pick(shared.style) || available[0]);
+      openStage();
+      toast("<strong>💌 Os la han mandado.</strong> Deslizad abajo para ver otros estilos", 5200);
+      afterUnlock({ shareAfter: 0 });
+      if (shared.wedding.partial) armPrompt(15000);
+    }
     catch (e) { console.error("[WeddingWebs] enlace compartido:", e); }
   } else if (params.has("probar")) openBuilder(pick(params.get("probar"))?.id || "");
   else if (pick(params.get("ver"))) await showExample(pick(params.get("ver")));
@@ -265,7 +350,7 @@ async function openSavedTrial(token, styleFor) {
   } catch { /* sin la prueba guardada, el escaparate de siempre */ }
 }
 
-function leadFromTrial(w, style) {
+function leadFromTrial(w, style, consentId = "b-consent") {
   return {
     type: "prueba",
     email: w.email || undefined,
@@ -281,7 +366,7 @@ function leadFromTrial(w, style) {
     photos: w.photos.length,
     // El texto exacto que aceptaron (prueba del consentimiento, RGPD).
     consent: true,
-    consentText: document.querySelector("label[for=b-consent] span")?.textContent.replace(/\s+/g, " ").trim(),
+    consentText: document.querySelector(`label[for=${consentId}] span`)?.textContent.replace(/\s+/g, " ").trim(),
   };
 }
 
@@ -314,7 +399,7 @@ function setupNudge() {
   const update = () => {
     const pastHero = $("#estilos").getBoundingClientRect().top < innerHeight * 0.6;
     const atPricing = $("#tarifas").getBoundingClientRect().top < innerHeight * 0.9;
-    const busy = ["#builder", "#picker", "#stage", "#loading", "#send"].some((id) => !$(id).hidden);
+    const busy = ["#builder", "#picker", "#quiz", "#stage", "#loading"].some((id) => !$(id).hidden);
     // En el móvil el botón de arriba ya está siempre a la vista: aquí sería repetirlo.
     const show = pastHero && !atPricing && !busy && !document.querySelector(".cookies") && !matchMedia("(max-width: 760px)").matches;
     nudge.hidden = !show;

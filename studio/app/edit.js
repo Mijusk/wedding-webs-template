@@ -50,7 +50,7 @@ export function setupEdit(context) {
   });
 
   // Los otros paneles de la vista previa cierran este (no caben dos a la vez).
-  ["#stage-sections", "#stage-guest", "#stage-share", "#stage-all", "#stage-save", "#stage-keep"].forEach((id) => $(id).addEventListener("click", closeEdit));
+  ["#stage-sections", "#stage-guest", "#stage-share", "#stage-all", "#stage-keep"].forEach((id) => $(id).addEventListener("click", closeEdit));
 
   $("#data-prompt-yes").addEventListener("click", () => { hidePrompt(); ctx.onPrompt?.("si"); openEdit("date"); });
   $("#data-prompt-no").addEventListener("click", () => { hidePrompt(); ctx.onPrompt?.("no"); });
@@ -78,7 +78,7 @@ export function armPrompt(ms = 25000) {
 function maybePrompt() {
   const st = ctx.getState();
   if (prompted || !st?.wedding?.partial || $("#stage").hidden || !$("#edit-panel").hidden) return;
-  if (!$("#picker").hidden || !$("#send").hidden || !$("#share-pop").hidden || !$("#sections-panel").hidden) return;
+  if (!$("#picker").hidden || !$("#keep").hidden || !$("#gate").hidden || !$("#share-pop").hidden || !$("#sections-panel").hidden) return;
   prompted = true;
   clearTimeout(promptTimer);
   $("#save-nudge").hidden = true;

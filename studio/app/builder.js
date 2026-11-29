@@ -224,7 +224,10 @@ export function openBuilder(id = "", { names: given, focus } = {}) {
   const form = $("#builder-form");
   if (given?.[0]) form.elements.nameA.value = given[0];
   if (given?.[1]) form.elements.nameB.value = given[1];
-  $("#w-next").innerHTML = styleId ? "Ver nuestra web" : "Elegir estilo <span aria-hidden=\"true\">→</span>";
+  $("#w-next").innerHTML = styleId ? "Ver nuestra web" : "Encontrar nuestro estilo <span aria-hidden=\"true\">→</span>";
+  // Desde la tarjeta de un estilo: nombres y móvil (2 pasos); si no, nombres, juego y móvil (3).
+  $("#w-count").textContent = styleId ? "Paso 1 de 2" : "Paso 1 de 3";
+  $("#w-bar").style.width = styleId ? "50%" : "33%";
   $("#b-error").textContent = "";
   $("#nudge").hidden = true;
   $("#builder").hidden = false;

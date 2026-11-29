@@ -49,11 +49,12 @@ export function setupStage(context) {
   // Flechas del teclado: estilo anterior o siguiente (salvo escribiendo o con un panel abierto).
   document.addEventListener("keydown", (e) => {
     if ($("#stage").hidden || !["ArrowLeft", "ArrowRight"].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (e.target.closest("input, textarea, select, [role=radiogroup], .seg") || !$("#send").hidden) return;
+    if (e.target.closest("input, textarea, select, [role=radiogroup], .seg") || !$("#keep").hidden || !$("#gate").hidden) return;
     e.preventDefault();
     stepStyle(e.key === "ArrowRight" ? 1 : -1);
   });
-  $("#stage-keep").addEventListener("click", () => { closeStage(); ctx.onKeep(state); });
+  // «Me la quedo»: se reserva encima de la web (keep.js), sin salir de aquí.
+  $("#stage-keep").addEventListener("click", () => { closeShare(); toggleSectionsPanel(false); ctx.onKeep(state); });
   $("#stage-try").addEventListener("click", () => { closeStage(); ctx.onTry(state.style.id); });
   $("#stage [data-close]").addEventListener("click", closeStage);
 
@@ -115,7 +116,6 @@ export async function prepareStage(wedding, style) {
   $("#stage-edit").hidden = demo;
   $("#stage-keep").hidden = demo;
   $("#stage-try").hidden = !demo;
-  $("#stage-save").hidden = demo;
   $("#stage-share").hidden = demo;
   closeShare();
   markStyle();
@@ -147,6 +147,9 @@ export function closeStage() {
   toggleSectionsPanel(false);
   closeShare();
   $("#guest-panel").hidden = true;
+  $("#keep").hidden = true;
+  $("#gate").hidden = true;
+  $("#stage").classList.remove("is-locked", "is-unlocking");
   ctx.onClose?.();
   $("#stage").hidden = true;
   syncScrollLock();
@@ -275,31 +278,61 @@ function renderGuests(fresh) {
     </li>`).join("");
 }
 
-// «Enseñádsela a vuestra pareja»: un enlace con sus datos (sin fotos) en el #, que no llega a
-// ningún servidor. En el móvil, el menú de compartir del sistema; si no, WhatsApp o copiar.
+// «Mandádsela a vuestra pareja»: un enlace con sus datos (sin fotos) en el #, que no llega a
+// ningún servidor. Primero eligen cómo se lo dicen (con fecha, sin anillo todavía o «elige tú»),
+// y luego WhatsApp, copiar o, en el móvil, el menú de compartir del sistema.
+const MOODS = [
+  (a, b) => `¡Mira cómo quedaría nuestra web de boda! 😍 ¿Te gusta este estilo?`,
+  () => `No te asustes, es solo para curiosear… ¿Te imaginas nuestra boda así? 👀`,
+  () => `Tengo que enseñarte algo: ¿qué estilo te gusta más para nuestra boda? Hay un montón y no me decido 🙈`,
+];
 function setupShare() {
-  $("#stage-share").addEventListener("click", async () => {
+  const text = $("#share-text");
+  const sync = () => {
     const url = shareUrl();
+    $("#share-wa").href = `https://wa.me/?text=${encodeURIComponent(`${text.value.trim()} ${url}`)}`;
+  };
+  const mood = (i) => {
     const [a, b] = state.wedding.couple;
-    const text = `Mira cómo quedaría nuestra web de boda, ${a} y ${b}:`;
-    ctx.onShare?.();
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: `${a} & ${b}`, text, url }); return; }
-      catch (e) { if (e?.name === "AbortError") return; }
-    }
-    $("#share-wa").href = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
-    $("#share-copy").textContent = "Copiar enlace";
-    $("#share-url").value = url;
-    toggleSectionsPanel(false);
-    $("#share-pop").hidden = false;
-    $("#share-wa").focus();
+    text.value = MOODS[i](a, b);
+    document.querySelectorAll("#share-moods [data-mood]").forEach((c) => c.classList.toggle("is-on", c.dataset.mood === String(i)));
+    sync();
+  };
+  $("#share-moods").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-mood]");
+    if (c) { mood(Number(c.dataset.mood)); ctx.onShareMood?.(Number(c.dataset.mood)); }
+  });
+  text.addEventListener("input", sync);
+  $("#stage-share").addEventListener("click", () => openShare("barra"));
+  $("#share-wa").addEventListener("click", () => ctx.onShare?.("whatsapp"));
+  $("#share-more").hidden = !(navigator.share && matchMedia("(pointer: coarse)").matches);
+  $("#share-more").addEventListener("click", async () => {
+    const [a, b] = state.wedding.couple;
+    ctx.onShare?.("sistema");
+    try { await navigator.share({ title: `${a} & ${b}`, text: text.value.trim(), url: shareUrl() }); } catch { /* cancelado */ }
   });
   $("#share-copy").addEventListener("click", async () => {
-    const input = $("#share-url");
-    try { await navigator.clipboard.writeText(input.value); $("#share-copy").textContent = "¡Copiado!"; }
-    catch { input.focus(); input.select(); $("#share-copy").textContent = "Copiadlo de arriba"; }
+    ctx.onShare?.("copiar");
+    const value = `${text.value.trim()} ${shareUrl()}`;
+    try { await navigator.clipboard.writeText(value); $("#share-copy").textContent = "¡Copiado!"; }
+    catch { text.value = value; text.focus(); text.select(); $("#share-copy").textContent = "Copiadlo de arriba"; }
   });
   $("#share-close").addEventListener("click", closeShare);
+  openShare.mood = mood;
+}
+
+export function openShare(from = "barra") {
+  if (!state?.wedding) return;
+  toggleSectionsPanel(false);
+  $("#guest-panel").hidden = true;
+  $("#save-nudge").hidden = true;
+  $("#keep-tip").hidden = true;
+  $("#share-copy").textContent = "Copiar enlace";
+  const on = document.querySelector("#share-moods .is-on")?.dataset.mood || "0";
+  openShare.mood(Number(on));
+  $("#share-pop").hidden = false;
+  ctx.onShareOpen?.(from);
+  $("#share-wa").focus({ preventScroll: true });
 }
 
 function closeShare() { $("#share-pop").hidden = true; }
