@@ -58,7 +58,9 @@ export function shareTags(config, { pageUrl, templateBase }) {
   const [a = "", b = ""] = config.event?.couple || [];
   const names = `${a} y ${b}`;
   const place = config.venue?.city || config.venue?.name || "";
-  const desc = [LONG_DATE(config.event?.date, config.locale), place].filter(Boolean).join(" · ")
+  // Título y texto de la tarjeta de WhatsApp: los de la pareja si los ha pedido (share.title / share.description).
+  const title = config.share?.title || `${names} se casan`;
+  const desc = config.share?.description || [LONG_DATE(config.event?.date, config.locale), place].filter(Boolean).join(" · ")
     + ". Toda la información y la confirmación de asistencia.";
   const image = config.share?.image || absolute(config.event?.photo || "", templateBase);
   const icon = config.share?.icon || "";
@@ -68,7 +70,7 @@ export function shareTags(config, { pageUrl, templateBase }) {
     `<meta name="description" content="${esc(desc)}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:locale" content="${esc((config.locale || "es-ES").replace("-", "_"))}">`,
-    `<meta property="og:title" content="${esc(`${names} se casan`)}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(desc)}">`,
     `<meta property="og:url" content="${esc(pageUrl)}">`,
     image ? `<meta property="og:image" content="${esc(image)}">` : "",
