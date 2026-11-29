@@ -4,6 +4,7 @@ import { story } from "./sections/story.js";
 import { details } from "./sections/details.js";
 import { schedule } from "./sections/schedule.js";
 import { gifts } from "./sections/gifts.js";
+import { hotels } from "./sections/hotels.js";
 import { closing } from "./sections/closing.js";
 import { mountRsvp } from "./rsvp.js";
 import { watchTone } from "./tone.js";
@@ -13,7 +14,7 @@ import { bindCopy } from "./copy.js";
 import { heroShape } from "./hero-shape.js";
 
 // Registro de secciones: añadir galería, alojamiento, etc. es crear un archivo y registrarlo aquí.
-const SECTIONS = { hero, story, details, schedule, gifts, closing };
+const SECTIONS = { hero, story, details, schedule, hotels, gifts, closing };
 
 // config.theme elige un archivo de css/themes/ que sobrescribe los tokens de css/theme.css.
 function applyTheme(theme) {

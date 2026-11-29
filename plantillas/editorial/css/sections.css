@@ -137,6 +137,16 @@
 .closing__mark > span { display: inline-block; letter-spacing: -.02em; }
 .closing__mark .amp { font-style: normal; font-size: .5em; vertical-align: .55em; margin-inline: .12em .06em; }
 
+/* Dónde dormir */
+.hotels__head { position: sticky; top: 18vh; display: grid; gap: 22px; align-content: start; }
+.hotels__head h2 { font-size: clamp(34px, 3.8vw, 52px); line-height: 1.05; font-style: italic; }
+.hotels__text { color: var(--muted); max-width: 40ch; }
+.hotels__list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.hotels__item { display: grid; gap: 8px; padding-block: 30px; border-top: 1px solid var(--line); }
+.hotels__name { font-family: var(--font-display); font-style: italic; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; }
+.hotels__note { color: var(--muted); }
+.hotels__links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 6px; overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   .hero__inner { justify-items: start; text-align: left; padding-block-end: 96px; }
   .hero__names { font-size: clamp(60px, 19vw, 120px); }
@@ -153,6 +163,7 @@
   .details__col + .details__col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 24px; }
 
   .schedule__head { position: static; }
+  .hotels__head { position: static; }
   .schedule__item { grid-template-columns: minmax(0, 1fr); row-gap: 10px; padding-block: 36px; }
 }
 

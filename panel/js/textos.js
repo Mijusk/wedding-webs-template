@@ -24,7 +24,7 @@ const LABELS = {
 const SECTIONS = {
   hero: "Portada", details: "Fecha y lugar", story: "Vuestra historia", schedule: "Programa del día", gallery: "Fotos",
   gifts: "Regalo", closing: "Cierre", rsvp: "Confirmación de asistencia", dresscode: "Vestimenta", liturgy: "Ceremonia",
-  travel: "Viaje y cómo llegar", cities: "Las dos ciudades", card: "Tarjeta", letter: "Carta", envelope: "Sobre",
+  travel: "Viaje y cómo llegar", hotels: "Dónde dormir", cities: "Las dos ciudades", card: "Tarjeta", letter: "Carta", envelope: "Sobre",
   museum: "Museo", film: "Película", marquee: "Cartel", plates: "Láminas", lang: "Idioma",
 };
 
