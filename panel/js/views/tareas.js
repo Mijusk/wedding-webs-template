@@ -40,7 +40,7 @@ export default async function tareas(ctx) {
         ${list.map((t) => html`<div class="task ${t.status !== "pendiente" ? "is-done" : ""}">
           <input type="checkbox" data-toggle="${t.id}" ${t.status === "hecha" ? "checked" : ""} aria-label="Hecha: ${t.title}">
           <div>
-            <div class="task__title">${t.title}</div>
+            <div class="task__title">${t.title}</div>${t.notes ? html`<div class="task__notes">${t.notes}</div>` : ""}
             <div class="task__sub">
               ${t.due_at ? html`<span class="task__due ${late ? "is-late" : ""}">${fmtDateTime(t.due_at)}</span>` : "Sin fecha"}
               ${t.lead ? html` · <a href="#/leads/${t.lead.id}">${t.lead.names}</a>` : ""}
@@ -50,7 +50,7 @@ export default async function tareas(ctx) {
           </div>
           <button class="btn btn--quiet btn--small" type="button" data-cancel="${t.id}" title="Ya no hace falta">${t.status === "pendiente" ? "Descartar" : ""}</button>
         </div>`)}`)
-      : html`<p class="empty"><strong>${showDone ? "Aún no has terminado ninguna tarea." : "No tienes tareas pendientes."}</strong>${showDone ? "" : "Apunta aquí lo que no quieras olvidar; también puedes crearlas desde la ficha de cada lead."}</p>`}
+      : html`<p class="empty"><strong>${showDone ? "Aún no has terminado ninguna tarea." : "No tienes tareas pendientes."}</strong>${showDone ? "" : "Apunta aquí lo que no quieras olvidar; también puedes crearlas desde la ficha de cada contacto."}</p>`}
     </section>`);
 
   $("[data-add]", el)?.addEventListener("submit", async (e) => {

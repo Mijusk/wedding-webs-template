@@ -49,13 +49,13 @@ try {
   await lp.click("button[type=submit]");
   await lp.waitForSelector(".greeting");
   await lp.goto(`${SITE}/panel/#/bodas/${w.id}`);
-  await lp.locator("summary", { hasText: "Pareja y acceso" }).click();
+  await lp.locator("summary", { hasText: "Acceso de la pareja" }).click();
   await lp.fill("[data-couple-email]", EMAIL);
   await lp.fill("[data-couple-name]", "Olga");
   await lp.click("[data-add-couple]");
   await lp.getByText("Acceso dado.").waitFor();
-  await lp.locator("summary", { hasText: "Pareja y acceso" }).click();
-  await lp.getByRole("button", { name: "Enlace de acceso" }).click();
+  await lp.locator("summary", { hasText: "Acceso de la pareja" }).click();
+  await lp.getByRole("button", { name: "Su enlace para entrar" }).click();
   const link = await lp.locator("dialog[open] input[readonly]").inputValue();
   if (!link.includes("/pareja/#llave=")) throw new Error(`Enlace raro: ${link}`);
   ok("Luis da acceso a la pareja y copia su enlace de siempre para mandarlo por WhatsApp");

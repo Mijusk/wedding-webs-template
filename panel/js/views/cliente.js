@@ -1,6 +1,7 @@
 // Ficha de cliente: datos de facturación, pedidos y pagos, su web y su historial.
 import { db, api, download, siteUrl } from "../supa.js";
-import { html, raw, render, $, $$, ORDER_STATUSES, statusChip, fmtDate, fmtDateTime, fmtMoney, formDialog, confirmDialog, showDialog, toast, fail, icons, waLink } from "../ui.js";
+import { html, raw, render, $, $$, ORDER_STATUSES, statusChip, fmtDate, fmtDateTime, fmtMoney, formDialog, confirmDialog, showDialog, toast, fail, icons, waLink, stepBox, partHead } from "../ui.js";
+import { nextStep, currentOrder } from "../siguiente.js";
 import { validNif } from "/lib/nif.js";
 
 export { validNif };
@@ -12,13 +13,22 @@ export default async function cliente(ctx) {
   const id = params.id;
   const [c, orders, invoices, products, activities] = await Promise.all([
     db.one("clients", { select: "*,weddings(id,slug,status,wedding_date,template),leads(id,names,status)", id: `eq.${id}` }),
-    db.select("orders", { select: "*,order_lines(*),payments(*)", client_id: `eq.${id}`, order: "created_at.desc" }),
+    db.select("orders", { select: "*,order_lines(*,product:product_id(code,name,revision_rounds)),payments(*)", client_id: `eq.${id}`, order: "created_at.desc" }),
     db.select("invoices", { select: "id,full_number,kind,status,total_cents,issued_at,order_id,provider,corrects_invoice_id", client_id: `eq.${id}`, order: "created_at.asc" }).catch(() => []),
     db.select("products", { select: "*", active: "is.true", order: "sort" }),
     db.select("activities", { select: "*", client_id: `eq.${id}`, order: "created_at.desc", limit: 100 }),
   ]);
   if (!c) return render(el, html`<p class="empty"><strong>Este cliente no existe.</strong><a href="#/clientes">Volver</a></p>`);
   setTitle(c.display_name);
+  // Siguiente paso (panel/js/siguiente.js) con su pedido y su web.
+  const live = currentOrder(orders);
+  const wed = (live?.wedding_id && c.weddings?.find((x) => x.id === live.wedding_id)) || c.weddings?.[0] || null;
+  const [photoCount, proposals, requests] = wed ? await Promise.all([
+    db.select("wedding_assets", { select: "id", wedding_id: `eq.${wed.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0),
+    db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wed.id}`, order: "number.desc" }).catch(() => []),
+    db.select("change_requests", { select: "status,created_at", wedding_id: `eq.${wed.id}` }).catch(() => []),
+  ]) : [0, [], []];
+  const step = nextStep({ lead: c.leads?.[0] || null, client: c, order: live, wedding: wed, hasPhotos: photoCount > 0, proposals, requests });
   let typed = false; // datos de facturación a medias
   const reload = async () => {
     const kept = typed ? [...new FormData($("[data-billing]", el))] : [];
@@ -55,6 +65,11 @@ export default async function cliente(ctx) {
         <span class="row__side">${fmtMoney(i.total_cents)}
           ${i.status !== "borrador" ? html`<button class="btn btn--small" type="button" data-pdf="${i.id}" data-name="${i.full_number}">PDF</button>` : ""}
           ${i.status === "emitida" && i.kind !== "rectificativa" ? html`<button class="btn btn--small btn--quiet" type="button" data-rectify="${i.id}" data-number="${i.full_number}" data-total="${i.total_cents}">Rectificar</button>` : ""}</span></div>`)}</div>` : ""}
+      <form class="order-notes form" data-order-notes="${o.id}" style="margin-top:10px;gap:6px">
+        <label class="small" for="on-${o.id}" style="font-weight:600">Notas del pedido</label>
+        <textarea id="on-${o.id}" name="notes" rows="2" placeholder="Lo acordado: extras, precio especial, plazos… Sale en el editor de su web y en «Pedir a Claude».">${o.notes || ""}</textarea>
+        <div><button class="btn btn--small" type="submit">Guardar notas</button></div>
+      </form>
       <div class="btn-row" style="margin-top:12px">
         <select data-order-status="${o.id}" aria-label="Estado del pedido" style="width:auto">${ORDER_STATUSES.map(([v, l]) => html`<option value="${v}" ${o.status === v ? "selected" : ""}>${l}</option>`)}</select>
         <button class="btn btn--small" type="button" data-track="${o.id}">Enlace para la pareja</button>
@@ -67,6 +82,17 @@ export default async function cliente(ctx) {
     </div>`;
   };
 
+  const payBtn = live ? html`<button class="btn btn--primary" type="button" data-track="${live.id}">Mandar el enlace para pagar</button>` : "";
+  const stepButtons = {
+    "nuevo-pedido": html`<button class="btn btn--primary" type="button" data-new-order>Nuevo pedido</button>`,
+    "enlace-pago": payBtn,
+    "apuntar-pago": live ? html`<button class="btn" type="button" data-pay="${live.id}">Apuntar un pago</button>` : "",
+    "crear-web": html`<a class="btn btn--primary" href="#/bodas/nueva?cliente=${c.id}${openOrder ? `&pedido=${openOrder.id}` : ""}">Crear su web</a>`,
+    "ir-fotos": wed ? html`<a class="btn btn--primary" href="#/bodas/${wed.id}">Abrir su web en el editor</a>` : "",
+    "abrir-web": wed ? html`<a class="btn" href="#/bodas/${wed.id}">Ver su web</a>` : "",
+  };
+  for (const k of ["ver-cambios", "mandar-propuesta", "publicar", "recordar"]) stepButtons[k] = stepButtons["ir-fotos"];
+
   render(el, html`
     <a class="back" href="#/clientes">← Clientes</a>
     <div class="page-head who">
@@ -74,25 +100,32 @@ export default async function cliente(ctx) {
         <h1>${c.display_name}</h1>
         <div class="who__contact">
           ${c.email ? html`<a href="mailto:${c.email}">${c.email}</a>` : ""}${c.phone ? html`<a href="tel:${c.phone}">${c.phone}</a>` : ""}
-          ${c.leads?.map((l) => html`<a href="#/leads/${l.id}">Ver su lead</a>`)}
+          ${c.leads?.map((l) => html`<a href="#/leads/${l.id}">Ver su contacto</a>`)}
         </div>
       </div>
       <div class="page-actions">
-        ${c.weddings?.length ? "" : html`<a class="btn" href="#/bodas/nueva?cliente=${c.id}${openOrder ? `&pedido=${openOrder.id}` : ""}">Crear su web</a>`}
-        <button class="btn btn--primary" type="button" data-new-order>Nuevo pedido</button>
+        <button class="btn" type="button" data-new-order>Nuevo pedido</button>
       </div>
     </div>
+
+    ${stepBox(step, stepButtons)}
 
     <div class="cols">
       <div class="stack">
         <section class="panel-block">
-          <h2>Pedidos</h2>
-          ${orders.length ? orders.map((o) => orderCard(o)) : ""}
-          ${orders.length ? "" : html`<p class="empty"><strong>Sin pedidos.</strong>Crea uno con «Nuevo pedido» cuando confirmen la tarifa.</p>`}
+          ${partHead(1, "Pedido y pago", "La tarifa que han contratado, lo que han pagado, sus facturas y el enlace a su seguimiento.")}
+          ${orders.length ? orders.map((o) => orderCard(o)) : html`<p class="empty"><strong>Sin pedidos.</strong>Crea uno con «Nuevo pedido» cuando confirmen la tarifa.</p>`}
         </section>
 
         <section class="panel-block">
-          <h2>Historial</h2>
+          ${partHead(2, "Su web", "La web de boda de esta pareja y en qué estado está.")}
+          ${c.weddings?.length ? html`<div class="rows">${c.weddings.map((w) => html`<a class="row" href="#/bodas/${w.id}"><span class="row__title">/b/${w.slug}</span><span class="row__side">${statusChip(w.status)}</span><span class="row__sub">${fmtDate(w.wedding_date)}</span></a>`)}</div>`
+            : html`<p class="muted small">Aún no tiene web.</p>
+              <p style="margin-top:10px"><a class="btn btn--small" href="#/bodas/nueva?cliente=${c.id}${openOrder ? `&pedido=${openOrder.id}` : ""}">Crear su web</a></p>`}
+        </section>
+
+        <section class="panel-block">
+          ${partHead(3, "Historial", "Lo que ha pasado con este cliente: pagos, su web, emails…")}
           <div class="timeline">${activities.length ? activities.map((a) => html`<div class="tl" data-kind="${a.kind}"><span class="tl__icon">${raw(icons.spark)}</span>
             <div><div class="tl__title">${a.title}</div>${a.body ? html`<div class="tl__body">${a.body}</div>` : ""}<div class="tl__when">${fmtDateTime(a.created_at)}</div></div></div>`)
             : html`<p class="muted small">Sin movimientos.</p>`}</div>
@@ -101,13 +134,9 @@ export default async function cliente(ctx) {
 
       <div class="stack">
         <section class="panel-block">
-          <h2>Su web</h2>
-          ${c.weddings?.length ? html`<div class="rows">${c.weddings.map((w) => html`<a class="row" href="#/bodas/${w.id}"><span class="row__title">/b/${w.slug}</span><span class="row__side">${statusChip(w.status)}</span><span class="row__sub">${fmtDate(w.wedding_date)}</span></a>`)}</div>`
-            : html`<p class="muted small">Aún no tiene web.</p>`}
-        </section>
-        <section class="panel-block">
-          <h2>Datos de facturación</h2>
+          ${partHead(4, "Datos de factura y notas", "Para emitir sus facturas. Las notas van también al editor de su web y a «Pedir a Claude».")}
           <form class="form" data-billing>
+            <div class="field"><label for="b-notes">Notas del cliente</label><textarea id="b-notes" name="notes" placeholder="Lo que conviene recordar de ellos">${c.notes || ""}</textarea></div>
             <div class="field"><label for="b-dn">Cómo los llamamos</label><input id="b-dn" name="display_name" value="${c.display_name}" required></div>
             <div class="grid-2"><div class="field"><label for="b-email">Email</label><input id="b-email" name="email" type="email" value="${c.email || ""}"></div>
               <div class="field"><label for="b-phone">Teléfono</label><input id="b-phone" name="phone" value="${c.phone || ""}"></div></div>
@@ -118,7 +147,6 @@ export default async function cliente(ctx) {
               <div class="field"><label for="b-city">Ciudad</label><input id="b-city" name="city" value="${c.city || ""}"></div>
               <div class="field"><label for="b-prov">Provincia</label><input id="b-prov" name="province" value="${c.province || ""}"></div></div>
             <div class="field"><label for="b-country">País (código de 2 letras)</label><input id="b-country" name="country" value="${c.country}" maxlength="2" style="max-width:90px" autocapitalize="characters"></div>
-            <div class="field"><label for="b-notes">Notas</label><textarea id="b-notes" name="notes">${c.notes || ""}</textarea></div>
             <p class="error" data-err></p>
             <div class="btn-row"><button class="btn btn--primary" type="submit">Guardar datos</button>
               ${isAdmin ? html`<button class="btn btn--quiet btn--danger" type="button" data-delete>Borrar cliente</button>` : ""}</div>
@@ -126,6 +154,12 @@ export default async function cliente(ctx) {
         </section>
       </div>
     </div>`);
+
+  $$("[data-order-notes]", el).forEach((f) => f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { await db.update("orders", { id: `eq.${f.dataset.orderNotes}` }, { notes: f.notes.value.trim() || null }); toast("Notas del pedido guardadas."); }
+    catch (ex) { fail(ex); }
+  }));
 
   $("[data-billing]", el).addEventListener("input", () => { typed = true; });
   $("[data-billing]", el).addEventListener("submit", async (e) => {
@@ -142,7 +176,7 @@ export default async function cliente(ctx) {
     try { await db.remove("clients", { id: `eq.${id}` }); typed = false; go("/clientes"); } catch (e) { fail(e); }
   });
 
-  $("[data-new-order]", el).addEventListener("click", async () => {
+  $$("[data-new-order]", el).forEach((nb) => nb.addEventListener("click", async () => {
     const data = await formDialog({
       title: "Nuevo pedido", submit: "Crear pedido",
       body: html`<div class="form">
@@ -161,7 +195,7 @@ export default async function cliente(ctx) {
       toast(`Pedido ${o.number} creado. Con «Enlace para la pareja» les mandas dónde pagar y ver cómo va.`, { timeout: 7000 });
       reload();
     } catch (e) { fail(e); }
-  });
+  }));
 
   $$("[data-order-status]", el).forEach((s) => s.addEventListener("change", async () => {
     try { await db.update("orders", { id: `eq.${s.dataset.orderStatus}` }, { status: s.value }); toast("Pedido actualizado."); reload(); }

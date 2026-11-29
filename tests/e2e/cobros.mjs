@@ -84,7 +84,7 @@ try {
   await lp.click("button[type=submit]");
   await lp.waitForSelector(".greeting");
   await lp.goto(`${SITE}/panel/#/clientes/${order.client_id}`);
-  await lp.getByRole("link", { name: "Crear su web" }).click();
+  await lp.getByRole("link", { name: "Crear su web" }).first().click(); // el del siguiente paso
   await lp.locator("#w-a").waitFor();
   if ((await lp.inputValue("#w-a")) !== "Olga" || (await lp.inputValue("#w-b")) !== "Teo") throw new Error("No ha rellenado los nombres desde el pedido");
   const d = new Date(); d.setMonth(d.getMonth() + 10);
@@ -94,8 +94,8 @@ try {
   await lp.getByRole("button", { name: "Crear y abrir el editor" }).click();
   await lp.waitForURL(/#\/bodas\/[0-9a-f-]{36}$/);
   const weddingId = lp.url().split("/").pop();
-  await lp.locator("summary", { hasText: "Propuestas y cambios" }).click();
-  await lp.getByRole("button", { name: "Mandar la propuesta 1 a la pareja" }).click();
+  await lp.locator("[data-step=propuesta]").waitFor(); // siguiente paso: «Manda la propuesta»
+  await lp.locator("[data-send-proposal]").click();
   await lp.fill("dialog[open] textarea[name=note]", "¡Primera versión! Falta poner vuestras fotos.");
   await lp.locator("dialog[open]").getByRole("button", { name: "Mandar" }).click();
   await lp.getByText("Propuesta 1 mandada").waitFor();

@@ -1,6 +1,6 @@
 // Nueva boda: lo mínimo (pareja, fecha, lugar y estilo) y al editor. Si viene de un lead, ya está relleno.
 import { db, weddingDomain } from "../supa.js";
-import { html, render, $, debounce } from "../ui.js";
+import { html, render, $, debounce, partHead } from "../ui.js";
 import { styles, newWeddingConfig, withSamplePhotos, utcOffset } from "../catalogo.js";
 import { validate, describe } from "/lib/config-schema.js";
 
@@ -25,6 +25,7 @@ export default async function nuevaBoda({ el, query, go }) {
     <div class="page-head"><div><h1>Nueva boda</h1>
       <p>${lead ? `Con los datos de ${lead.names || lead.email}.` : client ? `Para ${client.display_name}.` : "Lo mínimo para empezar. Todo lo demás se completa en el editor."}</p></div></div>
     <form class="form panel-block" style="max-width:860px" data-form novalidate>
+      ${partHead(1, "Pareja y fecha", "Cómo se llaman y cuándo se casan. Luego se puede cambiar todo en el editor.")}
       <div class="grid-2">
         <div class="field"><label for="w-a">Nombre 1</label><input id="w-a" name="a" value="${a || ""}" required></div>
         <div class="field"><label for="w-b">Nombre 2</label><input id="w-b" name="b" value="${b || ""}" required></div>
@@ -36,25 +37,28 @@ export default async function nuevaBoda({ el, query, go }) {
           <option value="Europe/Madrid">Península y Baleares</option><option value="Atlantic/Canary">Canarias</option>
           <option value="Europe/Lisbon">Portugal</option><option value="Europe/London">Reino Unido</option><option value="Europe/Paris">Francia o Italia</option></select></div>
       </div>
+      ${partHead(2, "Lugar", "Dónde se casan. La dirección exacta y el mapa se ponen después.")}
       <div class="grid-2">
         <div class="field"><label for="w-venue">Lugar</label><input id="w-venue" name="venue" value="${String(lead?.venue || "").split(",")[0]}" required></div>
         <div class="field"><label for="w-city">Ciudad</label><input id="w-city" name="city" value="${lead?.city || ""}"></div>
       </div>
+      ${partHead(3, "Estilo", lead?.trial_config ? "Viene marcado el que probaron. Si lo dejas, su web sale tal cual la vieron." : "El diseño de su web.")}
       <fieldset class="field" style="border:0;padding:0;margin:0">
-        <legend class="label" style="margin-bottom:6px">Estilo</legend>
+        <legend class="sr-only">Estilo</legend>
         <div class="style-pick">${sts.map((s) => html`<label><input type="radio" name="style" value="${s.id}" ${s.id === style.id ? "checked" : ""}>
           <span class="swatch" style="--a:${s.swatch?.[0]};--b:${s.swatch?.[1]}"></span>${s.name}</label>`)}</div>
       </fieldset>
+      ${lead?.trial_config ? html`<label class="check"><input type="checkbox" name="trial" checked>
+        <span>Empezar desde la web que probaron (sus textos, horario, secciones y lo que cambiaron). Las fotos salen de ejemplo hasta que subas las suyas.
+        Solo si dejas su mismo estilo; si eliges otro, se empieza de cero con sus datos.</span></label>` : ""}
+      ${partHead(4, "Dirección de la web", "El enlace que mandarán a sus invitados.")}
       <div class="field">
-        <label for="w-slug">Dirección de la web</label>
+        <label for="w-slug">Dirección</label>
         <div class="link-box">${weddingDomain()
           ? html`<span class="muted">https://</span><input id="w-slug" name="slug" pattern="[a-z0-9][a-z0-9-]{1,58}[a-z0-9]" required><span class="muted">.${weddingDomain()}</span>`
           : html`<span class="muted">${location.origin}/b/</span><input id="w-slug" name="slug" pattern="[a-z0-9][a-z0-9-]{1,58}[a-z0-9]" required>`}</div>
         <span class="hint">Solo minúsculas, números y guiones. Es lo que verán los invitados en el enlace.</span>
       </div>
-      ${lead?.trial_config ? html`<label class="check"><input type="checkbox" name="trial" checked>
-        <span>Empezar desde la web que probaron (sus textos, horario, secciones y lo que cambiaron). Las fotos salen de ejemplo hasta que subas las suyas.
-        Solo si dejas su mismo estilo; si eliges otro, se empieza de cero con sus datos.</span></label>` : ""}
       <p class="error" data-err></p>
       <div class="btn-row"><button class="btn btn--primary" type="submit">Crear y abrir el editor</button><a class="btn" href="#/bodas">Cancelar</a></div>
     </form>`);

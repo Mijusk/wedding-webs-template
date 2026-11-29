@@ -188,3 +188,21 @@ export const icons = {
   globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
   trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
 };
+
+// ── Pantallas por partes ────────────────────────────────────
+// Caja «Siguiente paso» (panel/js/siguiente.js). buttons: { clave: html del botón } con las acciones
+// que esta pantalla sabe hacer; las que no, no salen.
+export function stepBox(step, buttons = {}) {
+  if (!step) return "";
+  const btns = step.actions.map((k) => buttons[k]).filter(Boolean);
+  return html`<section class="next-step" data-tone="${step.tone}" data-step="${step.key}" aria-label="Siguiente paso">
+    <div class="next-step__text"><span class="next-step__eyebrow">Siguiente paso</span>
+      <strong class="next-step__title">${step.title}</strong>${step.text ? html`<span class="next-step__note">${step.text}</span>` : ""}</div>
+    ${btns.length ? html`<div class="next-step__actions">${btns}</div>` : ""}
+  </section>`;
+}
+
+// Título de una parte de la pantalla: número, nombre y una frase de para qué sirve.
+export const partHead = (n, title, phrase, side = "") => html`<div class="part__head">
+  <h2 class="part__title">${n ? html`<span class="part__n">${n}</span>` : ""}${title}</h2>${side ? html`<span class="part__side">${side}</span>` : ""}
+  ${phrase ? html`<p class="part__phrase">${phrase}</p>` : ""}</div>`;

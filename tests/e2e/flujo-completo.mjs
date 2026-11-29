@@ -110,10 +110,9 @@ try {
   if (!asset?.url) throw new Error("La foto no se ha guardado");
   step(`Foto subida al almacenamiento (${asset.width}×${asset.height}, ${Math.round(asset.bytes / 1024)} KB): ${asset.note}`);
 
-  await p.locator("summary", { hasText: "Regalo" }).click();
+  await p.locator("summary", { hasText: "Diseño y secciones" }).click(); // regalo y confirmación
   await p.fill("#f-gi", "ES91 2100 0418 4502 0005 1332");
   await p.getByText("IBAN correcto.").waitFor();
-  await p.locator("summary", { hasText: "Confirmación de asistencia" }).click();
   const deadline = new Date(d); deadline.setMonth(deadline.getMonth() - 1);
   await p.fill("#f-dl", deadline.toISOString().slice(0, 10));
   await p.fill("#f-tag", "Prueba automática de extremo a extremo");
@@ -123,7 +122,7 @@ try {
   step("La vista previa en vivo pinta la plantilla real con los cambios sin guardar");
   await shot(p, "4-panel-editor");
 
-  await p.getByRole("button", { name: "Publicar" }).click();
+  await p.locator("[data-publish]").click();
   await p.locator("dialog[open]").getByRole("button", { name: "Publicar" }).click();
   await p.getByText(/Publicada \(versión 1\)/).waitFor({ timeout: 10000 });
   const [pub] = await db.select(`weddings?id=eq.${w.id}&select=status,published_version_id`);
