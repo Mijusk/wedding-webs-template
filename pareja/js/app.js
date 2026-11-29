@@ -137,12 +137,11 @@ async function enter() {
 }
 
 const couple = () => (data.wedding.couple || []).filter(Boolean);
-const hasGuests = () => Boolean(data.features?.rsvp_ampliado);
 
 function renderShell() {
   app.removeAttribute("aria-busy");
   app.className = "";
-  const nav = [["/", "Inicio", icons.home], hasGuests() && ["/invitados", "Invitados", icons.leads], ["/respuestas", "Respuestas", icons.tasks], ["/datos", "Datos", icons.weddings]].filter(Boolean);
+  const nav = [["/", "Inicio", icons.home], ["/invitados", "Invitados", icons.leads], ["/respuestas", "Respuestas", icons.tasks], ["/datos", "Datos", icons.weddings]].filter(Boolean);
   const [a = "", b = ""] = couple();
   const date = data.wedding.wedding_date;
   render(app, html`<div class="couple">
@@ -177,7 +176,7 @@ async function route() {
   currentHash = location.hash;
   const { path, query } = parseHash();
   let match = ROUTES.map(([re, view, title]) => ({ m: re.exec(path), view, title })).find((r) => r.m);
-  if (!match || (match.view === "invitados" && !hasGuests())) match = { view: "inicio", title: "Inicio" };
+  if (!match) match = { view: "inicio", title: "Inicio" };
   document.querySelectorAll("[data-nav]").forEach((a) => {
     const on = a.dataset.nav === "/" + (path.split("/")[1] || "");
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
