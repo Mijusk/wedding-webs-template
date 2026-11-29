@@ -173,6 +173,11 @@
       }
     },
     "customCss": { "type": "string", "title": "CSS solo para esta web" },
+    "idiomas": {
+      "type": "object",
+      "title": "La web en otros idiomas: { \"de\": { lo que cambia } }. Se abre en <slug>.weddingwebstudio.es/de",
+      "additionalProperties": { "type": "object" }
+    },
     "share": {
       "type": "object",
       "title": "Tarjeta para WhatsApp e icono",

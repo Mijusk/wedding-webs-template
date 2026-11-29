@@ -58,6 +58,10 @@
       "destination": "/api/boda?slug=:slug"
     },
     {
+      "source": "/b/:slug/:idioma(de|en|fr|it|pt|ca|nl)",
+      "destination": "/api/boda?slug=:slug&idioma=:idioma"
+    },
+    {
       "source": "/seguimiento/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
       "destination": "/seguimiento/index.html"
     },
