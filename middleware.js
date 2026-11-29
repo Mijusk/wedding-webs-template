@@ -14,11 +14,12 @@ export default function middleware(request) {
   const url = new URL(request.url);
   const slug = slugFromHost(url.hostname, [process.env.WEDDING_DOMAIN, DOMINIO].filter(Boolean));
   if (!slug) return; // no es una boda: sigue como siempre
-  const to = new URL("/api/boda", url);
-  for (const [k, v] of url.searchParams) to.searchParams.set(k, v); // ?i= (invitados) y ?vista= (borrador)
-  to.searchParams.set("slug", slug);
   const lang = url.pathname.replace(/^\/+|\/+$/g, "");
-  if (lang) to.searchParams.set("idioma", lang);
+  // Con idioma se reescribe a /b/<slug>/<idioma> (vercel.json lo lleva a /api/boda): la caché de Vercel
+  // separa por la ruta reescrita, no por su ?idioma=, y con /api/boda la versión /de salía en castellano.
+  const to = new URL(lang ? `/b/${slug}/${lang}` : "/api/boda", url);
+  for (const [k, v] of url.searchParams) to.searchParams.set(k, v); // ?i= (invitados) y ?vista= (borrador)
+  if (!lang) to.searchParams.set("slug", slug);
   to.searchParams.delete("host");
   // Lo mismo que rewrite() de @vercel/functions, sin tener que instalar nada.
   return new Response(null, { headers: { "x-middleware-rewrite": to.href } });
