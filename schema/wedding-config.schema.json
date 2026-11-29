@@ -137,6 +137,42 @@
       }
     },
     "credit": { "type": "boolean", "title": "Pie «Hecha con WeddingWebs» al final de la web", "default": true },
+    "extras": {
+      "type": "array",
+      "title": "Bloques a medida de esta boda (los pinta lib/a-medida.js)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "title": "Nombre corto, sin espacios" },
+          "after": { "type": "string", "title": "Va detrás de esta sección" },
+          "before": { "type": "string", "title": "Va delante de esta sección" },
+          "hidden": { "type": "boolean", "title": "Ocultar" },
+          "eyebrow": { "type": "string", "title": "Antetítulo" },
+          "title": { "type": "string", "title": "Título" },
+          "text": { "type": "string", "title": "Texto" },
+          "link": { "type": "string", "title": "Texto de los enlaces" },
+          "html": { "type": "string", "title": "HTML propio (en vez de título y lista)" },
+          "items": {
+            "type": "array",
+            "title": "Lista",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string", "title": "Nombre" },
+                "text": { "type": "string", "title": "Texto" },
+                "url": { "type": "string", "title": "Enlace (https://…)" },
+                "link": { "type": "string", "title": "Texto del enlace" },
+                "email": { "type": "string", "title": "Email" },
+                "phone": { "type": "string", "title": "Teléfono" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "customCss": { "type": "string", "title": "CSS solo para esta web" },
     "share": {
       "type": "object",
       "title": "Tarjeta para WhatsApp e icono",
