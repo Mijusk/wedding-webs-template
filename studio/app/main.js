@@ -223,14 +223,21 @@ async function start() {
   });
   const quick = setupQuick({
     style: available[0], url: urlOf(available[0]), withTheme,
-    onStart: (names, focus) => {
-      track("probar_abierto", { desde: "portada_nombres", nombres: names.every(Boolean) ? "si" : "no" });
-      // Con los dos nombres ya puestos (y sin haber tocado un campo en el móvil), a elegir estilo.
-      if (!focus && names.every(Boolean)) return choose(names, "portada");
-      openBuilder("", { names, focus });
+    // Los nombres se escriben en la portada (también en el móvil); con los dos, directos al juego.
+    onStart: (names) => {
+      track("probar_abierto", { desde: "portada_nombres" });
+      track("paso_generador", { paso: "nombres", numero: 1 });
+      choose(names, "portada");
     },
   });
-  document.querySelectorAll("[data-open-builder]").forEach((b) => b.addEventListener("click", () => { track("probar_abierto", { desde: "boton" }); openBuilder("", { names: lastNames }); }));
+  // Botones «Probar con vuestra boda» de arriba y el fijo: a los nombres de la portada (si ya
+  // están escritos, al juego).
+  const startFromTop = (desde) => {
+    track("probar_abierto", { desde });
+    if (quick.ready()) return choose(quick.names(), desde);
+    quick.focus();
+  };
+  document.querySelectorAll("[data-open-builder]").forEach((b) => b.addEventListener("click", () => startFromTop("boton")));
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -249,7 +256,7 @@ async function start() {
   renderAbout(studio.about);
   renderTestimonials(studio.testimonials);
   renderFaq(faq);
-  setupNudge();
+  setupNudge(startFromTop);
   // Si se llegó con un enlace a una sección (#tarifas), ahora que ya está pintada.
   scrollToHash();
 
@@ -394,7 +401,7 @@ function trackCookieBanner() {
 
 // Botón pequeño fijo abajo, «Probar con vuestra boda», mientras miran los estilos. No sale con el
 // aviso de cookies puesto, con una capa abierta ni al llegar a las tarifas (tapaba el botón de pagar).
-function setupNudge() {
+function setupNudge(startFromTop) {
   const nudge = $("#nudge");
   const update = () => {
     const pastHero = $("#estilos").getBoundingClientRect().top < innerHeight * 0.6;
@@ -410,7 +417,7 @@ function setupNudge() {
   // El aviso de cookies entra y sale del <body>; las capas cambian su atributo hidden.
   new MutationObserver(update).observe(document.body, { childList: true });
   ["#builder", "#picker", "#stage", "#loading"].forEach((id) => new MutationObserver(update).observe($(id), { attributes: true, attributeFilter: ["hidden"] }));
-  nudge.addEventListener("click", () => { track("probar_abierto", { desde: "boton_fijo" }); openBuilder(); });
+  nudge.addEventListener("click", () => startFromTop("boton_fijo"));
   update();
 }
 
