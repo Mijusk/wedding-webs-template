@@ -949,3 +949,4 @@ body.has-nudge { padding-bottom: 64px; }
 .quick.is-missing .quick__row { animation: quick-shake .45s cubic-bezier(.36, .07, .19, .97); border-color: var(--accent); }
 .quick.is-missing .quick__label { color: var(--accent); font-weight: 600; }
 @keyframes quick-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.share-ico { flex: none; margin-top: -2px; }
