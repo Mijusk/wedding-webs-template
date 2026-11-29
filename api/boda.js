@@ -1,4 +1,5 @@
 // GET /b/<slug>            -> la web publicada de esa boda (vercel.json la reescribe a /api/boda?slug=<slug>)
+// GET /b/<slug>?idioma=de -> la misma web en otro idioma (en el subdominio: <slug>.weddingwebstudio.es/de)
 // GET /b/<slug>?vista=<k>  -> vista previa del borrador (la clave está en el panel: "Enlace de vista previa")
 // GET /b/<slug>?i=<k>      -> enlace personal de un grupo de invitados (RSVP ampliado): saluda y sabe sus plazas
 // GET /b/<slug>?propuesta=<n>&c=<código> -> una propuesta tal como se mandó a la pareja (página de seguimiento)
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
   const slug = String(q.get("slug") || "").toLowerCase().replace(/\/+$/, "");
   const vista = q.get("vista");
   const invite = /^[A-Za-z0-9_-]{24,80}$/.test(q.get("i") || "") ? q.get("i") : null;
+  const idioma = /^[a-z]{2}$/.test(q.get("idioma") || "") ? q.get("idioma") : null; // /de, /en… (config.idiomas)
   const host = q.get("host"); // dominio propio de la pareja (plan alto), si se configura
 
   if (!host && !/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(slug)) return notFound(res);
@@ -54,10 +56,11 @@ export default async function handler(req, res) {
   }
 
   const base = origin(req);
-  const pageUrl = weddingLink(base, data.slug);
+  const lang = idioma && data.config?.idiomas?.[idioma] ? idioma : null;
+  const pageUrl = weddingLink(base, data.slug) + (lang ? `/${lang}` : "");
   let html;
   try {
-    html = await renderWedding(data, { origin: base, pageUrl });
+    html = await renderWedding(data, { origin: base, pageUrl, lang });
   } catch (e) {
     console.error("renderWedding", data.slug, e.message);
     return notFound(res, 500);

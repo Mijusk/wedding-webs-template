@@ -28,3 +28,9 @@ Para lo que pide UNA pareja (hoteles, autobús, dónde aparcar…) no se toca la
 - `"customCss": ".ww-extra--hoteles h2 { … }"` en la raíz del config: estilos solo para esa web.
 
 La pareja no edita el config: esto solo lo escribimos nosotros.
+
+## C) La web en otro idioma
+
+`"idiomas": { "de": { … } }` en el config: lo que cambia en alemán (textos de `copy`, `event.tagline`, `story`, `schedule`, `extras`, `share`…). Los objetos se mezclan con el castellano y las listas se cambian enteras. Con `"locale": "de-DE"` las fechas salen en alemán.
+
+Se abre con el idioma al final: `maria-y-philipp.weddingwebstudio.es/de` (o `/b/<slug>/de`). Idiomas posibles: de, en, fr, it, pt, ca, nl. Las respuestas del formulario van a la misma lista de invitados.

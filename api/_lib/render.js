@@ -91,12 +91,27 @@ export function creditFooter(origin, slug) {
   <a href="${esc(url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">Web hecha con <span style="text-decoration:underline;text-underline-offset:2px">WeddingWebs</span> · Haced la vuestra</a></p>`;
 }
 
-export async function renderWedding(data, { origin, pageUrl }) {
+// Otro idioma de la misma web: config.idiomas.de = { "locale": "de-DE", "copy": {…}, "schedule": […], … }.
+// Lo que trae se pone encima del config (los objetos se mezclan, las listas se cambian enteras).
+export function withLanguage(config, lang) {
+  const over = lang && config.idiomas?.[lang];
+  const { idiomas, ...base } = config;
+  if (!over) return base;
+  const merge = (a, b) => {
+    if (Array.isArray(b) || b === null || typeof b !== "object") return b;
+    const out = { ...(a && typeof a === "object" && !Array.isArray(a) ? a : {}) };
+    for (const [k, v] of Object.entries(b)) out[k] = merge(out[k], v);
+    return out;
+  };
+  return merge(base, over);
+}
+
+export async function renderWedding(data, { origin, pageUrl, lang = null }) {
   const template = data.template;
   if (!templateExists(template)) throw new Error(`Plantilla desconocida: ${template}`);
   const dir = templateDir(template);
   const templateBase = `${origin}/${dir}`;
-  const config = structuredClone(data.config);
+  const config = withLanguage(structuredClone(data.config), lang);
 
   // El RSVP de esta boda se guarda en nuestra base de datos. En la vista previa se simula
   // (así las pruebas de la pareja o de Luis no ensucian la lista de invitados).
