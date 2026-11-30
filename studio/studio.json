@@ -1296,7 +1296,7 @@
   },
   "ads": {
     "_nota": "Medición de anuncios. Vacío = no se carga nada. Con identificadores, solo se carga si la persona acepta la publicidad en el aviso de cookies. metaPixelId: el número del píxel de Meta. googleAdsId: AW-XXXXXXXXXX. googleLabel: la etiqueta de cada conversión de Google Ads. Guía: docs/ANUNCIOS.md",
-    "metaPixelId": "",
+    "metaPixelId": "1057851193990838",
     "googleAdsId": "",
     "events": {
       "lead": {
