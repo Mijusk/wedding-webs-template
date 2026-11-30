@@ -70,7 +70,8 @@ function addScript(src) {
   document.head.append(s);
 }
 
-// Conversiones. type: "lead" (envían el formulario «Probar con vuestra boda») o "reserva".
+// Conversiones. type: "lead" (envían el formulario «Probar con vuestra boda»), "reserva" o
+// "contacto" (pulsan «Enviar por WhatsApp» en el botón fijo, whatsapp.js).
 // data: { estilo, tarifa, valor } sin datos personales. eventId: el mismo que se mandó con el lead al
 // servidor, que lo reenvía a Meta por la API de conversiones; con él Meta no lo cuenta dos veces.
 export function conversion(type, data = {}, { eventId } = {}) {
@@ -91,4 +92,5 @@ export function conversion(type, data = {}, { eventId } = {}) {
 const DEFAULT_EVENTS = {
   lead: { umami: "lead_prueba", meta: "Lead" },
   reserva: { umami: "reserva_enviada", meta: "SubmitApplication" },
+  contacto: { umami: "whatsapp_enviar", meta: "Contact" },
 };

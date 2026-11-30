@@ -20,6 +20,7 @@ import { setupConsent } from "./consent.js";
 import { initAnalytics, track } from "./analytics.js";
 import { addStructuredData } from "./seo.js";
 import { initAds, conversion } from "./ads.js";
+import { setupWhatsApp } from "./whatsapp.js";
 
 // La portada (textos y fotos) ya está en el HTML y la cortina la levanta un script de la propia
 // página, sin esperar a nada. Aquí solo hace falta studio.json para el resto; los precios de la
@@ -270,6 +271,7 @@ async function start() {
   renderTestimonials(studio.testimonials);
   renderFaq(faq);
   setupNudge(startFromTop);
+  setupWhatsApp(studio);
   // Si se llegó con un enlace a una sección (#tarifas), ahora que ya está pintada.
   scrollToHash();
 
