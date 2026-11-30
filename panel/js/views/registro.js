@@ -75,6 +75,8 @@ export default async function registro(ctx) {
       ${kpi("Con errores", num(t.with_errors), "visitas con algún fallo")}
     </div>
 
+    ${day ? hourChart(summary) : dayChart(summary, month, keep)}
+
     <section class="panel-block reg-block">
       <h2 class="block-title">Embudo de «Probar» <span class="muted small">visitas con detalle${anon ? ` · gris: sin detalle (${anon})` : ""}</span></h2>
       ${funnel(summary)}
@@ -128,6 +130,58 @@ export default async function registro(ctx) {
   $("[data-previews]", el).addEventListener("change", (e) => {
     go(`/registro?${day ? `dia=${day}` : `mes=${month}`}${e.target.checked ? "&previas=1" : ""}`);
   });
+}
+
+// ── Gráficos: visitas por día (mes) y por hora (día) ──────
+// Barras apiladas: con detalle (color) + sin detalle (gris). Pasar el ratón o tocar enseña el número.
+function bars(items, { legend = true, linked = false } = {}) {
+  const max = Math.max(1, ...items.map((i) => i.a + i.b));
+  const nice = niceMax(max);
+  const anyB = items.some((i) => i.b);
+  return html`
+    ${legend ? html`<div class="reg-legend"><span><i class="reg-sw"></i>Con detalle</span>${anyB ? html`<span><i class="reg-sw is-anon"></i>Sin detalle (no aceptan cookies)</span>` : ""}<span><i class="reg-sw is-lead"></i>Leads</span></div>` : ""}
+    <div class="reg-chart" style="--n:${items.length}">
+      <div class="reg-chart__axis" aria-hidden="true"><span>${nice}</span><span>${Math.round(nice / 2)}</span><span>0</span></div>
+      <div class="reg-chart__plot" role="list">
+        ${items.map((i) => {
+          const tip = `${i.title}: ${i.a + i.b} visitas (${i.a} con detalle, ${i.b} sin detalle) · ${i.leads} leads`;
+          const inner = html`<span class="reg-bar__stack" style="height:${((i.a + i.b) / nice) * 100}%">
+              ${i.b ? html`<span class="reg-bar__b" style="flex:${i.b}"></span>` : ""}${i.a ? html`<span class="reg-bar__a" style="flex:${i.a}"></span>` : ""}
+              <span class="reg-tip" role="tooltip">${tip}</span>
+            </span>${i.leads ? html`<span class="reg-bar__lead" style="bottom:${((i.a + i.b) / nice) * 100}%">${i.leads}</span>` : ""}
+            <span class="reg-bar__tick${i.minor ? " is-minor" : ""}">${i.tick}</span>`;
+          return linked && i.href
+            ? html`<a class="reg-bar" role="listitem" href="${i.href}" aria-label="${tip}">${inner}</a>`
+            : html`<span class="reg-bar" role="listitem" tabindex="0" aria-label="${tip}">${inner}</span>`;
+        })}
+      </div>
+    </div>`;
+}
+const niceMax = (m) => { const p = 10 ** Math.floor(Math.log10(m)); return [2, 4, 6, 8, 10].map((k) => k * p).find((v) => v >= m) || m; };
+
+function dayChart(s, month, keep) {
+  const items = (s.by_day || []).map((d) => ({
+    a: num(d.visits), b: num(d.anon), leads: num(d.leads),
+    tick: String(Number(d.day.slice(8, 10))), minor: ![1, 5, 10, 15, 20, 25, 30].includes(Number(d.day.slice(8, 10))), title: dayName(d.day),
+    href: `#/registro?dia=${d.day}${keep}`,
+  }));
+  return html`<section class="panel-block reg-block">
+    <h2 class="block-title">Visitas por día <span class="muted small">pulsa un día para ver sus horas y cada visita</span></h2>
+    ${items.length ? bars(items, { linked: true }) : html`<p class="muted small">Nada todavía.</p>`}
+  </section>`;
+}
+
+function hourChart(s) {
+  const by = Object.fromEntries((s.by_hour || []).map((h) => [Number(h.hour), h]));
+  const items = Array.from({ length: 24 }, (_, h) => ({
+    a: num(by[h]?.visits), b: 0, leads: num(by[h]?.leads),
+    tick: h % 3 === 0 ? `${h}h` : "", title: `De ${h}:00 a ${h}:59`,
+  }));
+  const anon = num(s.anon?.rechazada) + num(s.anon?.sin_contestar);
+  return html`<section class="panel-block reg-block">
+    <h2 class="block-title">Visitas por hora <span class="muted small">hora de Madrid · solo visitas con detalle${anon ? ` (las ${anon} sin detalle no guardan la hora)` : ""}</span></h2>
+    ${bars(items)}
+  </section>`;
 }
 
 function funnelAt(s, step) { return num((s.funnel || []).find((f) => Number(f.step) === step)?.visits); }
