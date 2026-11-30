@@ -15,6 +15,7 @@ import { saveLead } from "./leads.js";
 import { startEntrance, revealOnScroll, scrollToHash } from "./entrance.js";
 import { watchViewport } from "./viewport.js";
 import { captureAttribution } from "./attribution.js";
+import { initRegistro } from "./registro.js";
 import { setupConsent } from "./consent.js";
 import { initAnalytics, track } from "./analytics.js";
 import { addStructuredData } from "./seo.js";
@@ -27,6 +28,7 @@ startEntrance();
 watchViewport();
 
 async function start() {
+  initRegistro();
   setupConsent();
   captureAttribution();
   const studio = await loadStudio();

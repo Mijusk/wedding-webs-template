@@ -15,7 +15,7 @@
 // La elección se guarda en localStorage («ww-consent») y viaja con el lead para dejar constancia
 // en la tabla consents (lo elegido en cada categoría, el texto que vieron, fecha e IP).
 // Subir VERSION hace que quien ya eligió vuelva a ver el aviso (p. ej. si cambian las categorías).
-export const VERSION = 3; // v3: la publicidad incluye el email o teléfono cifrado a Meta
+export const VERSION = 4; // v4: la analítica incluye nuestro registro propio de cada visita (registro.js)
 const KEY = "ww-consent";
 const MAX_AGE_DAYS = 365; // la AEPD considera buena práctica no pasar de 24 meses
 const listeners = [];
@@ -24,8 +24,9 @@ export const CATEGORIES = [
   {
     id: "analitica",
     name: "Analítica",
-    text: "Contamos visitas, páginas vistas, de qué web o anuncio llegáis y qué botones pulsáis, con Umami. "
-      + "No usa cookies ni guarda nada en vuestro navegador, y no sabemos quiénes sois: solo vemos números agregados.",
+    text: "Contamos las visitas y vemos cómo se usa la web, con Umami y con nuestro propio registro (guardado en la UE): "
+      + "de qué web o anuncio llegáis, qué páginas, secciones y botones tocáis, hasta qué paso de «Probar» llegáis y si algo falla. "
+      + "Para unir los pasos de una misma visita guardamos en vuestro navegador un número al azar que no dice quiénes sois. Nunca guardamos lo que escribís.",
   },
   {
     id: "publicidad",

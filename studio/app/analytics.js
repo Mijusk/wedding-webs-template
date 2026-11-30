@@ -4,6 +4,7 @@
 // Se activa poniendo studio.json > analytics.websiteId (el id de la web en Umami). Vacío = apagada.
 // No se carga en localhost.
 import { allowed, onConsentChange } from "./consent.js";
+import { logEvent } from "./registro.js";
 
 let cfg = null;
 let loaded = false;
@@ -34,7 +35,9 @@ export function initAnalytics(studio) {
 }
 
 // Evento del embudo, p. ej. track("prueba_generada", { estilo: "villa" }). Nunca datos personales.
+// También va a nuestro registro propio (registro.js), con o sin Umami.
 export function track(name, data) {
+  try { logEvent(name, data); } catch { /* el registro nunca rompe el escaparate */ }
   if (!loaded || !allowed("analitica")) return;
   try {
     if (window.umami) window.umami.track(name, data);

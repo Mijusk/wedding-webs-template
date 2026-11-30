@@ -21,12 +21,13 @@ const ROUTES = [
   [/^\/importar$/, "importar", "Importar"],
   [/^\/facturas$/, "facturas", "Facturas"],
   [/^\/automatizaciones$/, "automatizaciones", "Automatizaciones"],
+  [/^\/registro$/, "registro", "Registro"],
   [/^\/ajustes$/, "ajustes", "Ajustes"],
 ];
 
 const NAV = [
   ["/", "Inicio", icons.home], ["/leads", "Contactos", icons.leads], ["/tareas", "Tareas", icons.tasks],
-  ["/clientes", "Clientes"], ["/bodas", "Bodas", icons.weddings], ["/facturas", "Facturas"], ["/automatizaciones", "Automatizaciones"], ["/importar", "Importar"], ["/ajustes", "Ajustes"],
+  ["/clientes", "Clientes"], ["/bodas", "Bodas", icons.weddings], ["/facturas", "Facturas"], ["/automatizaciones", "Automatizaciones"], ["/registro", "Registro"], ["/importar", "Importar"], ["/ajustes", "Ajustes"],
 ];
 
 export const go = (path) => { location.hash = `#${path}`; };
@@ -136,6 +137,8 @@ async function enter() {
     await supa.signOut();
     return showLogin("Este usuario no tiene acceso al panel. Si eres del equipo, pide a Luis que te dé de alta.");
   }
+  // Las visitas al escaparate desde este navegador son del equipo: el registro no las cuenta.
+  try { localStorage.setItem("ww-equipo", "1"); } catch { /* sin almacenamiento */ }
   renderShell();
   addEventListener("hashchange", onHashChange);
   route();
@@ -146,7 +149,7 @@ async function enter() {
 function renderShell() {
   app.removeAttribute("aria-busy");
   app.className = "";
-  const nav = NAV.filter(([p]) => !["/ajustes", "/facturas", "/automatizaciones"].includes(p) || ["owner", "admin"].includes(staff.role));
+  const nav = NAV.filter(([p]) => !["/ajustes", "/facturas", "/automatizaciones", "/registro"].includes(p) || ["owner", "admin"].includes(staff.role));
   render(app, html`<div class="shell">
     <nav class="rail" aria-label="Secciones">
       <a class="rail__brand" href="#/"><img src="/studio/icono.svg" alt=""><span>WeddingWebs</span></a>
@@ -181,7 +184,7 @@ function renderShell() {
     if (e.target.closest("[data-more]")) {
       const dlg = showDialog(html`<div class="dlg"><h2>Más</h2><nav class="sheet-menu">
         <a href="#/clientes">Clientes</a><a href="#/importar">Importar de la hoja de Google</a>
-        ${["owner", "admin"].includes(staff.role) ? html`<a href="#/facturas">Facturas</a><a href="#/automatizaciones">Automatizaciones</a><a href="#/ajustes">Ajustes</a>` : ""}
+        ${["owner", "admin"].includes(staff.role) ? html`<a href="#/facturas">Facturas</a><a href="#/automatizaciones">Automatizaciones</a><a href="#/registro">Registro de visitas</a><a href="#/ajustes">Ajustes</a>` : ""}
         <button type="button" data-logout>Salir</button></nav>
         <div class="dlg__actions"><button class="btn" data-close type="button">Cerrar</button></div></div>`);
       dlg.addEventListener("click", async (ev) => {

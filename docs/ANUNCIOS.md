@@ -128,3 +128,9 @@ lo pide), pon `"credit": false` en su config.
 - Si algún día se quiere **remarketing** (enseñar anuncios a quien ya visitó la web), hay que
   añadirlo al texto del aviso de cookies (`studio/app/consent.js`, subiendo `VERSION`) y a la
   página legal antes de activarlo.
+
+## 7. Registro propio de cada visita
+
+Además de Umami, cada visita queda en nuestra base de datos con todo el detalle (origen, clics,
+pasos de «Probar», errores) y se ve en Panel › Registro, con informe en Markdown por mes y por día.
+Ver `docs/REGISTRO.md`.
