@@ -1265,7 +1265,7 @@
   },
   "whatsapp": {
     "_nota": "Botón fijo de WhatsApp (abajo a la derecha) en /studio/. number: con prefijo de país y solo cifras, p. ej. 34600111222. Vacío = no sale el botón. message: el mensaje que les dejamos escrito (lo pueden cambiar). reply: la línea pequeña bajo el nombre. Guía: studio/app/whatsapp.js",
-    "number": "34622777521",
+    "number": "34622757721",
     "message": "¡Hola! He visto vuestras webs de boda y me gustaría que me pasarais más información 😊",
     "reply": "Os contestamos en el mismo día"
   },
