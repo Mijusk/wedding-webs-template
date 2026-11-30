@@ -1,0 +1,193 @@
+// Registro: lo que hace cada visita en el escaparate, por mes y por día, con su informe en Markdown
+// para pegárselo a Claude. Los datos los guarda /api/registro (studio/app/registro.js).
+// Mes: #/registro?mes=2026-11 · Día: #/registro?dia=2026-11-30. Guía: docs/REGISTRO.md
+import { db } from "../supa.js";
+import { html, raw, render, $, todayMadrid, toast, fail } from "../ui.js";
+import {
+  STEPS, stepLabel, sourceLabel, DEVICE_LABELS, pct, secs, monthName, dayName,
+  monthMarkdown, dayMarkdown, describeEvent,
+} from "/lib/registro.js";
+
+const ym = (d) => d.slice(0, 7);
+const lastDay = (m) => { const [y, mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); };
+const shiftMonth = (m, by) => { const [y, mm] = m.split("-").map(Number); const d = new Date(Date.UTC(y, mm - 1 + by, 1)); return d.toISOString().slice(0, 7); };
+const shiftDay = (d, by) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + by); return x.toISOString().slice(0, 10); };
+const num = (v) => Number(v) || 0;
+const hhmm = (iso) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+
+export default async function registro(ctx) {
+  const { el, query, staff, setTitle, go } = ctx;
+  if (!["owner", "admin"].includes(staff.role)) {
+    return render(el, html`<div class="empty"><strong>El registro solo lo ven los administradores.</strong></div>`);
+  }
+  const today = todayMadrid();
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(query.get("dia") || "") ? query.get("dia") : null;
+  const month = day ? ym(day) : /^\d{4}-\d{2}$/.test(query.get("mes") || "") ? query.get("mes") : ym(today);
+  const previews = query.get("previas") === "1";
+  const keep = previews ? "&previas=1" : "";
+  setTitle(day ? `Registro · ${dayName(day)}` : `Registro · ${monthName(month)}`);
+  render(el, html`<p class="muted">Cargando el registro…</p>`);
+
+  let summary, visits = [];
+  try {
+    [summary, visits] = await Promise.all([
+      db.rpc("registro_resumen", { p_desde: day || `${month}-01`, p_hasta: day || lastDay(month), p_previews: previews }),
+      day ? db.rpc("registro_dia", { p_dia: day, p_previews: previews }) : Promise.resolve([]),
+    ]);
+  } catch (e) {
+    const missing = /registro_resumen|registro_dia|schema cache|does not exist/i.test(e.message);
+    return render(el, html`<div class="problems"><strong>${missing ? "Falta preparar la base de datos para el registro." : "No se ha podido cargar el registro."}</strong>
+      <p>${missing ? "Pega supabase/migrations/20261130000100_registro_visitas.sql en Supabase › SQL Editor y pulsa Run (ver docs/REGISTRO.md)." : e.message}</p></div>`);
+  }
+  visits ||= [];
+  const md = () => (day ? dayMarkdown({ day, summary, visits }) : monthMarkdown({ month, summary }));
+  const fileName = day ? `registro-weddingwebs-${day}.md` : `registro-weddingwebs-${month}.md`;
+
+  const t = summary.totals || {};
+  const anon = num(summary.anon?.rechazada) + num(summary.anon?.sin_contestar);
+  const all = num(t.visits) + anon;
+
+  render(el, html`
+    <div class="page-head">
+      <div>
+        <h1>Registro</h1>
+        <p>${day ? html`<a href="#/registro?mes=${month}${keep}">${monthName(month)}</a> › ${dayName(day)}` : "Qué hace cada visita en la web: de dónde llega, qué pulsa y dónde se queda."}</p>
+      </div>
+      <div class="page-actions">
+        <div class="seg" role="group" aria-label="Cambiar de ${day ? "día" : "mes"}">
+          <a href="#/registro?${day ? `dia=${shiftDay(day, -1)}` : `mes=${shiftMonth(month, -1)}`}${keep}" aria-label="Anterior">‹</a>
+          <a href="#/registro?${day ? `dia=${today}` : `mes=${ym(today)}`}${keep}" aria-current="${(day ? day === today : month === ym(today)) ? "true" : "false"}">${day ? "Hoy" : "Este mes"}</a>
+          <a href="#/registro?${day ? `dia=${shiftDay(day, 1)}` : `mes=${shiftMonth(month, 1)}`}${keep}" aria-label="Siguiente">›</a>
+        </div>
+        <button class="btn" type="button" data-copy>Copiar para Claude</button>
+        <button class="btn btn--primary" type="button" data-download>Descargar ${day ? "el día" : "el mes"} (.md)</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      ${kpi("Visitas", all, `${num(t.visits)} con detalle · ${anon} sin detalle`)}
+      ${kpi("Aceptan la analítica", pct(t.visits, all), "el resto solo cuenta como número")}
+      ${kpi("Abren «Probar»", funnelAt(summary, 2), pct(funnelAt(summary, 2), t.visits) + " de las visitas con detalle")}
+      ${kpi("Leads (móvil)", num(t.leads), pct(t.leads, t.visits) + " de conversión")}
+      ${kpi("Reservas", num(t.reservas), "")}
+      ${kpi("Tiempo activo", secs(t.avg_active), `mediana ${secs(t.median_active)}`)}
+      ${kpi("Se van sin hacer nada", pct(t.bounces, t.visits), `${num(t.bounces)} visitas`)}
+      ${kpi("Con errores", num(t.with_errors), "visitas con algún fallo")}
+    </div>
+
+    <section class="panel-block reg-block">
+      <h2 class="block-title">Embudo de «Probar» <span class="muted small">visitas con detalle${anon ? ` · gris: sin detalle (${anon})` : ""}</span></h2>
+      ${funnel(summary)}
+    </section>
+
+    <div class="reg-grid">
+      ${block("De dónde vienen", tbl(["Origen", "Visitas", "Probar", "Leads", "Reservas", "Conv.", "Tiempo"],
+        (summary.by_source || []).map((r) => [sourceLabel(r.source), r.visits, r.probar, r.leads, r.reservas, pct(r.leads, r.visits), secs(r.avg_active)]), [1, 2, 3, 4, 5, 6]))}
+      ${block("Por anuncio", tbl(["Campaña", "Anuncio", "Visitas", "Probar", "Leads", "Reservas"],
+        (summary.by_ad || []).map((r) => [r.campaign || "—", r.content || "—", r.visits, r.probar, r.leads, r.reservas]), [2, 3, 4, 5]),
+        "Sale con utm_campaign / utm_content en el enlace del anuncio.")}
+      ${block("Dónde se quedan", tbl(["Último paso", "Visitas", "Lo último que hicieron"],
+        (summary.exits || []).map((r) => [`${r.step}. ${stepLabel(r.step)}`, r.visits, r.last_event]), [1]),
+        "Visitas que empezaron «Probar» y no reservaron.")}
+      ${block("Dispositivos", tbl(["Dispositivo", "Navegador", "Visitas", "Probar", "Leads", "Errores"],
+        (summary.by_device || []).map((r) => [DEVICE_LABELS[r.device] || r.device || "—", r.browser || "—", r.visits, r.probar, r.leads, r.errors]), [2, 3, 4, 5]))}
+      ${block("Lo que más pulsan", tbl(["Elemento", "Dónde", "Clics", "Visitas"],
+        (summary.top_clicks || []).slice(0, 15).map((r) => [r.label, r.zone, r.clicks, r.visits]), [2, 3]))}
+      ${block("Clics sin efecto o con rabia", tbl(["Elemento", "Dónde", "Tipo", "Veces"],
+        (summary.bad_clicks || []).map((r) => [r.label, r.zone, r.kind === "rabia" ? "Rabia" : "Sin efecto", r.clicks]), [3]),
+        "Sin efecto: pulsan algo que no es botón. Rabia: 3+ clics seguidos en el mismo sitio.")}
+      ${block("Errores de la web", tbl(["Error", "Veces", "Visitas", "Navegadores"],
+        (summary.errors || []).map((r) => [r.name, r.times, r.visits, r.browsers]), [1, 2]))}
+      ${block("Secciones que ven", tbl(["Sección", "Visitas", "%"],
+        (summary.sections || []).map((r) => [r.name, r.visits, pct(r.visits, t.visits)]), [1, 2]))}
+    </div>
+
+    ${day ? dayDetail(visits) : html`<section class="panel-block reg-block">
+      <h2 class="block-title">Día a día <span class="muted small">pulsa un día para ver cada visita</span></h2>
+      ${tbl(["Día", "Visitas", "Sin detalle", "Anuncios", "Probar", "Nombres", "Estilo", "Ven móvil", "Leads", "Me la quedo", "Reservas", "Errores"],
+        [...(summary.by_day || [])].filter((d) => num(d.visits) || num(d.anon)).reverse().map((d) => [raw(`<a href="#/registro?dia=${d.day}${keep}">${dayName(d.day)}</a>`), d.visits, d.anon, d.ads, d.probar, d.nombres, d.estilo, d.movil_visto, d.leads, d.me_la_quedo, d.reservas, d.errors]),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])}
+    </section>`}
+
+    <p class="small muted" style="margin-top:18px">
+      <label class="check" style="display:inline-flex"><input type="checkbox" data-previews ${previews ? "checked" : ""}><span>Incluir las vistas previas de Vercel (pruebas)</span></label>
+      · Las visitas desde este navegador no cuentan (has entrado al panel). Se guarda 400 días.
+    </p>`);
+
+  $("[data-download]", el).addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([md()], { type: "text/markdown;charset=utf-8" }));
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $("[data-copy]", el).addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(md()); toast("Copiado. Pégalo en el chat con Claude y pregúntale qué ha pasado."); }
+    catch (e) { fail(e); }
+  });
+  $("[data-previews]", el).addEventListener("change", (e) => {
+    go(`/registro?${day ? `dia=${day}` : `mes=${month}`}${e.target.checked ? "&previas=1" : ""}`);
+  });
+}
+
+function funnelAt(s, step) { return num((s.funnel || []).find((f) => Number(f.step) === step)?.visits); }
+
+const kpi = (label, value, sub) => html`<div class="panel-block kpi"><span class="kpi__label">${label}</span><strong class="kpi__value">${value}</strong>${sub ? html`<span class="kpi__sub">${sub}</span>` : ""}</div>`;
+const block = (title, body, note = "") => html`<section class="panel-block reg-block"><h2 class="block-title">${title}</h2>${note ? html`<p class="small muted" style="margin:-4px 0 10px">${note}</p>` : ""}${body}</section>`;
+
+function tbl(head, rows, numeric = []) {
+  if (!rows.length) return html`<p class="muted small">Nada todavía.</p>`;
+  return html`<div class="table-wrap"><table class="table">
+    <thead><tr>${head.map((h, i) => html`<th class="${numeric.includes(i) ? "num" : ""}">${h}</th>`)}</tr></thead>
+    <tbody>${rows.map((r) => html`<tr>${r.map((c, i) => html`<td class="${numeric.includes(i) ? "num" : ""}">${c ?? "—"}</td>`)}</tr>`)}</tbody>
+  </table></div>`;
+}
+
+function funnel(s) {
+  const by = Object.fromEntries((s.funnel || []).map((f) => [Number(f.step), num(f.visits)]));
+  const anon = Object.fromEntries((s.anon_funnel || []).map((f) => [Number(f.step), num(f.visits)]));
+  const top = Math.max(by[1] || 0, 1), topAnon = Math.max(anon[1] || 0, 1);
+  return html`<ol class="reg-funnel">${STEPS.map((st, i) => {
+    const v = by[st.n] || 0, prev = i ? by[STEPS[i - 1].n] || 0 : v;
+    const lost = i ? prev - v : 0;
+    return html`<li>
+      <span class="reg-funnel__label">${st.n}. ${st.label}</span>
+      <span class="reg-funnel__bar"><i style="width:${(v / top) * 100}%"></i>${anon[1] ? html`<i class="is-anon" style="width:${((anon[st.n] || 0) / topAnon) * 100}%"></i>` : ""}</span>
+      <span class="reg-funnel__n"><b>${v}</b> ${i ? html`<span class="muted small">${pct(v, prev)} del anterior${lost > 0 ? ` · se pierden ${lost}` : ""}</span>` : ""}</span>
+    </li>`;
+  })}</ol>`;
+}
+
+function dayDetail(visits) {
+  const clicks = visits.flatMap((v) => (v.events || []).filter((e) => e.kind === "clic" && e.data?.x != null).map((e) => ({ ...e.data, device: v.device })));
+  const map = (dev, label) => {
+    const list = clicks.filter((c) => (dev === "movil" ? c.device !== "ordenador" : c.device === "ordenador"));
+    return html`<figure class="reg-map reg-map--${dev}"><div class="reg-map__screen">
+      ${list.map((c) => html`<i class="${c.muerto ? "is-dead" : c.rabia ? "is-rage" : ""}" style="left:${c.x}%;top:${c.y}%"></i>`)}</div>
+      <figcaption>${label} · ${list.length} clics</figcaption></figure>`;
+  };
+  return html`
+    <section class="panel-block reg-block">
+      <h2 class="block-title">Dónde pulsan <span class="muted small">posición en la pantalla · rojo: sin efecto · naranja: rabia</span></h2>
+      <div class="reg-maps">${map("movil", "Móvil")}${map("ordenador", "Ordenador")}</div>
+    </section>
+    <section class="panel-block reg-block">
+      <h2 class="block-title">Cada visita (${visits.length})</h2>
+      ${visits.length ? html`<div class="reg-visits">${visits.map((v) => {
+        const t0 = Date.parse(v.started_at);
+        const off = (at) => { const s = Math.max(0, Math.round((Date.parse(at) - t0) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+        return html`<details class="reg-visit">
+          <summary>
+            <span class="reg-visit__time">${hhmm(v.started_at)}</span>
+            <span class="reg-visit__who">${sourceLabel(v.source)}${v.utm_content ? html` · <i>${v.utm_content}</i>` : ""}</span>
+            <span class="reg-visit__dev">${DEVICE_LABELS[v.device] || v.device || ""} · ${v.browser || ""}${v.country ? ` · ${v.country}` : ""}</span>
+            <span class="reg-visit__step">${v.reserva ? html`<span class="tag tag--accent">Reserva</span>` : v.lead ? html`<span class="tag tag--accent">Lead</span>` : html`<span class="tag">${stepLabel(v.max_step)}</span>`}${v.errors ? html` <span class="tag reg-err">${v.errors} error${v.errors > 1 ? "es" : ""}</span>` : ""}</span>
+            <span class="reg-visit__dur muted small">${secs(v.active_seconds)} · ${v.clicks} clics${v.visit_number > 1 ? ` · vuelve (${v.visit_number}.ª)` : ""}</span>
+          </summary>
+          <p class="small muted">Entra por ${v.landing_page || "/"}${v.referrer_host ? ` desde ${v.referrer_host}` : ""}${v.utm_campaign ? ` · campaña ${v.utm_campaign}` : ""} · pantalla ${v.viewport || v.screen || "—"}</p>
+          <ol class="reg-steps">${(v.events || []).map((e) => html`<li class="reg-ev reg-ev--${e.kind}"><span class="reg-ev__t">+${off(e.at)}</span><span>${describeEvent(e)}</span></li>`)}
+            ${v.events_truncated ? html`<li class="muted small">… ${v.events_truncated} acciones más</li>` : ""}</ol>
+        </details>`;
+      })}</div>` : html`<p class="empty"><strong>Ninguna visita con detalle este día.</strong>Solo salen las visitas que aceptan la analítica en el aviso de cookies.</p>`}
+    </section>`;
+}

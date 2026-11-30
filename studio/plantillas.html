@@ -64,9 +64,11 @@
   import { revealOnScroll } from "./app/entrance.js";
   import { friendlyError } from "./app/util.js";
   import { captureAttribution } from "./app/attribution.js";
+  import { initRegistro } from "./app/registro.js";
   import { setupConsent } from "./app/consent.js";
   import { initAnalytics } from "./app/analytics.js";
   import { initAds } from "./app/ads.js";
+  initRegistro();
   setupConsent();
   captureAttribution();
   try {
