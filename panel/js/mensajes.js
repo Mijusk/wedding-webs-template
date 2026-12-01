@@ -12,7 +12,7 @@ export const MENSAJES = [
     id: "reserva",
     label: "Reserva recibida",
     subject: "Vuestra reserva en WeddingWebs",
-    text: "¡Hola, {nombre}! Gracias por reservar vuestra web de boda{tarifa}. Para empezar necesito tres cosas: vuestras fotos (las originales, mejor en JPG), el programa del día y hasta qué fecha pueden confirmar los invitados. ¿Os mando por aquí el enlace de pago?",
+    text: "¡Hola, {nombre}! ¿Qué tal? Soy Luis, de WeddingWebs. ¡Gracias por reservar vuestra web de boda{tarifa}{estilo}! {enlace}Para empezar necesito tres cosas: vuestras fotos (las originales, mejor en JPG), el programa del día y hasta qué fecha pueden confirmar los invitados. Cualquier duda, me escribís por aquí.",
   },
   {
     id: "seguimiento",
@@ -29,10 +29,22 @@ export const MENSAJES = [
   { id: "libre", label: "Mensaje libre", subject: "", text: "¡Hola, {nombre}! " },
 ];
 
-export function fillMessage(m, lead) {
-  const first = (lead.partner_a || lead.names || "").split(/\s+y\s+|\s/)[0] || "";
+// Saludo a los dos («Amanda y Marcos»): no sabemos quién de la pareja lo lee.
+export function greetingNames(lead) {
+  const a = String(lead.partner_a || "").trim(), b = String(lead.partner_b || "").trim();
+  if (a && b) return `${a} y ${b}`;
+  return String(lead.names || a || b || "").trim();
+}
+
+// nm = names() de catalogo.js, para escribir «Galería de arte» y «Completa» en vez de sus ids.
+// link = su página de seguimiento (si ya tienen pedido): ahí pagan, ven cómo va y piden cambios.
+export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "" } = {}) {
+  const enlace = link
+    ? `Aquí tenéis vuestra página, sin contraseña: podéis pagar, ver cómo va y pedirnos los cambios que queráis. ${link}\n\n`
+    : "En un rato os mando vuestro enlace: ahí pagáis, veis cómo va y nos pedís los cambios que queráis. ";
   return m.text
-    .replace("{nombre}", first)
-    .replace("{estilo}", lead.style ? ` con el estilo ${lead.style}` : "")
-    .replace("{tarifa}", lead.tier ? ` (${lead.tier})` : "");
+    .replace("{nombre}", greetingNames(lead))
+    .replace("{enlace}", enlace)
+    .replace("{estilo}", lead.style ? ` con el estilo ${nm.style(lead.style)}` : "")
+    .replace("{tarifa}", lead.tier ? ` (${nm.tier(lead.tier)})` : "");
 }

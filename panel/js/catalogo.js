@@ -31,6 +31,19 @@ export async function styleOf(config, template) {
   return all.find((s) => s.template === template && s.theme === config?.theme) || all.find((s) => s.template === template);
 }
 
+// Nombres públicos (los que ve la pareja) de un estilo o una tarifa a partir de su id interno:
+// «galeria» → «Galería de arte», «con-cambios» → «Completa». Si no está en studio.json, el id tal cual.
+export async function names() {
+  const studio = await catalog();
+  const styleNames = Object.fromEntries((studio.styles || []).map((s) => [s.id, s.name]));
+  const tierNames = Object.fromEntries((studio.pricing?.tiers || []).map((t) => [t.id, t.name]));
+  return {
+    style: (id) => (id ? styleNames[id] || id : ""),
+    tier: (id) => (id ? tierNames[id] || id : ""),
+    tierIds: Object.keys(tierNames),
+  };
+}
+
 export const templateName = async (template) => (await catalog()).templates[template]?.name || template;
 
 // Nombres de las secciones para enseñarlas (los mismos que ve la pareja en el escaparate).
