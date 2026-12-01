@@ -12,7 +12,7 @@ export const MENSAJES = [
     id: "reserva",
     label: "Reserva recibida",
     subject: "Vuestra reserva en WeddingWebs",
-    text: "¡Hola, {nombre}! ¿Qué tal? Soy Luis, de WeddingWebs. ¡Gracias por reservar vuestra web de boda{tarifa}{estilo}! {enlace}Para empezar necesito tres cosas: vuestras fotos (las originales, mejor en JPG), el programa del día y hasta qué fecha pueden confirmar los invitados. Cualquier duda, me escribís por aquí.",
+    text: "¡Hola, {nombre}! ¿Qué tal? Soy Luis, de WeddingWebs. ¡Gracias por reservar vuestra web de boda{tarifa}{estilo}!\n\n{enlace}Ahí podéis ver cómo va vuestra web y pedirnos los cambios que queráis. También podéis subir vuestras fotos (las originales, mejor en JPG), el programa del día y hasta qué fecha pueden confirmar los invitados: todo va directo a vuestra web y se hace en un momento desde el móvil. Cuando esté como queréis, también podéis pagar desde ahí.\n\nCualquier cosa, me comentáis por aquí.",
   },
   {
     id: "seguimiento",
@@ -24,7 +24,7 @@ export const MENSAJES = [
     id: "fotos",
     label: "Pedir fotos y datos",
     subject: "Fotos y datos para vuestra web",
-    text: "¡Hola, {nombre}! Ya estoy con vuestra web. Me faltan las fotos (las originales, sin pasar por WhatsApp, que las comprime) y el programa del día. Podéis mandármelas por email o con un enlace de Google Drive o WeTransfer.",
+    text: "¡Hola, {nombre}! Ya estoy con vuestra web. Me faltan vuestras fotos (las originales, mejor en JPG), el programa del día y hasta qué fecha pueden confirmar los invitados. Lo podéis subir vosotros en vuestra página, también desde el móvil, y va directo a vuestra web.\n\n{enlace}Cualquier cosa, me comentáis por aquí.",
   },
   { id: "libre", label: "Mensaje libre", subject: "", text: "¡Hola, {nombre}! " },
 ];
@@ -37,11 +37,10 @@ export function greetingNames(lead) {
 }
 
 // nm = names() de catalogo.js, para escribir «Galería de arte» y «Completa» en vez de sus ids.
-// link = su página de seguimiento (si ya tienen pedido): ahí pagan, ven cómo va y piden cambios.
+// link = su página de seguimiento: ahí ven cómo va, piden cambios, suben fotos y datos, y pagan.
+// Al escribir a una reserva, el panel crea su pedido si no lo tiene, así el enlace siempre va dentro.
 export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "" } = {}) {
-  const enlace = link
-    ? `Aquí tenéis vuestra página, sin contraseña: podéis pagar, ver cómo va y pedirnos los cambios que queráis. ${link}\n\n`
-    : "En un rato os mando vuestro enlace: ahí pagáis, veis cómo va y nos pedís los cambios que queráis. ";
+  const enlace = link ? `Aquí tenéis vuestro enlace, sin contraseña:\n${link}\n\n` : "Os mando vuestro enlace en un momento.\n\n";
   return m.text
     .replace("{nombre}", greetingNames(lead))
     .replace("{enlace}", enlace)

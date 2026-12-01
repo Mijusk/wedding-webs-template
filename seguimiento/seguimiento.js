@@ -1,6 +1,7 @@
 // Página de seguimiento de un pedido: /seguimiento/K7M3-Q9TX (o /seguimiento/ y escribir el código).
 // Sin cuenta ni contraseña: el código es la llave. Habla solo con /api/pedido.
 import { html, raw, render, $, $$, toast, fmtDate, fmtDateLong, fmtMoney } from "/panel/js/ui.js";
+import { dataBlock, bindData, prepareData, withCoupleData } from "/seguimiento/datos.js";
 
 const app = document.getElementById("app");
 const CODE = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -81,6 +82,7 @@ async function start(poll = 0) {
     return showEntry(e.message, pretty(code));
   }
   if (!data) return showEntry("No encontramos ningún pedido con ese código. Revisad que esté bien escrito.", pretty(code));
+  await prepareData(data.pedido, currentStyle(data.pedido));
   show(code, data.pedido, data.pagos, poll);
 }
 
@@ -163,6 +165,8 @@ function show(code, p, payments, poll) {
         <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
         ${changesBlock(p, paid, latest)}` : ""}
 
+      ${stage !== "cerrado" && stage !== "publicada" ? dataBlock(code, p) : ""}
+
       <div class="track__grid">
         ${historyBlock(code, p, latest, stage)}
         <aside class="stack">
@@ -230,20 +234,21 @@ async function sourceFor(code, p, view) {
   const { newWeddingConfig, withSamplePhotos } = await import("/panel/js/catalogo.js");
   if (typeof view === "number") return { url: `/b/${encodeURIComponent(p.web.slug)}?propuesta=${view}&c=${code}` };
   const style = String(view).startsWith("estilo:") ? styleById(view.slice(7)) : currentStyle(p);
+  // Lo que han puesto en «Vuestras fotos y vuestros datos» se ve al momento, también en otros estilos.
   if (view === "prueba" && p.trial && style) {
-    return { template: style.template, config: await withSamplePhotos({ ...p.trial, theme: p.trial.theme || style.theme }, style.template) };
+    return { template: style.template, config: withCoupleData(await withSamplePhotos({ ...p.trial, theme: p.trial.theme || style.theme }, style.template), p) };
   }
   if (!style) return null;
-  return { template: style.template, config: await newWeddingConfig(style, coupleData(p)) };
+  return { template: style.template, config: withCoupleData(await newWeddingConfig(style, coupleData(p)), p) };
 }
 
-async function fill(frame, src) {
+async function fill(frame, src, view) {
   if (!frame || !src) return;
   if (src.url) { frame.src = src.url; return; }
   const { livePreview } = await import("/panel/js/catalogo.js");
   const prev = livePreview(frame, src.template);
   prev.update(src.config);
-  previews.push(prev);
+  previews.push(Object.assign(prev, { view }));
 }
 
 async function mountPreviews(code, p) {
@@ -251,7 +256,19 @@ async function mountPreviews(code, p) {
     const main = $("[data-frame]");
     const mini = $("[data-mini]");
     const [big, small] = await Promise.all([main ? sourceFor(code, p, ui.view) : null, mini ? sourceFor(code, p, defaultView(p)) : null]);
-    await Promise.all([fill(main, big), fill(mini, small)]);
+    await Promise.all([fill(main, big, ui.view), fill(mini, small, defaultView(p))]);
+  } catch (e) {
+    console.error("[WeddingWebs] vista previa", e);
+  }
+}
+
+// Tras subir fotos o guardar datos: las vistas previas pintadas aquí se actualizan sin recargar.
+async function refreshPreviews(code, p) {
+  try {
+    await Promise.all(previews.map(async (prev) => {
+      const src = await sourceFor(code, p, prev.view);
+      if (src?.config) prev.update(src.config);
+    }));
   } catch (e) {
     console.error("[WeddingWebs] vista previa", e);
   }
@@ -502,6 +519,7 @@ function bind(code, p, latest, payments) {
   $$("[data-share]").forEach((b) => b.addEventListener("click", () => share(p)));
   $$("[data-write]").forEach((b) => b.addEventListener("click", () => writeUs(code, p)));
   bindCopy();
+  bindData(code, p, { onPreview: () => refreshPreviews(code, p) });
 
   // La barra de «Me la quedo» sale cuando la tarjeta «¿Os encanta así?» no está a la vista.
   const bar = $(".keep-bar"), card = $(".review__side .keep");
@@ -541,7 +559,7 @@ function bind(code, p, latest, payments) {
     const dlg = showDialog(html`<div class="dlg" style="justify-items:center"><h2 style="justify-self:start">Vuestra web</h2>
       <div class="device" style="height:min(720px,76vh)"><iframe title="Vuestra web" data-dlg-frame></iframe></div>
       <div class="dlg__actions" style="justify-self:stretch"><button class="btn" type="button" data-close>Cerrar</button></div></div>`);
-    fill(dlg.querySelector("[data-dlg-frame]"), await sourceFor(code, p, defaultView(p)));
+    fill(dlg.querySelector("[data-dlg-frame]"), await sourceFor(code, p, defaultView(p)), defaultView(p));
   });
 
   // «Me la quedo»: con versión, la aprueban; sin pagar, pasan a pagar; pagada, la publicamos.
