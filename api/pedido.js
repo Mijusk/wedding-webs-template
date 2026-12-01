@@ -6,6 +6,7 @@
 //   POST {accion: "reservar", …}                          escaparate: crea el pedido y devuelve la página de pago
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
+//   POST {accion: "tarifa", c, tarifa}                    la pareja cambia de tarifa antes de pagar
 //   POST {accion: "panel", c}                             manda a la pareja el enlace a su panel de invitados
 //   POST {accion: "datos", c, programa, mostrar_programa, fecha_limite}  la pareja pone su programa y su fecha límite
 //   POST {accion: "foto", c, paso: "pedir" | "lista" | "portada" | "quitar", …}  la pareja sube, ordena y quita sus fotos
@@ -47,6 +48,7 @@ export default async function handler(req, res) {
       case "reservar": return await reservar(req, res, body);
       case "cambio": return await cambio(req, res, body);
       case "aprobar": return await aprobar(req, res, body);
+      case "tarifa": return await tarifa(req, res, body);
       case "panel": return await panel(req, res, body);
       case "datos": return await datos(req, res, body);
       case "foto": return await foto(req, res, body);
@@ -76,6 +78,8 @@ async function get(req, res) {
   if (q.get("pagar")) return pay(req, res, code);
   const data = await rpc("api_tracking", { p_code: code });
   if (!data) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  // Las tarifas entre las que pueden moverse antes de pagar (si aún no está la migración, no salen).
+  data.tarifas = await rpc("api_tracking_tiers", { p_code: code }).catch(() => null);
   return sendJson(res, 200, { ok: true, pedido: data, pagos: stripeConfigured() }, NO_INDEX);
 }
 
@@ -163,6 +167,29 @@ async function aprobar(req, res, body) {
     }).catch((e) => console.error("aviso aprobada", e.message));
   }
   return sendJson(res, 200, { ok: true, total_cents: r.total_cents ?? null });
+}
+
+// Cambiar de tarifa antes de pagar (Esencial, Completa, Atelier). Volver a una con cambios reabre la revisión.
+async function tarifa(req, res, body) {
+  const code = norm(body.c);
+  const tier = String(body.tarifa || "");
+  if (!CODE.test(code) || !/^[a-z0-9-]{1,40}$/.test(tier)) return sendJson(res, 400, { ok: false, error: "datos" });
+  if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  const r = await rpc("api_tracking_tier", { p_code: code, p_tier: tier });
+  if (!r?.ok) return sendJson(res, 400, r || { ok: false });
+  if (!r.repetido) {
+    const site = origin(req);
+    const euros = (cents) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+    const lines = [`Ahora el pedido ${r.number} es de ${r.from_price ? "desde " : ""}${euros(r.total_cents)}.`];
+    if (r.reopened) lines.push("Habían dicho «Me la quedo»: vuelven a revisar y pueden pedir cambios. No cobres ni publiques todavía.");
+    if (r.from_price) lines.push(`${r.to} tiene precio «desde»: habla con ellos y, si hace falta, ajusta el pedido antes de que paguen.`);
+    await notifyLuis({
+      subject: `Cambio de tarifa: ${r.names} pasan de ${r.from} a ${r.to}`,
+      lines,
+      panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : r.client_id ? `${site}/panel/#/clientes/${r.client_id}` : null,
+    }).catch((e) => console.error("aviso tarifa", e.message));
+  }
+  return sendJson(res, 200, { ok: true, reabierta: Boolean(r.reopened), total_cents: r.total_cents ?? null });
 }
 
 // Programa del día y fecha límite desde su seguimiento: van a su pedido y, si ya tiene web, a su borrador.
