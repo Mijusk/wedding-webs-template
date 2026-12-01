@@ -9,8 +9,8 @@ Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qu�
 ## El recorrido
 
 1. **Prueban** en el escaparate (nombres › juego o «ver todos» › su móvil › su web, que pueden cambiar tocando encima). Quedan en **Panel › Contactos** con todo lo que probaron.
-2. **Reservan** una tarifa (Esencial, Completa o Atelier).
-3. **Les mandas su enlace.** En su contacto, «Mándales su enlace»: se abre el WhatsApp «Reserva recibida» ya escrito con su enlace. Su ficha de cliente y su pedido se crean solos, con la tarifa que eligieron. No tienes que crear nada a mano.
+2. **Reservan** una tarifa (Esencial, Completa o Atelier) y **entran directamente en su página.** Al reservar se crean solos su ficha de cliente y su pedido con la tarifa que eligieron, y el escaparate les lleva a su página: con Esencial, directos al pago; con Completa o Atelier, a «¿Qué queréis cambiar?». Ven un aviso «¡Reservada! Esta es vuestra página» con su enlace para guardarlo. Atelier te deja la tarea de hablar con ellos del precio.
+3. **No tienes que escribirles para que sigan.** Si quieres, «Mandarles su enlace» (en su contacto o su ficha) abre el WhatsApp «Reserva recibida» con su enlace, para que lo tengan también en el móvil. Si la base de datos fallara al reservar, la reserva se guarda igual y el panel crea el pedido al pulsar ese botón.
 4. **En su página** (`/seguimiento/CÓDIGO`, sin contraseña) ven su web en grande, piden cambios, suben sus fotos (hasta 20), el programa del día y la fecha límite para confirmar. Todo va directo a su web. Hasta que pagan pueden cambiar de tarifa ellos mismos.
 5. **Tú creas su web** cuando te pidan algo (sale «Crea su web») y les mandas versiones («Manda la propuesta»). Cada versión la ven en su página.
 6. **«Me la quedo».** Cuando les encanta, lo pulsan. Si eran Completa y no pidieron ningún cambio de diseño, pasan solos a Esencial (79 €). Si se arrepienten, tienen un botón grande para volver a la Completa.

@@ -1,5 +1,5 @@
 import { $, esc, priceLabel, fill, roundsLine, CONTACT_EMAIL } from "./util.js";
-import { saveLead } from "./leads.js";
+import { saveLead, goToTracking } from "./leads.js";
 import { attribution } from "./attribution.js";
 import { conversion } from "./ads.js";
 import { validNif } from "../../lib/nif.js";
@@ -96,10 +96,16 @@ export function setupPricing({ studio, templateUrl }) {
     if (tierOf()?.checkout) return pay(d, btn);
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
-      const { simulated, payload } = await saveLead({ type: "reserva", ...d, wedding: chosen ? withoutPhotos(chosen.config) : null }, studio.contact);
+      const { simulated, payload, seguimiento } = await saveLead({ type: "reserva", ...d, wedding: chosen ? withoutPhotos(chosen.config) : null }, studio.contact);
       const tier = tiers.find((t) => t.id === d.tier);
       conversion("reserva", { tarifa: tier.id, estilo: d.style, valor: tier.price[0] }, { eventId: payload.eventId });
       form.hidden = true;
+      // Su pedido ya está creado: a su página (ahí ven su web, piden cambios, suben fotos y pagan).
+      if (seguimiento) {
+        $("#contact-thanks").innerHTML = `<h3>¡Reservada!</h3><p>Os llevamos a vuestra página… <a href="${esc(seguimiento)}?reservada=1">Ir ya</a></p>`;
+        $("#contact-thanks").hidden = false;
+        return goToTracking(seguimiento);
+      }
       $("#contact-thanks").innerHTML = `
         <h3>Recibido, gracias</h3>
         <p>Hemos apuntado la tarifa ${esc(tier.name)} (${esc(priceLabel(tier.price, currency))}). Os escribimos a ${esc(d.email)} para cerrar los detalles y el pago.</p>

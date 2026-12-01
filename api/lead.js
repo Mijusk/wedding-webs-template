@@ -81,8 +81,17 @@ export default async function handler(req, res) {
         ip: ipRaw, userAgent: String(req.headers["user-agent"] || "").slice(0, 300), cookies: req.headers.cookie, siteOrigin: origin(req),
       }));
     }
+    // Reserva: su ficha y su pedido se crean ya, y el escaparate les lleva a su página de seguimiento
+    // (Esencial, a pagar; Completa y Atelier, a pedir cambios). Si falla, la reserva queda guardada igual.
+    let seguimiento;
+    if (r.type === "reserva" && r.lead_id) {
+      tasks.push(rpc("api_reservation_order", { p_lead_id: r.lead_id }).then((o) => {
+        const code = String(o?.tracking_code || "");
+        if (o?.ok && /^[A-Z0-9]{8}$/.test(code)) seguimiento = `/seguimiento/${code.slice(0, 4)}-${code.slice(4)}`;
+      }).catch((e) => console.error("pedido de la reserva", e.message)));
+    }
     await Promise.all(tasks);
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, seguimiento ? { ok: true, seguimiento } : { ok: true });
   } catch (e) {
     console.error("lead", e.status, e.message);
     return sendJson(res, 503, { ok: false, error: "no_guardado" });
