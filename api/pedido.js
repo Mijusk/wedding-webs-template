@@ -139,19 +139,25 @@ async function cambio(req, res, body) {
 
 async function aprobar(req, res, body) {
   const code = norm(body.c);
-  if (!CODE.test(code) || !Number.isInteger(body.propuesta)) return sendJson(res, 400, { ok: false, error: "datos" });
+  // Sin propuesta (null): se la quedan tal cual la probaron en el escaparate.
+  const proposal = Number.isInteger(body.propuesta) ? body.propuesta : null;
+  if (!CODE.test(code) || (body.propuesta != null && proposal === null)) return sendJson(res, 400, { ok: false, error: "datos" });
   if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" });
-  const r = await rpc("api_tracking_approve", { p_code: code, p_proposal: body.propuesta });
+  const r = await rpc("api_tracking_approve", { p_code: code, p_proposal: proposal });
   if (!r?.ok) return sendJson(res, 400, r || { ok: false });
   if (!r.repetido) {
     const site = origin(req);
+    const what = r.proposal ? `propuesta ${r.proposal}` : "tal cual la probaron";
+    const euros = (cents) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+    const lines = [r.paid === false ? "Van a pagar desde su página de seguimiento. No publiques hasta que el pedido esté pagado." : "Ya puedes publicar su web."];
+    if (r.repriced) lines.unshift(`Sin cambios de diseño: pasan de ${r.repriced.from} a ${r.repriced.to}. Ahora el pedido es de ${euros(r.total_cents)}.`);
     await notifyLuis({
-      subject: r.paid === false ? `«Me la quedo»: ${r.names} (propuesta ${r.proposal}), falta el pago` : `¡Aprobada! ${r.names} (propuesta ${r.proposal})`,
-      lines: [r.paid === false ? "Van a pagar desde su página de seguimiento. No publiques hasta que el pedido esté pagado." : "Ya puedes publicar su web."],
-      panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : null,
+      subject: r.paid === false ? `«Me la quedo»: ${r.names} (${what}), falta el pago${r.repriced ? ` de ${euros(r.total_cents)}` : ""}` : `¡Aprobada! ${r.names} (${what})`,
+      lines,
+      panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : r.client_id ? `${site}/panel/#/clientes/${r.client_id}` : null,
     }).catch((e) => console.error("aviso aprobada", e.message));
   }
-  return sendJson(res, 200, { ok: true });
+  return sendJson(res, 200, { ok: true, total_cents: r.total_cents ?? null });
 }
 
 // "Abrir el panel de invitados": el enlace va al email de la pareja, nunca se enseña aquí.
