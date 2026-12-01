@@ -1,6 +1,8 @@
 -- Pruebas: hasta que pagan, la pareja se mueve entre Esencial, Completa y Atelier desde su seguimiento.
 -- Si dijo «Me la quedo» (y pasó a Esencial), volver a la Completa reabre la revisión.
 begin;
+-- Precios normales (sin el de lanzamiento): lo prueba 11_precio_lanzamiento.sql.
+update public.settings set value = jsonb_set(value, '{activo}', 'false') where key = 'lanzamiento';
 
 set local role service_role;
 do $$

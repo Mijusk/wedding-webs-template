@@ -1,6 +1,8 @@
 -- Pruebas: al reservar en el escaparate se crea su ficha y su pedido (api_reservation_order), y el
 -- panel sigue pudiendo crearlo (panel_reservation_order) sin duplicar.
 begin;
+-- Precios normales (sin el de lanzamiento): lo prueba 11_precio_lanzamiento.sql.
+update public.settings set value = jsonb_set(value, '{activo}', 'false') where key = 'lanzamiento';
 
 set local role service_role;
 do $$

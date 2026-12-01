@@ -7,6 +7,7 @@
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
 //   POST {accion: "tarifa", c, tarifa}                    la pareja cambia de tarifa antes de pagar
+//   POST {accion: "ejemplo", c, si}                       la pareja nos deja (o no) enseñar su web como ejemplo
 //   POST {accion: "panel", c}                             manda a la pareja el enlace a su panel de invitados
 //   POST {accion: "datos", c, programa, mostrar_programa, fecha_limite}  la pareja pone su programa y su fecha límite
 //   POST {accion: "foto", c, paso: "pedir" | "lista" | "portada" | "quitar", …}  la pareja sube, ordena y quita sus fotos
@@ -50,6 +51,7 @@ export default async function handler(req, res) {
       case "cambio": return await cambio(req, res, body);
       case "aprobar": return await aprobar(req, res, body);
       case "tarifa": return await tarifa(req, res, body);
+      case "ejemplo": return await ejemplo(req, res, body);
       case "panel": return await panel(req, res, body);
       case "datos": return await datos(req, res, body);
       case "foto": return await foto(req, res, body);
@@ -87,6 +89,8 @@ async function get(req, res) {
   if (!data) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
   // Las tarifas entre las que pueden moverse antes de pagar (si aún no está la migración, no salen).
   data.tarifas = await rpc("api_tracking_tiers", { p_code: code }).catch(() => null);
+  // Precio de lanzamiento y la casilla «podéis enseñarla como ejemplo».
+  data.lanzamiento = await rpc("api_tracking_launch", { p_code: code }).catch(() => null);
   return sendJson(res, 200, { ok: true, pedido: data, pagos: stripeConfigured() }, NO_INDEX);
 }
 
@@ -197,6 +201,27 @@ async function tarifa(req, res, body) {
     }).catch((e) => console.error("aviso tarifa", e.message));
   }
   return sendJson(res, 200, { ok: true, reabierta: Boolean(r.reopened), total_cents: r.total_cents ?? null });
+}
+
+// «Podéis enseñar nuestra web como ejemplo»: 10 € menos si aún no han pagado; se puede quitar cuando quieran.
+const EXAMPLE_TEXT = "Podéis enseñar nuestra web como ejemplo (capturas o vídeo, con nuestras fotos y el diseño) en la web de WeddingWebs, en Instagram y en anuncios. Nunca los datos de los invitados ni nuestros contactos; los nombres se cambian salvo que digamos lo contrario. Lo podemos quitar cuando queramos.";
+async function ejemplo(req, res, body) {
+  const code = norm(body.c);
+  if (!CODE.test(code) || typeof body.si !== "boolean") return sendJson(res, 400, { ok: false, error: "datos" });
+  if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  const r = await rpc("api_tracking_example", { p_code: code, p_on: body.si, p_text: EXAMPLE_TEXT,
+    p_ip: clientIp(req) || null, p_user_agent: String(req.headers["user-agent"] || "").slice(0, 300) });
+  if (!r?.ok) return sendJson(res, 400, r || { ok: false });
+  // Si lo quitan, Luis tiene que dejar de usarla: se le avisa (además de la tarea en el panel).
+  if (!r.repetido && !r.on) {
+    const site = origin(req);
+    await notifyLuis({
+      subject: `${r.names} ya no quieren que enseñemos su web como ejemplo`,
+      lines: [`Pedido ${r.number}. Quítala de la web de WeddingWebs, no la uses en nada nuevo (Instagram, anuncios) y, si lo piden, borra lo ya publicado.`],
+      panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : r.client_id ? `${site}/panel/#/clientes/${r.client_id}` : null,
+    }).catch((e) => console.error("aviso ejemplo", e.message));
+  }
+  return sendJson(res, 200, { ok: true, si: Boolean(r.on), total_cents: r.total_cents ?? null });
 }
 
 // Programa del día y fecha límite desde su seguimiento: van a su pedido y, si ya tiene web, a su borrador.

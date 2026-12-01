@@ -1,6 +1,8 @@
 -- Pruebas: la pareja pone sus fotos, el programa del día y la fecha límite desde su seguimiento y
 -- todo pasa solo a su web; el panel crea el pedido de una reserva para mandarles el enlace.
 begin;
+-- Precios normales (sin el de lanzamiento): lo prueba 11_precio_lanzamiento.sql.
+update public.settings set value = jsonb_set(value, '{activo}', 'false') where key = 'lanzamiento';
 
 -- Una reserva del escaparate (sin pedido todavía), con la web que probaron.
 set local role service_role;

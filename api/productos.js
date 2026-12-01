@@ -10,7 +10,9 @@ export default async function handler(req, res) {
   if (!isConfigured()) return sendJson(res, 503, { ok: false, error: "no_configurado" });
   try {
     const products = await rpc("api_products");
-    return sendJson(res, 200, { ok: true, products, pagos: stripeConfigured() }, { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" });
+    // Precio de lanzamiento: cuántas plazas quedan (si aún no está la migración, no sale).
+    const lanzamiento = await rpc("api_launch").catch(() => null);
+    return sendJson(res, 200, { ok: true, products, lanzamiento, pagos: stripeConfigured() }, { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" });
   } catch (e) {
     console.error("productos", e.message);
     return sendJson(res, 503, { ok: false });

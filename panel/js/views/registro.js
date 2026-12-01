@@ -263,7 +263,7 @@ function segSection(g, visits, day) {
 }
 const SEG_EVENTS = {
   seg_estado: "Entran (y en qué punto están)", seg_ver: "Cambian lo que ven (versión, la que probaron, otro estilo)",
-  seg_cambio_enviado: "Mandan un cambio", seg_ir_a: "Pulsan en «Os falta» (fotos, programa o fecha)",seg_me_la_quedo: "Dicen «Me la quedo»", seg_tarifa: "Cambian de tarifa",
+  seg_cambio_enviado: "Mandan un cambio", seg_ir_a: "Pulsan en «Os falta» (fotos, programa o fecha)", seg_ejemplo: "Marcan o quitan «enseñarla como ejemplo»", seg_me_la_quedo: "Dicen «Me la quedo»", seg_tarifa: "Cambian de tarifa",
   seg_dicen_pagado: "Avisan de que han pagado",
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
