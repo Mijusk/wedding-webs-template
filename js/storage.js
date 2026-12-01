@@ -34,7 +34,8 @@ export async function postToSheet(url, payload, timeoutMs = 15000) {
     signal: AbortSignal.timeout?.(timeoutMs),
   });
   const text = (await res.text()).trim();
-  let ok = text === "ok";
-  try { ok ||= JSON.parse(text).ok === true; } catch { /* no es JSON */ }
+  let ok = text === "ok", data = null;
+  try { data = JSON.parse(text); ok ||= data.ok === true; } catch { /* no es JSON */ }
   if (!res.ok || !ok) throw new Error("La hoja no confirmó el guardado");
+  return data; // lo que responde (p. ej. /api/lead con una reserva: { ok, seguimiento })
 }

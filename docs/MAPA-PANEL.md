@@ -7,7 +7,7 @@ Leyenda de «dónde se guarda»: `leads`, `clients`, `orders`, `weddings`… son
 ## El camino de cada pareja
 
 1. **Contacto** (`leads`): prueba su web en el escaparate o la apuntas tú.
-2. **Cliente** (`clients`) + **pedido** (`orders`): al mandarles su enlace tras reservar, se crean solos con la tarifa que eligieron (`panel_reservation_order`). El pedido tiene la tarifa y los pagos.
+2. **Cliente** (`clients`) + **pedido** (`orders`): se crean solos al reservar en el escaparate, con la tarifa que eligieron (`/api/lead` › `api_reservation_order`), y la pareja entra directamente en su página. Si eso fallara, se crean al mandarles su enlace (`panel_reservation_order`). El pedido tiene la tarifa y los pagos.
 3. **Seguimiento** (`/seguimiento/CÓDIGO`): la pareja ve su web, sube fotos, programa y fecha límite, pide cambios (`change_requests`), cambia de tarifa, dice «Me la quedo» y paga al final.
 4. **Boda** (`weddings`): su web. Se crea desde el cliente (o desde el contacto) y se enlaza al pedido. Lo que pidieron antes en su página pasa a ella.
 5. **Panel de la pareja** (`/pareja/`): invitados y respuestas (`couple_users`, `guest_groups`, `rsvp_responses`).
@@ -19,7 +19,7 @@ Lo calcula `panel/js/siguiente.js` con el estado de verdad (contacto, pedido, pa
 | Situación | Lo que sale | Botón |
 | --- | --- | --- |
 | Contacto nuevo sin hablar | Escríbeles | WhatsApp / Email |
-| Ha reservado una tarifa (con o sin ficha de cliente), sin pedido | Mándales su enlace | Mandarles su enlace (crea su pedido solo) |
+| Ha reservado una tarifa (con o sin ficha de cliente), sin pedido (solo si al reservar no se pudo crear) | Mándales su enlace | Mandarles su enlace (crea su pedido solo) |
 | Quieren su web pero no sabemos la tarifa | Hazlos clientes | Convertir en cliente |
 | Cliente sin pedido ni tarifa | Crea su pedido | Nuevo pedido |
 | Con su enlace, sin web y sin pedirnos nada | Esperando a la pareja | Mandarles su enlace · Crear su web |

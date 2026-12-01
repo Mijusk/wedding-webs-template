@@ -1,10 +1,11 @@
 import { $, esc, priceLabel } from "./util.js";
 import { phoneProblem } from "./gate.js";
+import { goToTracking } from "./leads.js";
 
-// «Me la quedo»: se reserva ahí mismo, encima de su web, sin llevarles a otra parte de la página.
-// Eligen tarifa (la recomendada, marcada), y el móvil solo si aún no lo tenemos (enlace de su
-// pareja). No se paga nada: llega como reserva y les escribimos. Pagar ya con tarjeta es un enlace
-// aparte, solo si la tarifa lo permite.
+// «Me la quedo»: se reserva ahí mismo, encima de su web. Eligen tarifa (la recomendada, marcada), y
+// el móvil solo si aún no lo tenemos (enlace de su pareja). No se paga nada aún: al reservar se crea su
+// pedido y les llevamos a su página de seguimiento (Esencial, a pagar; Completa y Atelier, a pedir
+// cambios). Sin base de datos (demo o solo la hoja), se quedan aquí y les escribimos.
 let ctx = null;
 let opener = null;
 let reserved = null; // { phone, tier } tras reservar
@@ -52,9 +53,10 @@ export function setupKeep(context) {
     const tier = tierOf();
     btn.disabled = true; btn.textContent = "Reservando…";
     try {
-      await ctx.onReserve(contact, tier, ctx.getState());
-      reserved = { phone: contact.phone, tier };
+      const page = await ctx.onReserve(contact, tier, ctx.getState());
+      reserved = { phone: contact.phone, tier, page };
       thanks();
+      if (page) return goToTracking(page);
     } catch {
       err.textContent = "No hemos podido reservarla. Revisad la conexión y volved a intentarlo.";
     } finally {
@@ -94,18 +96,29 @@ function thanks() {
   const { style } = ctx.getState();
   $("#keep-main").hidden = true;
   const box = $("#keep-thanks");
-  box.innerHTML = `
-    <div class="keep__ring" aria-hidden="true">♥</div>
-    <h2>¡Reservada!</h2>
-    <p>Apuntada con el estilo ${esc(style.name)} y la tarifa ${esc(reserved.tier.name)}. Os escribimos por WhatsApp al <strong>${esc(reserved.phone)}</strong> para lo siguiente. No habéis pagado nada.</p>
-    <div class="keep__thanks-actions">
-      <button class="btn btn--wide" type="button" data-share>Contárselo a vuestra pareja</button>
-      <button class="btn btn--wide btn--ghost" type="button" data-back>Seguir mirando</button>
-    </div>`;
+  // Con su página: les llevamos allí (y por si el navegador no salta, el botón).
+  if (reserved.page) {
+    box.innerHTML = `
+      <div class="keep__ring" aria-hidden="true">♥</div>
+      <h2>¡Reservada!</h2>
+      <p>Os llevamos a vuestra página: ahí veis vuestra web, ${reserved.tier.rounds === 0 ? "subís vuestras fotos y pagáis cuando queráis" : "nos contáis qué cambiar y subís vuestras fotos. Pagáis al final"}.</p>
+      <div class="keep__thanks-actions">
+        <a class="btn btn--wide" href="${esc(reserved.page)}?reservada=1">Ir a vuestra página</a>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <div class="keep__ring" aria-hidden="true">♥</div>
+      <h2>¡Reservada!</h2>
+      <p>Apuntada con el estilo ${esc(style.name)} y la tarifa ${esc(reserved.tier.name)}. Os escribimos por WhatsApp al <strong>${esc(reserved.phone)}</strong> para lo siguiente. No habéis pagado nada.</p>
+      <div class="keep__thanks-actions">
+        <button class="btn btn--wide" type="button" data-share>Contárselo a vuestra pareja</button>
+        <button class="btn btn--wide btn--ghost" type="button" data-back>Seguir mirando</button>
+      </div>`;
+    box.querySelector("[data-share]").addEventListener("click", () => { closeKeep({ restoreFocus: false }); ctx.onShare(); });
+    box.querySelector("[data-back]").addEventListener("click", () => closeKeep());
+  }
   box.hidden = false;
-  box.querySelector("[data-share]").addEventListener("click", () => { closeKeep({ restoreFocus: false }); ctx.onShare(); });
-  box.querySelector("[data-back]").addEventListener("click", () => closeKeep());
-  box.querySelector("[data-share]").focus({ preventScroll: true });
+  box.querySelector("a, button")?.focus({ preventScroll: true });
   $("#stage-keep").classList.add("is-done");
   $("#stage-keep").innerHTML = '<span aria-hidden="true">♥</span> Reservada';
 }

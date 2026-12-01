@@ -4,9 +4,10 @@
 // recibe los datos y devuelve { key, title, text, tone, actions: [clave, …] }; cada pantalla
 // convierte las claves en botones (ver docs/MAPA-PANEL.md › Siguiente paso).
 //
-// El recorrido (1/12/2026): reservan en el escaparate → les mandas su enlace («Reserva recibida»,
-// el pedido se crea solo) → en su página ven su web, suben fotos, programa y fecha límite y piden
-// cambios → creas su web y les mandas versiones → «Me la quedo» → pagan desde su página → publicas.
+// El recorrido (1/12/2026): reservan en el escaparate y entran ya en su página (su ficha y su pedido
+// se crean solos al reservar; «Reserva recibida» con su enlace queda para mandárselo al móvil) → en
+// su página ven su web, suben fotos, programa y fecha límite y piden cambios → creas su web y les
+// mandas versiones → «Me la quedo» → pagan desde su página → publicas.
 // Pagan al final: nunca «primero pagáis».
 
 const ACTIVE = (o) => o && !["cancelado", "reembolsado", "borrador"].includes(o.status);

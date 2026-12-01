@@ -110,7 +110,7 @@ async function start() {
     },
     onReserve: async (contact, tier, { wedding, style, config }) => {
       const [a, b] = wedding.couple;
-      const { payload } = await saveLead({
+      const { payload, seguimiento } = await saveLead({
         ...leadFromTrial({ ...wedding, ...contact }, style, saved ? "b-consent" : "k-consent"),
         type: "reserva", tier: tier.id, wedding: withoutPhotos(config),
         message: `Reservada desde «Me la quedo» (${tier.name}, estilo ${style.name}).`,
@@ -119,6 +119,7 @@ async function start() {
       conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] }, { eventId: payload.eventId });
       track("reserva_desde_web", { tarifa: tier.id, estilo: style.id });
       saved ||= contact;
+      return seguimiento; // su página (si está la base de datos): keep.js les lleva allí
     },
   });
 

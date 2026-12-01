@@ -13,6 +13,15 @@ const CODE = /^[2-9A-HJKMNP-Z]{8}$/;
 const norm = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const pretty = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
 const params = new URLSearchParams(location.search);
+// Recién reservada en el escaparate (?reservada=1): bienvenida y, si es Esencial, directos al pago.
+// Se quita de la dirección para que al recargar o compartir no vuelva a salir.
+const welcome = params.get("reservada") === "1";
+if (welcome) {
+  params.delete("reservada");
+  const rest = params.toString();
+  history.replaceState(null, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
+}
+let welcomed = false;
 let catalog = null;
 
 function codeFromUrl() {
@@ -137,6 +146,11 @@ function show(code, p, payments, poll) {
   const style = currentStyle(p);
   const contact = p.contact || {};
   if (!ui.view || (typeof ui.view === "number" && !p.proposals.some((x) => x.number === ui.view))) ui.view = defaultView(p);
+  // Esencial se entrega tal cual: ya dijeron «Me la quedo» en el escaparate, así que van al pago.
+  if (welcome && !welcomed) {
+    welcomed = true;
+    if (!approved && p.payable && p.rounds?.included === 0) ui.mode = "pagar";
+  }
   const stage = closed ? "cerrado" : published ? "publicada" : (approved || ui.mode === "pagar") && p.payable ? "pagar" : approved ? "aprobada" : "revisar";
 
   render(app, html`
@@ -160,6 +174,10 @@ function show(code, p, payments, poll) {
     </div></header>
 
     <main class="couple__body"><div class="couple__inner track__inner track__body">
+      ${welcome ? html`<section class="notice notice--ok welcome" id="bienvenida" role="status"><h2>¡Reservada! Esta es vuestra página</h2>
+        <p>${p.rounds?.included === 0 ? "Aquí veis vuestra web, subís vuestras fotos y vuestros datos, y pagáis cuando queráis. La publicamos en cuanto esté pagada."
+          : "Aquí veis vuestra web y nos contáis qué queréis cambiar. Subid también vuestras fotos y vuestros datos. Pagáis al final, cuando os encante."}
+        Guardad este enlace, os sirve siempre: <b>${location.host}/seguimiento/${pretty(code)}</b></p></section>` : ""}
       ${pago === "ok" && paid ? html`<p class="notice notice--ok" role="status">¡Pago recibido! Os hemos mandado un email con la confirmación${p.invoices.length ? " y la factura" : ""}.</p>` : ""}
       ${waiting ? html`<p class="notice" role="status">${poll < 20 ? "Estamos confirmando el pago con el banco… (unos segundos)" : "El pago aún no nos ha llegado. Si en unos minutos no se actualiza, escribidnos."}</p>` : ""}
       ${pago === "cancelado" && !paid ? html`<p class="notice" role="status">No se ha completado el pago. Podéis intentarlo otra vez cuando queráis.</p>` : ""}

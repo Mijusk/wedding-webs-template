@@ -268,3 +268,8 @@
   .cookies__btn { font-size: 13px; padding: 8px 6px; }
   .cookies-settings__actions { grid-template-columns: 1fr; }
 }
+
+/* Recién reservada en el escaparate (?reservada=1) */
+.welcome { display: grid; gap: 6px; padding: 16px 18px; font-size: 15px; color: var(--ink); }
+.welcome h2 { margin: 0; font-family: var(--display); font-size: 22px; color: var(--ok); }
+.welcome p { margin: 0; overflow-wrap: anywhere; }

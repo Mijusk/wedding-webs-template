@@ -9,6 +9,13 @@ import { consentForLead } from "./consent.js";
 // se manda ahí: así no se pierde ningún contacto durante el cambio. Sin ninguno, se simula.
 const KEY = "studio-leads-demo";
 
+const safeTrackingPath = (p) => (/^\/seguimiento\/[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/.test(p || "") ? p : null);
+
+// Ir a su página al reservar, dejando un momento para que salgan las conversiones (píxel, registro).
+export function goToTracking(path) {
+  setTimeout(() => location.assign(`${path}?reservada=1`), 900);
+}
+
 export async function saveLead(lead, contactConfig = {}) {
   // eventId: el mismo número viaja al píxel (conversion) y a la API de conversiones del servidor,
   // para que Meta cuente el lead una sola vez.
@@ -17,8 +24,9 @@ export async function saveLead(lead, contactConfig = {}) {
 
   if (contactConfig.endpoint) {
     try {
-      await postToSheet(contactConfig.endpoint, payload);
-      return { payload, simulated: false };
+      const server = await postToSheet(contactConfig.endpoint, payload);
+      // Reserva: la dirección de su página de seguimiento (su pedido ya está creado).
+      return { payload, simulated: false, seguimiento: safeTrackingPath(server?.seguimiento) };
     } catch (e) {
       if (!contactConfig.fallbackEndpoint) throw e;
     }
