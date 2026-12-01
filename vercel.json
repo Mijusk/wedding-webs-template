@@ -4,16 +4,13 @@
   ],
   "functions": {
     "api/boda.js": {
-      "includeFiles": "{index.html,404.html,plantillas/*/index.html}"
+      "includeFiles": "{index.html,404.html,plantillas/*/index.html,studio/studio.json}"
     },
     "api/cron.js": {
       "maxDuration": 60,
       "includeFiles": "studio/studio.json"
     },
     "api/lead.js": {
-      "includeFiles": "studio/studio.json"
-    },
-    "api/ver.js": {
       "includeFiles": "studio/studio.json"
     }
   },
@@ -70,7 +67,7 @@
     },
     {
       "source": "/v/:d([A-Za-z0-9_-]{10,1200})",
-      "destination": "/api/ver?d=:d"
+      "destination": "/api/boda?ver=:d"
     },
     {
       "source": "/pagar/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",

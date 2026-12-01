@@ -1,7 +1,7 @@
-// /v/<datos>: el enlace de «su web» del primer contacto (api/ver.js) lee lo mismo que el #boda= del escaparate.
+// /v/<datos>: el enlace de «su web» del primer contacto (api/_lib/ver.js) lee lo mismo que el #boda= del escaparate.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readData } from "../../api/ver.js";
+import { readData } from "../../api/_lib/ver.js";
 
 const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 

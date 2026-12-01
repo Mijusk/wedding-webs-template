@@ -1,14 +1,15 @@
 // GET /v/<datos>  ·  el enlace de «su web» que Luis manda en el primer contacto (vercel.json lo
-// reescribe a /api/ver?d=<datos>). <datos> es lo mismo que el #boda= del escaparate (nombres, fecha,
+// reescribe a /api/boda?ver=<datos>: va dentro de api/boda.js porque el plan gratis de Vercel
+// tiene un máximo de 12 funciones). <datos> es lo mismo que el #boda= del escaparate (nombres, fecha,
 // lugar y estilo, en base64url) y, si el panel la ha dibujado, la tarjeta con sus nombres (i).
 //
 // WhatsApp no ejecuta JavaScript: para que la vista previa salga con sus nombres, el título y la
 // imagen tienen que ir escritos en el HTML. La persona que lo abre va directa a su web en el escaparate.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { sendHtml, queryOf, origin, esc } from "./_lib/http.js";
-import { isConfigured, publicObjectUrl } from "./_lib/supabase.js";
-import { ROOT } from "./_lib/render.js";
+import { sendHtml, origin, esc } from "./http.js";
+import { isConfigured, publicObjectUrl } from "./supabase.js";
+import { ROOT } from "./render.js";
 
 const BUCKET = "wedding-assets";
 
@@ -43,8 +44,8 @@ export function readData(d) {
 
 const fmtDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-export default async function handler(req, res) {
-  const d = String(queryOf(req).get("d") || "").replace(/\/+$/, "");
+export async function serveTrialLink(req, res, raw) {
+  const d = String(raw || "").replace(/\/+$/, "");
   const data = readData(d);
   const site = origin(req);
   const target = data ? `/studio/#boda=${d}` : "/studio/";

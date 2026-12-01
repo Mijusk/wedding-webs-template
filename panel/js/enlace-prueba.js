@@ -2,7 +2,7 @@
 // escaparate (su web con sus nombres, fecha, lugar y estilo), pero con una tarjeta de WhatsApp con
 // sus nombres. Así el primer mensaje no es solo «¿qué os ha parecido?»: les llega su web para mirarla.
 //
-//   https://<web>/v/<datos>  ->  api/ver.js escribe la tarjeta (título e imagen) y lleva a /studio/#boda=<datos>
+//   https://<web>/v/<datos>  ->  api/_lib/ver.js (dentro de api/boda.js) escribe la tarjeta (título e imagen) y lleva a /studio/#boda=<datos>
 //
 // La imagen se dibuja aquí, con las fuentes y colores de su plantilla (lib/tarjeta.js, lo mismo que la
 // tarjeta de una web publicada), y se sube al cubo público con un nombre imposible de adivinar.
