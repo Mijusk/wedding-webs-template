@@ -3,6 +3,11 @@
 // cliente y el editor de la boda, así las tres dicen siempre lo mismo. Sin acceso a la base:
 // recibe los datos y devuelve { key, title, text, tone, actions: [clave, …] }; cada pantalla
 // convierte las claves en botones (ver docs/MAPA-PANEL.md › Siguiente paso).
+//
+// El recorrido (1/12/2026): reservan en el escaparate → les mandas su enlace («Reserva recibida»,
+// el pedido se crea solo) → en su página ven su web, suben fotos, programa y fecha límite y piden
+// cambios → creas su web y les mandas versiones → «Me la quedo» → pagan desde su página → publicas.
+// Pagan al final: nunca «primero pagáis».
 
 const ACTIVE = (o) => o && !["cancelado", "reembolsado", "borrador"].includes(o.status);
 const PUBLISHED = ["publicada", "archivada"];
@@ -10,8 +15,8 @@ const PUBLISHED = ["publicada", "archivada"];
 // El pedido que manda: el más reciente que siga vivo.
 export const currentOrder = (orders = []) => orders.find(ACTIVE) || null;
 
-// Rondas de cambios de la tarifa del pedido: 0 = Esencial (se publica tal cual), null = las que se
-// acuerden (Completa), un número = las incluidas (Atelier). undefined = no se sabe (sin pedido).
+// Rondas de cambios de la tarifa del pedido: 0 = Esencial (se publica tal cual), 2 = Completa, 3 = Atelier,
+// null = las que se acuerden. undefined = no se sabe (sin pedido).
 export function roundsOf(order) {
   const line = order?.order_lines?.find((l) => l.product) || null;
   if (!line) return undefined;
@@ -29,8 +34,13 @@ export function paidOf(order) {
   return order.paid_cents || 0;
 }
 
+// «Ya hemos pagado por Bizum o transferencia» desde su página: hay que mirarlo en el banco.
+const saysPaid = (r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message || "");
+
 export function nextStep({ lead = null, client = null, order = null, wedding = null, hasPhotos = false, proposals = [], requests = [] } = {}) {
   const pending = requests.filter((r) => r.status === "pendiente");
+  // Lo que piden para su web (cambios y correcciones). Sus preguntas («Escribidnos») te llegan por email.
+  const changes = pending.filter((r) => r.kind !== "consulta");
   const step = (key, title, text, actions = [], tone = "todo") => ({ key, title, text, actions, tone });
 
   if (lead?.status === "perdido" && !order && !wedding) {
@@ -39,8 +49,17 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
 
   // Con la web ya publicada solo quedan los cambios que pidan después.
   if (wedding && PUBLISHED.includes(wedding.status)) {
-    if (pending.length) return step("cambios", "Tiene cambios pendientes", countText(pending.length), ["ver-cambios"]);
+    if (changes.length) return step("cambios", "Tiene cambios pendientes", countText(changes.length), ["ver-cambios"]);
     return step("hecho", "Todo hecho", "Su web está publicada. Si piden algo, saldrá aquí.", ["abrir-web"], "ok");
+  }
+
+  // Han reservado una tarifa en el escaparate: el WhatsApp «Reserva recibida» crea su ficha y su pedido
+  // solos y lleva su enlace. Ahí está todo lo demás.
+  const wantsIt = lead && (lead.reserved_at || ["esperando_pago", "ganado"].includes(lead.status));
+  if (!order && !wedding && wantsIt && lead.tier) {
+    return step("enlace", "Mándales su enlace",
+      "Un WhatsApp ya escrito con su enlace: su pedido se crea solo, con la tarifa que eligieron. En su página ven su web, piden cambios, suben sus fotos, el programa y la fecha límite, y pagan al final.",
+      lead.phone ? ["whatsapp", "email"] : ["email"]);
   }
 
   // Aún no hay ficha de cliente: estamos hablando con ellos.
@@ -49,42 +68,62 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
     if (lead.status === "nuevo" && !lead.reserved_at) {
       return step("escribir", "Escríbeles", "Acaban de llegar. Un WhatsApp hoy multiplica las ventas.", lead.phone ? ["whatsapp", "email"] : ["email"]);
     }
-    if (lead.reserved_at || ["esperando_pago", "ganado"].includes(lead.status)) {
-      return step("cliente", "Hazlos clientes", "Ya quieren su web. Crea su ficha de cliente y, después, su pedido.", ["convertir"]);
+    if (wantsIt) {
+      return step("cliente", "Hazlos clientes", "Ya quieren su web, pero no sabemos qué tarifa. Crea su ficha y, en ella, su pedido con la tarifa que te digan.", ["convertir"]);
     }
     return step("seguir", "Haz el seguimiento",
       lead.next_action ? `Próxima acción: ${lead.next_action}.` : "Apunta la próxima acción para que no se enfríe.", ["proxima-accion"]);
   }
 
   if (!order) {
-    if (!wedding) return step("pedido", "Crea su pedido", "Con la tarifa que han elegido. Desde el pedido les mandas dónde pagar.", ["nuevo-pedido"]);
+    if (!wedding) return step("pedido", "Crea su pedido", "Con la tarifa que te digan. Después les mandas su enlace: ahí ven su web, piden cambios y pagan al final.", ["nuevo-pedido"]);
     // Web sin pedido (creada a mano): se puede trabajar, pero sin propuestas ni cobros.
     if (!hasPhotos) return step("fotos", "Sube sus fotos", "Mientras no las subas, su web lleva las fotos de ejemplo.", ["ir-fotos"]);
     return step("publicar", "Publícala", "Esta web no tiene pedido enlazado: no hay propuestas ni cobros.", ["publicar"]);
   }
 
-  if (paidOf(order) < order.total_cents) {
-    return step("pago", "Falta el pago", `Pedido ${order.number || ""}: faltan ${eur(order.total_cents - paidOf(order))}. Mándales el enlace o apunta el pago si ya te lo han hecho.`.replace("  ", " "),
-      ["enlace-pago", "apuntar-pago"]);
-  }
-  if (!wedding) return step("web", "Crea su web", "Ya han pagado. Sale con lo que probaron en el escaparate.", ["crear-web"]);
-  if (!hasPhotos) return step("fotos", "Sube sus fotos", "Te las mandan por WhatsApp o email. Mientras tanto, su web lleva las de ejemplo.", ["ir-fotos"]);
+  const due = order.total_cents - paidOf(order);
+  const paid = due <= 0;
   const rounds = roundsOf(order);
-  // Antes de la primera propuesta, lo que mandan (las respuestas de Atelier, «¿algo que debamos
-  // saber?») es el encargo: se tiene en cuenta y se manda la propuesta, que lo marca como hecho.
-  if (pending.length && !proposals.length && rounds !== 0) {
-    return step("propuesta", "Manda la propuesta", `Os han contado ${pending.length === 1 ? "1 cosa" : `${pending.length} cosas`} para la propuesta (en «Propuestas y cambios»). Prepárala y mándasela.`, ["ver-cambios", "mandar-propuesta"]);
-  }
-  if (pending.length) return step("cambios", "Tiene cambios pendientes", countText(pending.length), ["ver-cambios"]);
-
-  if (rounds === 0) return step("publicar", "Publícala", "Su tarifa es «tal cual»: con sus datos y sus fotos, ya se puede publicar.", ["publicar"]);
-
   const latest = proposals[0] || null;
-  if (!latest) return step("propuesta", "Manda la propuesta", "Cuando la tengas lista, mándasela: la ven en su seguimiento y la aprueban o piden cambios.", ["mandar-propuesta"]);
-  if (latest.approved_at) return step("publicar", "Publícala", `Aprobaron la propuesta ${latest.number}. Ya se puede publicar.`, ["publicar"], "ok");
-  const doneAfter = requests.some((r) => r.status !== "pendiente" && r.created_at > latest.sent_at);
+  const approved = Boolean(order.approved_at || latest?.approved_at);
+
+  // Dicen que ya han pagado por Bizum o transferencia: lo primero, mirarlo y apuntarlo.
+  if (!paid && pending.some(saysPaid)) {
+    return step("pago-avisado", "Dicen que ya han pagado", `Mira en el banco si te han llegado ${eur(due)} con el concepto ${order.number || "del pedido"} y apunta el pago: les llega la confirmación.`, ["apuntar-pago"]);
+  }
+  // Se la quedan (o es Esencial, que se entrega tal cual): falta que paguen desde su página.
+  if (!paid && (approved || rounds === 0)) {
+    const why = approved ? "Dijeron «Me la quedo»." : "Su tarifa es Esencial, se entrega tal cual.";
+    return step("pago", "Falta el pago", `${why} Faltan ${eur(due)}: pagan desde su página. Si te pagan por Bizum o transferencia, apúntalo.`,
+      wedding ? ["enlace-pago", "apuntar-pago"] : ["enlace-pago", "apuntar-pago", "crear-web"], "wait");
+  }
+
+  if (!wedding) {
+    if (paid) return step("web", "Crea su web", "Ya han pagado. Sale con lo que probaron y con las fotos, el programa y la fecha que hayan puesto en su página.", ["crear-web"]);
+    if (changes.length) {
+      return step("web", "Crea su web", `Os han pedido ${changes.length === 1 ? "1 cosa" : `${changes.length} cosas`} en su página. Crea su web: te salen en «Propuestas y cambios» para preparar la primera versión.`, ["crear-web"]);
+    }
+    return step("esperando", "Esperando a la pareja", "Tienen su enlace: ven su web, suben sus fotos y sus datos, y piden cambios o dicen «Me la quedo». Lo que hagan sale aquí.", ["enlace-pago", "crear-web"], "wait");
+  }
+
+  // Antes de la primera propuesta, lo que mandan (lo que piden en su página, las respuestas de Atelier)
+  // es el encargo: se tiene en cuenta y se manda la propuesta, que lo marca como hecho.
+  if (changes.length && !proposals.length && rounds !== 0) {
+    return step("propuesta", "Manda la propuesta", `Os han contado ${changes.length === 1 ? "1 cosa" : `${changes.length} cosas`} para su web (en «Propuestas y cambios»). Prepárala y mándasela.`, ["ver-cambios", "mandar-propuesta"]);
+  }
+  if (changes.length) return step("cambios", "Tiene cambios pendientes", countText(changes.length), ["ver-cambios"]);
+
+  if (approved || rounds === 0) {
+    // Ya pagado (si no, sale arriba «Falta el pago»).
+    if (!hasPhotos) return step("fotos", "Faltan sus fotos", "Las suben ellos desde su página. Si tardan, mándales otra vez su enlace; o súbelas tú si te las han mandado.", ["enlace-pago", "ir-fotos"]);
+    return step("publicar", "Publícala", latest?.approved_at ? `Aprobaron la propuesta ${latest.number} y ya han pagado.` : "Ya han pagado: con sus datos y sus fotos, ya se puede publicar.", ["publicar"], "ok");
+  }
+
+  if (!latest) return step("propuesta", "Manda la propuesta", "Prepara la primera versión con sus datos y sus fotos y mándasela: la ven en su página y se la quedan o piden cambios.", ["mandar-propuesta"]);
+  const doneAfter = requests.some((r) => r.status !== "pendiente" && r.kind !== "consulta" && r.created_at > latest.sent_at);
   if (doneAfter) return step("propuesta", "Manda la propuesta", `Ya has hecho los cambios que pidieron sobre la propuesta ${latest.number}: mándales la siguiente.`, ["mandar-propuesta"]);
-  return step("esperando", "Esperando a la pareja", `Les mandaste la propuesta ${latest.number}. Falta que la aprueben o pidan cambios.`, ["recordar"], "wait");
+  return step("esperando", "Esperando a la pareja", `Les mandaste la propuesta ${latest.number}. Falta que se la queden o pidan cambios.`, ["recordar"], "wait");
 }
 
 const countText = (n) => (n === 1 ? "Han pedido 1 cambio. Hazlo y márcalo como hecho." : `Han pedido ${n} cambios. Hazlos y márcalos como hechos.`);

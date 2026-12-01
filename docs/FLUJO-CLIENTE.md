@@ -1,43 +1,53 @@
 # Cada cliente, paso a paso
 
-Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qué haces tú en cada plan.
+Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qué haces tú en cada momento.
 
-**Lo más fácil:** en la ficha del contacto, en la del cliente y en el editor de su web, arriba del todo, una caja te dice el **siguiente paso** con su botón («Escríbeles», «Falta el pago», «Crea su web», «Sube sus fotos», «Manda la propuesta», «Tiene cambios pendientes», «Publícala»…). Si haces lo que dice, no se te olvida nada. Qué campo hay en cada pantalla y dónde se usa: [MAPA-PANEL.md](MAPA-PANEL.md).
+**Lo más fácil:** en la ficha del contacto, en la del cliente y en el editor de su web, arriba del todo, una caja te dice el **siguiente paso** con su botón («Escríbeles», «Mándales su enlace», «Esperando a la pareja», «Crea su web», «Manda la propuesta», «Falta el pago», «Publícala»…). Si haces lo que dice, no se te olvida nada. Las tres pantallas dicen siempre lo mismo. Qué campo hay en cada pantalla y dónde se usa: [MAPA-PANEL.md](MAPA-PANEL.md).
 
-## Lo que pasa solo
+**La idea:** la pareja paga **al final**, cuando su web está como quiere. Nunca «primero pagáis».
 
-1. La pareja prueba en el escaparate (nombres › juego o «ver todos» › su móvil › su web, que pueden cambiar tocando encima). Queda en **Panel › Contactos** con todo lo que probó.
-2. Reserva un plan. Se crea su **pedido** y le llega por email su enlace de **seguimiento** (`/seguimiento/CÓDIGO`): ahí paga, ve cómo va, aprueba propuestas o pide cambios, y descarga la factura.
-3. Al crear su web, la pareja queda dada de alta en **su panel** (`/pareja/`). Entra con un enlace que vale para siempre. Le llega por email cuando lo pide desde su seguimiento o con el email «Web publicada» (también lo copias en el editor › **5. Acceso de la pareja** › «Su enlace para entrar»). Ahí gestiona invitados y respuestas y cambia horarios, dirección y regalo.
+## El recorrido
 
-## Antes de que paguen
+1. **Prueban** en el escaparate (nombres › juego o «ver todos» › su móvil › su web, que pueden cambiar tocando encima). Quedan en **Panel › Contactos** con todo lo que probaron.
+2. **Reservan** una tarifa (Esencial, Completa o Atelier).
+3. **Les mandas su enlace.** En su contacto, «Mándales su enlace»: se abre el WhatsApp «Reserva recibida» ya escrito con su enlace. Su ficha de cliente y su pedido se crean solos, con la tarifa que eligieron. No tienes que crear nada a mano.
+4. **En su página** (`/seguimiento/CÓDIGO`, sin contraseña) ven su web en grande, piden cambios, suben sus fotos (hasta 20), el programa del día y la fecha límite para confirmar. Todo va directo a su web. Hasta que pagan pueden cambiar de tarifa ellos mismos.
+5. **Tú creas su web** cuando te pidan algo (sale «Crea su web») y les mandas versiones («Manda la propuesta»). Cada versión la ven en su página.
+6. **«Me la quedo».** Cuando les encanta, lo pulsan. Si eran Completa y no pidieron ningún cambio de diseño, pasan solos a Esencial (79 €). Si se arrepienten, tienen un botón grande para volver a la Completa.
+7. **Pagan desde su página**, por Bizum o transferencia (los datos salen de Panel › Ajustes). Si te dicen «Ya hemos pagado», el siguiente paso pasa a «Dicen que ya han pagado»: míralo en el banco y pulsa «Apuntar el pago». Les llega la confirmación.
+8. **Publicas.** Si faltan sus fotos, el siguiente paso te lo dice («Faltan sus fotos») y les puedes mandar su enlace otra vez.
 
-1. **Contacto** › «Escríbeles» (WhatsApp o email, con el mensaje ya escrito). Lo que te digan, en **4. Historial y notas**: también le llega a Claude.
-2. Cuando quieran su web: «Convertir en cliente». En su ficha de cliente, «Nuevo pedido» con la tarifa.
-3. «Falta el pago»: «Mandar el enlace para pagar» o, si te pagan por Bizum o transferencia, «Apuntar un pago». Lo que acordéis (un extra, un precio especial) va en **Notas del pedido**, dentro del pedido.
+Al publicar, la pareja queda dada de alta en **su panel** (`/pareja/`): invitados y respuestas, horarios, dirección y regalo. Les llega el email «Web publicada» si tienes encendida esa automatización (Panel › Automatizaciones).
 
-## Esencial (tal cual): 3 pasos
+## Si no reservaron en el escaparate
 
-1. Ficha del cliente › **Crear su web**. Sale ya con lo que probaron (deja marcada la casilla «Empezar desde la web que probaron» y su mismo estilo). Pon la dirección (`maria-y-pablo`).
-2. En el editor, **2. Fotos**: sube las suyas (te las mandan por WhatsApp o email).
-3. **Publicar** (arriba). Les llega el email con su web y cómo entrar en su panel, si tienes encendida la automatización **«Web publicada»** (Panel › Automatizaciones). Enciéndela una vez y ya no tienes que mandar nada a mano.
+- **Te escriben o los apuntas tú:** «Escríbeles» (WhatsApp o email, con el mensaje ya escrito). Lo que te digan, en **4. Historial y notas**: también le llega a Claude.
+- **Quieren su web pero no sabemos la tarifa:** «Hazlos clientes» › en su ficha, «Nuevo pedido». La tarifa sale ya puesta si la eligieron; el precio es el de la tarifa (IVA incluido) y solo en Atelier apuntas el que acordéis. Después, «Mandarles su enlace».
+- Lo que acordéis (un extra, un precio especial) va en **Notas del pedido**, dentro del pedido.
 
-## Completa (con cambios)
+## Esencial (tal cual)
 
-Como Esencial, pero en el paso 3, en vez de Publicar, pulsas **Mandar propuesta** (arriba). La pareja la ve en su seguimiento y pulsa «Aprobar» o «Pedir cambios» (las rondas se cuentan solas). Lo que pidan sale en **4. Propuestas y cambios de la pareja** y el siguiente paso pasa a «Tiene cambios pendientes». Para hacer los cambios:
+Se entrega como la probaron, sin rondas de cambios (solo correcciones de datos). El siguiente paso va directo a «Falta el pago» y, cuando pagan, a «Publícala».
 
-- Si son pequeños, en el editor. Luego «Hecho» en cada cambio y «Mandar propuesta» otra vez.
-- Si prefieres que los haga Claude: **4. Propuestas y cambios › Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Lleva todo: lo que escribieron al reservar, las notas del pedido, del cliente y las tuyas, lo hablado con ellos, sus respuestas de Atelier, los cambios y la web entera. Claude te devuelve la web cambiada: **6. Interno › Avanzado** › pegar › Aplicar › «Mandar propuesta».
+1. Ficha del cliente › **Crear su web**. Sale ya con lo que probaron y con las fotos, el programa y la fecha que hayan subido en su página. Pon la dirección (`maria-y-pablo`).
+2. Cuando paguen: **Publicar** (arriba).
 
-Cuando la aprueben, el siguiente paso dice «Publícala»: **Publicar**.
+## Completa (2 rondas de cambios)
 
-## Atelier (a medida)
+1. Cuando pidan cosas en su página, sale «Crea su web». Lo que pidieron antes de la primera versión es el encargo: lo ves en el editor, en **4. Propuestas y cambios**.
+2. **Mandar propuesta** (arriba). La ven en su página y dicen «Me la quedo» o piden cambios (las rondas se cuentan solas).
+3. Para hacer los cambios:
+   - Si son pequeños, en el editor. Luego «Hecho» en cada cambio y «Mandar propuesta» otra vez.
+   - Si prefieres que los haga Claude: **4. Propuestas y cambios › Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Lleva todo: lo que escribieron al reservar, las notas del pedido y del cliente, lo hablado con ellos, los cambios y la web entera. Claude te devuelve la web cambiada: **6. Interno › Avanzado** › pegar › Aplicar › «Mandar propuesta».
+4. «Me la quedo» › pagan › **Publicar**.
 
-Al pagar, en su seguimiento la pareja ve unas **preguntas guiadas** (cómo se la imaginan, colores, referencias, algo suyo, lo que no quieren). Sus respuestas te llegan por email y salen en el editor, en **4. Propuestas y cambios › Lo que nos han contado**.
+## Atelier (a medida, desde 249 €)
 
-1. Crea su web como en Esencial (con el estilo que más se parezca).
+Como Completa, con 3 rondas. Al elegir Atelier te queda una tarea para hablar con ellos: el precio es «desde», así que si el diseño cuesta más, acordadlo antes de que paguen y apúntalo en las notas del pedido.
+
+1. Crea su web con el estilo que más se parezca.
 2. **Pedir a Claude** › Copiar › pégalo en el chat del proyecto. Si cabe en una plantilla, Claude te da la web cambiada para pegarla en Avanzado; si hace falta un diseño nuevo, lo prepara en el repositorio y te dice cómo se llama.
-3. «Mandar propuesta» (marca sus respuestas como tenidas en cuenta) › cambios › Publicar, como en Completa.
+3. «Mandar propuesta» › cambios › «Me la quedo» › pagan › Publicar, como en Completa.
 
 ## Su dirección (maria-y-pablo.weddingwebstudio.es)
 

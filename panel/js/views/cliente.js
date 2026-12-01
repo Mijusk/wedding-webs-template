@@ -12,7 +12,7 @@ export default async function cliente(ctx) {
   const { el, params, staff, setTitle, go } = ctx;
   const id = params.id;
   const [c, orders, invoices, products, activities] = await Promise.all([
-    db.one("clients", { select: "*,weddings(id,slug,status,wedding_date,template),leads(id,names,status)", id: `eq.${id}` }),
+    db.one("clients", { select: "*,weddings(id,slug,status,wedding_date,template),leads(id,names,status,tier,reserved_at,phone,email)", id: `eq.${id}` }),
     db.select("orders", { select: "*,order_lines(*,product:product_id(code,name,revision_rounds)),payments(*)", client_id: `eq.${id}`, order: "created_at.desc" }),
     db.select("invoices", { select: "id,full_number,kind,status,total_cents,issued_at,order_id,provider,corrects_invoice_id", client_id: `eq.${id}`, order: "created_at.asc" }).catch(() => []),
     db.select("products", { select: "*", active: "is.true", order: "sort" }),
@@ -23,12 +23,15 @@ export default async function cliente(ctx) {
   // Siguiente paso (panel/js/siguiente.js) con su pedido y su web.
   const live = currentOrder(orders);
   const wed = (live?.wedding_id && c.weddings?.find((x) => x.id === live.wedding_id)) || c.weddings?.[0] || null;
-  const [photoCount, proposals, requests] = wed ? await Promise.all([
-    db.select("wedding_assets", { select: "id", wedding_id: `eq.${wed.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0),
-    db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wed.id}`, order: "number.desc" }).catch(() => []),
-    db.select("change_requests", { select: "status,created_at", wedding_id: `eq.${wed.id}` }).catch(() => []),
-  ]) : [0, [], []];
-  const step = nextStep({ lead: c.leads?.[0] || null, client: c, order: live, wedding: wed, hasPhotos: photoCount > 0, proposals, requests });
+  // Lo que piden en su página va con su pedido (también antes de que exista su web).
+  const [photoCount, proposals, requests] = await Promise.all([
+    wed ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wed.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
+    wed ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wed.id}`, order: "number.desc" }).catch(() => []) : [],
+    live ? db.select("change_requests", { select: "kind,message,status,created_at", order_id: `eq.${live.id}` }).catch(() => []) : [],
+  ]);
+  // Su contacto: el que reservó una tarifa, si hay varios.
+  const lead = c.leads?.find((l) => l.tier) || c.leads?.[0] || null;
+  const step = nextStep({ lead, client: c, order: live, wedding: wed, hasPhotos: photoCount > 0, proposals, requests });
   let typed = false; // datos de facturación a medias
   const reload = async () => {
     const kept = typed ? [...new FormData($("[data-billing]", el))] : [];
@@ -82,12 +85,15 @@ export default async function cliente(ctx) {
     </div>`;
   };
 
-  const payBtn = live ? html`<button class="btn btn--primary" type="button" data-track="${live.id}">Mandar el enlace para pagar</button>` : "";
+  // Mandarles su enlace: con pedido, el de su pedido; sin él (reservaron una tarifa), se crea solo al pulsar.
+  const sendLink = live ? html`<button class="btn btn--primary" type="button" data-track="${live.id}">${raw(icons.whatsapp)} Mandarles su enlace</button>`
+    : lead?.tier ? html`<button class="btn btn--primary" type="button" data-send-link>${raw(icons.whatsapp)} Mandarles su enlace</button>` : "";
   const stepButtons = {
+    whatsapp: sendLink,
     "nuevo-pedido": html`<button class="btn btn--primary" type="button" data-new-order>Nuevo pedido</button>`,
-    "enlace-pago": payBtn,
-    "apuntar-pago": live ? html`<button class="btn" type="button" data-pay="${live.id}">Apuntar un pago</button>` : "",
-    "crear-web": html`<a class="btn btn--primary" href="#/bodas/nueva?cliente=${c.id}${openOrder ? `&pedido=${openOrder.id}` : ""}">Crear su web</a>`,
+    "enlace-pago": sendLink,
+    "apuntar-pago": live ? html`<button class="btn ${step.key === "pago-avisado" ? "btn--primary" : ""}" type="button" data-pay="${live.id}">Apuntar el pago</button>` : "",
+    "crear-web": html`<a class="btn ${step.key === "esperando" ? "" : "btn--primary"}" href="#/bodas/nueva?cliente=${c.id}${openOrder ? `&pedido=${openOrder.id}` : ""}">Crear su web</a>`,
     "ir-fotos": wed ? html`<a class="btn btn--primary" href="#/bodas/${wed.id}">Abrir su web en el editor</a>` : "",
     "abrir-web": wed ? html`<a class="btn" href="#/bodas/${wed.id}">Ver su web</a>` : "",
   };
@@ -114,7 +120,7 @@ export default async function cliente(ctx) {
       <div class="stack">
         <section class="panel-block">
           ${partHead(1, "Pedido y pago", "La tarifa que han contratado, lo que han pagado, sus facturas y el enlace a su seguimiento.")}
-          ${orders.length ? orders.map((o) => orderCard(o)) : html`<p class="empty"><strong>Sin pedidos.</strong>Crea uno con «Nuevo pedido» cuando confirmen la tarifa.</p>`}
+          ${orders.length ? orders.map((o) => orderCard(o)) : lead?.tier ? html`<p class="empty"><strong>Sin pedidos todavía.</strong>Se crea solo, con la tarifa que eligieron, al mandarles su enlace.</p>` : html`<p class="empty"><strong>Sin pedidos.</strong>Crea uno con «Nuevo pedido» cuando sepas qué tarifa quieren.</p>`}
         </section>
 
         <section class="panel-block">
@@ -176,23 +182,52 @@ export default async function cliente(ctx) {
     try { await db.remove("clients", { id: `eq.${id}` }); typed = false; go("/clientes"); } catch (e) { fail(e); }
   });
 
+  // Mandarles su enlace sin pedido: reservaron una tarifa, así que el pedido se crea solo con ella.
+  $$("[data-send-link]", el).forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const r = await db.rpc("panel_reservation_order", { p_lead_id: lead.id });
+      if (!r?.ok) {
+        b.disabled = false;
+        return toast(r?.error === "tarifa" ? "La tarifa que eligieron ya no está activa: crea su pedido con «Nuevo pedido»." : "No se ha podido crear su pedido.", { error: true });
+      }
+      if (r.created) toast(`Pedido ${r.number} creado con la tarifa que eligieron.`, { timeout: 6000 });
+      await reload();
+      $(`[data-track="${r.order_id}"]`, el)?.click();
+    } catch (e) { b.disabled = false; fail(e); }
+  }));
+
+  // Nuevo pedido: la tarifa que eligieron ya puesta. El precio es el de la tarifa (IVA incluido); solo
+  // en las de precio «desde» (Atelier) se apunta el acordado. Con una sola web, se enlaza sola.
   $$("[data-new-order]", el).forEach((nb) => nb.addEventListener("click", async () => {
+    const plans = products.filter((p) => p.kind === "plan");
+    const chosen = plans.find((p) => p.code === lead?.tier) || plans[0];
+    const weds = c.weddings || [];
     const data = await formDialog({
       title: "Nuevo pedido", submit: "Crear pedido",
       body: html`<div class="form">
-        <div class="field"><label for="o-prod">Tarifa</label><select id="o-prod" name="product">${products.map((p) => html`<option value="${p.id}">${p.name} · ${fmtMoney(p.price_cents)}${p.price_is_from ? " (desde)" : ""}</option>`)}</select></div>
-        <div class="field"><label for="o-price">Precio final con IVA (€)</label><input id="o-price" name="price" inputmode="decimal" placeholder="Vacío = precio de la tarifa"><span class="hint">Para «A medida», pon aquí el precio acordado.</span></div>
-        <div class="field"><label for="o-wed">Boda</label><select id="o-wed" name="wedding"><option value="">—</option>${(c.weddings || []).map((w) => html`<option value="${w.id}">/b/${w.slug}</option>`)}</select></div>
+        <div class="field"><label for="o-prod">Tarifa</label><select id="o-prod" name="product">${plans.map((p) => html`<option value="${p.id}" ${p.id === chosen?.id ? "selected" : ""}>${p.name} · ${p.price_is_from ? "desde " : ""}${fmtMoney(p.price_cents)}</option>`)}</select>
+          ${lead?.tier && chosen?.code === lead.tier ? html`<span class="hint">La que eligieron ellos.</span>` : ""}</div>
+        <div class="field" data-price-field><label for="o-price">Precio acordado (€)</label><input id="o-price" name="price" inputmode="decimal" placeholder="Vacío = el precio de partida"></div>
+        ${weds.length > 1 ? html`<div class="field"><label for="o-wed">Su web</label><select id="o-wed" name="wedding">${weds.map((w) => html`<option value="${w.id}">/b/${w.slug}</option>`)}</select></div>` : ""}
+        ${weds.length === 1 ? html`<p class="hint">Se enlaza con su web /b/${weds[0].slug}.</p>` : ""}
       </div>`,
+      onOpen: (form) => {
+        const sync = () => { form.querySelector("[data-price-field]").hidden = !products.find((x) => x.id === form.product.value)?.price_is_from; };
+        form.product.addEventListener("change", sync);
+        sync();
+      },
     });
     if (!data) return;
     const p = products.find((x) => x.id === data.get("product"));
-    const price = String(data.get("price")).trim() ? Math.round(Number(String(data.get("price")).replace(",", ".")) * 100) : p.price_cents;
+    const typedPrice = p.price_is_from ? String(data.get("price") || "").trim() : "";
+    const price = typedPrice ? Math.round(Number(typedPrice.replace(",", ".")) * 100) : p.price_cents;
     if (!Number.isFinite(price) || price < 0) return toast("El precio no es un número válido.", { error: true });
     try {
-      const [o] = await db.insert("orders", { client_id: id, wedding_id: data.get("wedding") || null, lead_id: c.leads?.[0]?.id || null, status: "pendiente_pago" });
+      const [o] = await db.insert("orders", { client_id: id, wedding_id: data.get("wedding") || weds[0]?.id || null, lead_id: lead?.id || null, status: "pendiente_pago" });
       await db.insert("order_lines", { order_id: o.id, product_id: p.id, description: `Web de boda · ${p.name}`, unit_price_cents: price, vat_rate_bp: p.vat_rate_bp });
-      toast(`Pedido ${o.number} creado. Con «Enlace para la pareja» les mandas dónde pagar y ver cómo va.`, { timeout: 7000 });
+      toast(`Pedido ${o.number} creado. Mándales su enlace: ahí ven su web, piden cambios y pagan al final.`, { timeout: 8000,
+        action: "Mandarles su enlace", onAction: () => $(`[data-track="${o.id}"]`, el)?.click() });
       reload();
     } catch (e) { fail(e); }
   }));
@@ -213,7 +248,7 @@ export default async function cliente(ctx) {
       ? `¡Hola! Aquí tenéis vuestra página, sin contraseña: ${url}\n\nAhí veis cómo va vuestra web, nos pedís cambios y subís vuestras fotos, el programa del día y hasta qué fecha pueden confirmar los invitados. Cuando esté como queréis, pagáis desde ahí (${fmtMoney(due)}).`
       : `¡Hola! Aquí veis cómo va vuestra web de boda y las versiones que os mandamos, sin contraseña: ${url}\n\nAhí podéis pedirnos cambios y subir vuestras fotos, el programa del día y hasta qué fecha pueden confirmar los invitados.`;
     const dlg = showDialog(html`<div class="dlg"><h2>Enlace para la pareja</h2>
-      <p class="muted">Su página de seguimiento: ven el pedido${due > 0 ? ", pueden pagar" : ""}, las propuestas que les mandes, y piden cambios o aprueban. Código <b>${pretty(o.tracking_code)}</b>.</p>
+      <p class="muted">Su página, sin contraseña: ven su web y las versiones que les mandes, piden cambios, suben sus fotos y sus datos${due > 0 ? ", y pagan al final" : ""}. Código <b>${pretty(o.tracking_code)}</b>.</p>
       <div class="link-box"><input readonly value="${url}"><button class="btn btn--small" type="button" data-copy>Copiar</button></div>
       <div class="btn-row"><a class="btn btn--small btn--primary" href="${waLink(c.phone, msg) || `https://wa.me/?text=${encodeURIComponent(msg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Mandar por WhatsApp</a>
         <a class="btn btn--small" href="${url}" target="_blank" rel="noopener">Abrir</a></div>

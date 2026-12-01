@@ -44,28 +44,34 @@ export default async function lead(ctx) {
 
   // Siguiente paso: si ya es cliente, lo que toca con su pedido y su web.
   const wedding = weddings[0] || null;
-  const [client, orders, photoCount, proposals, requests, info] = await Promise.all([
+  const [client, orders, photoCount, proposals, info] = await Promise.all([
     l.client_id ? db.one("clients", { select: "id,display_name,phone", id: `eq.${l.client_id}` }).catch(() => null) : null,
-    l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
+    l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,approved_at,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
     wedding ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wedding.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
     wedding ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wedding.id}`, order: "number.desc" }).catch(() => []) : [],
-    wedding ? db.select("change_requests", { select: "status,created_at", wedding_id: `eq.${wedding.id}` }).catch(() => []) : [],
     sectionInfo().catch(() => ({})),
   ]);
   const ord = currentOrder(orders);
+  // Lo que piden en su página va con su pedido (también antes de que exista su web).
+  const requests = ord ? await db.select("change_requests", { select: "kind,message,status,created_at", order_id: `eq.${ord.id}` }).catch(() => []) : [];
   const trackUrl = ord?.tracking_code ? `${siteUrl()}/seguimiento/${ord.tracking_code.slice(0, 4)}-${ord.tracking_code.slice(4)}` : "";
   const step = nextStep({ lead: l, client, order: ord, wedding, hasPhotos: photoCount > 0, proposals, requests });
   const clientLink = l.client_id ? `#/clientes/${l.client_id}` : null;
   const weddingLink = wedding ? `#/bodas/${wedding.id}` : null;
   const goWedding = weddingLink ? html`<a class="btn btn--primary" href="${weddingLink}">Abrir su web en el editor</a>` : "";
+  // Mandarles su enlace: el mensaje «Reserva recibida» ya lo lleva (y crea su pedido si aún no lo tienen).
+  const sendLink = l.phone ? html`<button class="btn btn--primary" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} Mandarles su enlace</button>`
+    : l.email ? html`<button class="btn btn--primary" type="button" data-contact="email">${raw(icons.mail)} Mandarles su enlace</button>` : "";
+  const linkStep = step.key === "enlace";
   const stepButtons = {
-    whatsapp: l.phone ? html`<button class="btn btn--primary" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} WhatsApp</button>` : "",
-    email: l.email ? html`<button class="btn ${l.phone ? "" : "btn--primary"}" type="button" data-contact="email">${raw(icons.mail)} Email</button>` : "",
+    whatsapp: l.phone ? html`<button class="btn btn--primary" type="button" data-contact="whatsapp">${raw(icons.whatsapp)} ${linkStep ? "Mandarles su enlace" : "WhatsApp"}</button>` : "",
+    email: l.email ? html`<button class="btn ${l.phone ? "" : "btn--primary"}" type="button" data-contact="email">${raw(icons.mail)} ${linkStep && !l.phone ? "Mandarles su enlace" : "Email"}</button>` : "",
     convertir: html`<button class="btn btn--primary" type="button" data-convert>Convertir en cliente</button>`,
     "proxima-accion": html`<button class="btn" type="button" data-focus-next>Apuntar la próxima acción</button>`,
     "nuevo-pedido": clientLink ? html`<a class="btn btn--primary" href="${clientLink}">Crear su pedido en su ficha</a>` : "",
-    "enlace-pago": clientLink ? html`<a class="btn btn--primary" href="${clientLink}">Ir a su pedido</a>` : "",
-    "crear-web": html`<a class="btn btn--primary" href="#/bodas/nueva?${ord ? `pedido=${ord.id}` : `lead=${l.id}`}">Crear su web</a>`,
+    "enlace-pago": sendLink || (clientLink ? html`<a class="btn btn--primary" href="${clientLink}">Ir a su pedido</a>` : ""),
+    "apuntar-pago": clientLink ? html`<a class="btn ${step.key === "pago-avisado" ? "btn--primary" : ""}" href="${clientLink}">Apuntar el pago en su ficha</a>` : "",
+    "crear-web": html`<a class="btn ${step.key === "esperando" ? "" : "btn--primary"}" href="#/bodas/nueva?${ord ? `pedido=${ord.id}` : `lead=${l.id}`}">Crear su web</a>`,
     "ir-fotos": goWedding, "ver-cambios": goWedding, "mandar-propuesta": goWedding, publicar: goWedding, recordar: goWedding,
     "abrir-web": weddingLink ? html`<a class="btn" href="${weddingLink}">Ver su web</a>` : "",
   };
@@ -272,9 +278,11 @@ async function contact(kind, l, staff, reload, link = "") {
     return;
   }
   // Una reserva sin pedido: se crea ahora con la tarifa que reservaron, así el mensaje lleva su enlace
-  // (ahí ven cómo va, piden cambios, suben fotos, programa y fecha límite, y pagan).
+  // (ahí ven su web, piden cambios, suben fotos, programa y fecha límite, y pagan al final). También si
+  // los hiciste clientes a mano: con la tarifa que eligieron no hace falta crear el pedido.
   let created = null;
-  if (!link && l.reserved_at && l.tier) {
+  const wantsIt = l.reserved_at || ["esperando_pago", "ganado"].includes(l.status);
+  if (!link && wantsIt && l.tier) {
     try {
       const r = await db.rpc("panel_reservation_order", { p_lead_id: l.id });
       if (r?.ok && r.tracking_code) {
@@ -285,7 +293,7 @@ async function contact(kind, l, staff, reload, link = "") {
   }
   if (created) toast(`Pedido ${created} creado: el mensaje ya lleva su enlace.`, { timeout: 6000 });
   const options = MENSAJES;
-  const pick = l.reserved_at ? "reserva" : l.status === "nuevo" ? "prueba" : "seguimiento";
+  const pick = l.reserved_at || (wantsIt && link) ? "reserva" : l.status === "nuevo" ? "prueba" : "seguimiento";
   const data = await formDialog({
     title: kind === "whatsapp" ? "Escribir por WhatsApp" : "Escribir un email",
     submit: kind === "whatsapp" ? "Abrir WhatsApp" : "Abrir el email",

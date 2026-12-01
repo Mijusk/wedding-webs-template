@@ -7,28 +7,35 @@ Leyenda de «dónde se guarda»: `leads`, `clients`, `orders`, `weddings`… son
 ## El camino de cada pareja
 
 1. **Contacto** (`leads`): prueba su web en el escaparate o la apuntas tú.
-2. **Cliente** (`clients`) + **pedido** (`orders`): cuando contratan. El pedido tiene la tarifa y los pagos.
-3. **Boda** (`weddings`): su web. Se crea desde el cliente (o desde el contacto) y se enlaza al pedido.
-4. **Seguimiento** (`/seguimiento/CÓDIGO`): la pareja paga, ve las propuestas, las aprueba o pide cambios (`wedding_proposals`, `change_requests`).
+2. **Cliente** (`clients`) + **pedido** (`orders`): al mandarles su enlace tras reservar, se crean solos con la tarifa que eligieron (`panel_reservation_order`). El pedido tiene la tarifa y los pagos.
+3. **Seguimiento** (`/seguimiento/CÓDIGO`): la pareja ve su web, sube fotos, programa y fecha límite, pide cambios (`change_requests`), cambia de tarifa, dice «Me la quedo» y paga al final.
+4. **Boda** (`weddings`): su web. Se crea desde el cliente (o desde el contacto) y se enlaza al pedido. Lo que pidieron antes en su página pasa a ella.
 5. **Panel de la pareja** (`/pareja/`): invitados y respuestas (`couple_users`, `guest_groups`, `rsvp_responses`).
 
 ## Siguiente paso (sale arriba en contacto, cliente y boda)
 
-Lo calcula `panel/js/siguiente.js` con el estado de verdad (pedido, pagos, fotos, propuestas, cambios):
+Lo calcula `panel/js/siguiente.js` con el estado de verdad (contacto, pedido, pagos, su web, fotos, propuestas y cambios), así las tres pantallas dicen lo mismo. Pagan **al final**. Las pruebas están en `tests/unit/siguiente-paso.test.js`: si cambias el recorrido, cambia las dos cosas y esta tabla.
 
 | Situación | Lo que sale | Botón |
 | --- | --- | --- |
 | Contacto nuevo sin hablar | Escríbeles | WhatsApp / Email |
-| Ha reservado o espera pagar, sin ficha de cliente | Hazlos clientes | Convertir en cliente |
-| Cliente sin pedido | Crea su pedido | Nuevo pedido |
-| Pedido sin pagar del todo | Falta el pago | Mandar el enlace para pagar · Apuntar un pago |
+| Ha reservado una tarifa (con o sin ficha de cliente), sin pedido | Mándales su enlace | Mandarles su enlace (crea su pedido solo) |
+| Quieren su web pero no sabemos la tarifa | Hazlos clientes | Convertir en cliente |
+| Cliente sin pedido ni tarifa | Crea su pedido | Nuevo pedido |
+| Con su enlace, sin web y sin pedirnos nada | Esperando a la pareja | Mandarles su enlace · Crear su web |
+| Con su enlace, sin web, y han pedido cosas en su página | Crea su web | Crear su web |
+| Su web, sin versión aún, con lo que pidieron | Manda la propuesta | Ver lo que piden · Mandar propuesta |
+| Cambios pedidos sin hacer | Tiene cambios pendientes | Ver lo que piden |
+| Cambios hechos sobre la última versión | Manda la propuesta | Mandar propuesta |
+| Versión mandada, sin respuesta | Esperando a la pareja | Recordárselo por WhatsApp |
+| «Me la quedo» (o Esencial) sin pagar | Falta el pago | Mandarles su enlace · Apuntar el pago |
+| Dicen «Ya hemos pagado» por Bizum o transferencia | Dicen que ya han pagado | Apuntar el pago |
 | Pagado y sin web | Crea su web | Crear su web |
-| Web con las fotos de ejemplo | Sube sus fotos | Ir a Fotos |
-| Cambios pedidos sin hacer | Tiene cambios pendientes | Ver los cambios |
-| Completa o Atelier, sin propuesta (o con cambios ya hechos) | Manda la propuesta | Mandar propuesta |
-| Propuesta mandada, sin respuesta | Esperando a la pareja | Recordárselo por WhatsApp |
-| Esencial con fotos, o propuesta aprobada | Publícala | Publicar |
+| Pagado, con las fotos de ejemplo | Faltan sus fotos | Mandarles su enlace · Ir a Fotos |
+| Pagado y con sus fotos | Publícala | Publicar |
 | Publicada y nada pendiente | Todo hecho | Abrir su web |
+
+Sus preguntas desde «Escribidnos» (`kind = consulta`) no cuentan como cambios: te llegan por email y como tarea.
 
 ## Contacto (`#/leads/<id>`)
 
@@ -59,7 +66,8 @@ Lo calcula `panel/js/siguiente.js` con el estado de verdad (pedido, pagos, fotos
 | Cómo los llamamos, email, teléfono | Datos de contacto | `clients` | Buscador, emails automáticos, WhatsApp del seguimiento |
 | Nombre o razón social, NIF, dirección, CP, ciudad, provincia, país | Para la factura | `clients` | Facturas (se copian al emitir) |
 | Notas del cliente | Lo que conviene recordar | `clients.notes` | **Ahora también:** editor de la boda (4) y «Pedir a Claude» (antes solo aquí) |
-| Nuevo pedido (tarifa, precio, boda) | Crea el pedido | `orders`, `order_lines` | Seguimiento, cobros, facturas, rondas de cambios |
+| Nuevo pedido (tarifa, y precio solo en Atelier) | Crea el pedido a mano. La tarifa sale ya puesta con la que eligieron; el precio es el de la tarifa, IVA incluido. Con una sola web, se enlaza sola | `orders`, `order_lines` | Seguimiento, cobros, facturas, rondas de cambios |
+| Mandarles su enlace | WhatsApp con su página. Si reservaron y aún no hay pedido, lo crea con su tarifa | `orders.tracking_code` | Seguimiento |
 | Notas del pedido | Lo acordado (extras, precio especial…) | `orders.notes` | **Nuevo:** antes no se veía ni se podía escribir en ningún sitio. Ahora se escribe en el pedido y sale en el editor de la boda (4) y en «Pedir a Claude» |
 | Estado del pedido | Pendiente de pago, pagado, en producción… | `orders.status` | Seguimiento, Inicio («Webs por entregar») |
 | Enlace para la pareja | Su página de seguimiento | `orders.tracking_code` | WhatsApp, emails |
