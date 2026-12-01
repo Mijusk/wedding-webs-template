@@ -74,7 +74,9 @@ export async function signedUploadUrl(bucket, path) {
   return `${config().url}/storage/v1${data.url}`;
 }
 export const publicObjectUrl = (bucket, path) => `${config().url}/storage/v1/object/public/${bucket}/${path}`;
-export const removeObject = (bucket, path) => request(`/storage/v1/object/${bucket}/${path}`, { method: "DELETE" });
+// Borra con la lista de rutas en el cuerpo (como supabase-js): un DELETE sin cuerpo pero con
+// Content-Type JSON lo rechaza Storage («Body cannot be empty…») y la foto se quedaba en el cubo.
+export const removeObject = (bucket, path) => request(`/storage/v1/object/${bucket}`, { method: "DELETE", body: { prefixes: [path] } });
 
 // Si la foto ya está subida (el cubo es público): su tamaño y tipo, o null.
 export async function publicObjectHead(bucket, path) {

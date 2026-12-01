@@ -295,7 +295,7 @@ function reviewBlock(code, p, paid, latest) {
           <button type="button" data-device="movil" aria-pressed="${String(ui.device === "movil")}">Móvil</button>
           <button type="button" data-device="ordenador" aria-pressed="${String(ui.device === "ordenador")}">Ordenador</button></div>
       </div>
-      ${isAlt ? html`<p class="viewer__alt"><span>Así quedaría en <b>${styleById(ui.view.slice(7))?.name}</b> con vuestros datos (las fotos son de ejemplo).</span>
+      ${isAlt ? html`<p class="viewer__alt"><span>Así quedaría en <b>${styleById(ui.view.slice(7))?.name}</b> ${p.photos?.length ? "con vuestros datos y vuestras fotos." : "con vuestros datos (las fotos son de ejemplo)."}</span>
         <span class="btn-row"><button class="btn btn--small btn--primary" type="button" data-pick="${ui.view.slice(7)}">Quiero este estilo</button>
         <button class="btn btn--small" type="button" data-view="${views[0]}">Volver a la mía</button></span></p>` : ""}
       <div class="viewer__stage" data-device="${ui.device}"><div class="viewer__frame"><iframe title="Vuestra web" data-frame></iframe></div></div>
