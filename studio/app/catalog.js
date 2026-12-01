@@ -21,14 +21,17 @@ export async function applyLivePrices(studio) {
   try {
     const res = await fetch("/api/productos", { signal: AbortSignal.timeout?.(8000) });
     if (!res.ok) return false;
-    const { products = [], pagos = false } = await res.json();
+    const { products = [], pagos = false, lanzamiento = null } = await res.json();
     let changed = false;
+    // Precio de lanzamiento (las primeras parejas de diciembre): cuántas plazas quedan.
+    studio.launch = lanzamiento?.active ? lanzamiento : null;
     for (const tier of studio.pricing?.tiers || []) {
       const p = products.find((x) => x.code === tier.id);
       if (!p) continue;
       const euros = p.price_cents / 100;
       tier.price = [euros, p.price_is_from ? null : euros];
       tier.checkout = Boolean(pagos && p.online_checkout); // se puede pagar al momento (Stripe)
+      tier.launch = Boolean(p.launch); // precio de lanzamiento (sin precio tachado: no se enseña el normal)
       changed = true;
     }
     return changed;

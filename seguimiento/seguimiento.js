@@ -185,6 +185,7 @@ function show(code, p, payments, poll) {
       ${stage !== "cerrado" && stage !== "publicada" ? todoBlock(p) : ""}
 
       ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
+      ${stage === "pagar" ? exampleBlock(p) : ""}
       ${stage === "pagar" ? dataBlock(code, p) : ""}
       ${stage === "pagar" ? tierBlock(p, stage) : ""}
       ${stage === "publicada" ? html`<section class="keep keep--done" id="publicada"><h2>¡Vuestra web ya está en internet!</h2>
@@ -198,6 +199,7 @@ function show(code, p, payments, poll) {
         <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
         ${changesBlock(p, paid, latest)}` : ""}
       ${stage === "revisar" || stage === "aprobada" ? dataBlock(code, p) : ""}
+      ${stage === "revisar" ? exampleBlock(p) : ""}
       ${stage === "revisar" ? tierBlock(p, stage) : ""}
 
       <div class="track__grid">
@@ -208,6 +210,7 @@ function show(code, p, payments, poll) {
             <button class="btn" type="button" data-panel>Mandadme el enlace a mi email</button>
             <p class="small" data-panel-msg role="status" style="margin-top:8px"></p></section>` : ""}
           ${orderBlock(code, p, paid)}
+          ${stage === "aprobada" || stage === "publicada" ? exampleBlock(p, true) : ""}
           <section class="panel-block" id="dudas"><h2>¿Dudas?</h2>
             <p class="small muted" style="margin-bottom:12px">Escribidnos lo que sea y os contestamos enseguida.</p>
             <div class="btn-row">
@@ -469,6 +472,30 @@ const KIND = { cambio: "Cambio de diseño", correccion: "Datos o erratas", consu
 const roundsText = (n) => (n === 0 ? "Tal cual, sin cambios de diseño" : n == null ? "Cambios de diseño" : n === 1 ? "1 ronda de cambios de diseño" : `${n} rondas de cambios de diseño`);
 const tierPrice = (o) => `${o.from ? "desde " : ""}${fmtMoney(o.price_cents)}`;
 
+// «Podéis enseñar nuestra web como ejemplo»: 10 € menos antes de pagar (con precio de lanzamiento).
+// Lo que significa lo acordamos con Luis: web de WeddingWebs, Instagram y anuncios; nunca invitados ni
+// contactos; nombres cambiados salvo que quieran los suyos; se puede quitar cuando quieran.
+function exampleBlock(p, side = false) {
+  const e = p.lanzamiento?.example;
+  if (!e?.available) return "";
+  const off = e.unpaid && e.discount_cents > 0 ? e.discount_cents : 0;
+  const eur = (c) => (c % 100 ? fmtMoney(c) : `${c / 100} €`);
+  return html`<section class="${side ? "panel-block" : "example"}" id="ejemplo" aria-labelledby="example-t">
+    <h2 id="example-t">${off && !e.on ? `¿Nos dejáis enseñarla? ${eur(off)} menos` : "Vuestra web como ejemplo"}</h2>
+    <label class="example__check"><input type="checkbox" data-example ${e.on ? "checked" : ""}>
+      <span>Podéis enseñar nuestra web como ejemplo${off ? html` <b>(${eur(off)} menos)</b>` : ""}</span></label>
+    <details class="example__what"><summary>¿Qué quiere decir?</summary>
+      <ul>
+        <li><b>Dónde:</b> en la web de WeddingWebs, en Instagram y en anuncios.</li>
+        <li><b>Qué:</b> capturas o un vídeo de vuestra web, con vuestras fotos y el diseño.</li>
+        <li><b>Nunca:</b> los datos de vuestros invitados ni vuestros teléfonos, emails o direcciones. Vuestros nombres los cambiamos por otros inventados (si preferís que salgan los vuestros, decídnoslo).</li>
+        <li><b>Cuando queráis</b> lo quitáis aquí o nos escribís: la quitamos de nuestra web, no la usamos en nada nuevo y borramos las publicaciones que nos pidáis.${e.unpaid ? " Si lo quitáis antes de pagar, el descuento se quita." : " No os cobramos nada por quitarlo."}</li>
+      </ul>
+      <p class="fine"><a href="/studio/legal.html#ejemplo" target="_blank" rel="noopener">Condiciones y privacidad</a></p>
+    </details>
+  </section>`;
+}
+
 function tierBlock(p, stage) {
   const t = p.tarifas;
   const options = t?.options || [];
@@ -485,7 +512,7 @@ function tierBlock(p, stage) {
       <span>No, queremos cambios: pasar a la ${back.name}</span><small>${tierPrice(back)} · ${roundsText(back.rounds).toLowerCase()}</small></button>` : ""}
     <div class="tiers__grid">${options.map((o) => html`<article class="tier${o.current ? " tier--current" : ""}">
       <h3>${o.name}${o.current ? html` <span class="tier__mine">La vuestra</span>` : ""}</h3>
-      <p class="tier__price">${tierPrice(o)}</p>
+      <p class="tier__price">${tierPrice(o)}${o.launch ? html` <span class="launch-tag">Precio de lanzamiento</span>` : ""}</p>
       <p class="tier__rounds">${roundsText(o.rounds)}</p>
       ${(o.includes || []).length ? html`<ul class="tier__list">${o.includes.slice(0, 3).map((x) => html`<li>${x}</li>`)}</ul>` : ""}
       ${o.current ? "" : o.blocked ? html`<p class="small muted">${why(o)}</p>`
@@ -501,7 +528,7 @@ function payBlock(code, p, payments, due, approved) {
   return html`<section class="pay" id="pago" aria-labelledby="pay-t">
     <div class="pay__head">
       <h2 id="pay-t">¡Es vuestra! Solo falta el pago</h2>
-      <p class="pay-box__amount">${fmtMoney(due)}</p>
+      <p class="pay-box__amount">${fmtMoney(due)}${p.lanzamiento?.launch ? html` <span class="launch-tag">Precio de lanzamiento</span>` : ""}</p>
       <p class="small muted">Cuando nos llegue, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos la factura.</p>
     </div>
     <div class="pay__ways">
@@ -692,6 +719,24 @@ function bind(code, p, latest, payments) {
     if (p.payable) { ui.mode = "pagar"; show(code, p, payments, 0); return scrollTo({ top: 0, behavior: "smooth" }); }
     toast("¡Es vuestra! Os mandamos la primera versión en cuanto esté.");
   }));
+  // Casilla «web de ejemplo»: se guarda al marcarla o quitarla.
+  $("[data-example]")?.addEventListener("change", async (ev) => {
+    const box = ev.currentTarget;
+    const si = box.checked;
+    box.disabled = true;
+    try {
+      const r = await api({ accion: "ejemplo", c: code, si });
+      seg("seg_ejemplo", { si });
+      const off = p.lanzamiento?.example?.unpaid && r.total_cents != null && r.total_cents !== p.total_cents;
+      toast(si ? (off ? `¡Gracias! Ahora son ${fmtMoney(r.total_cents)}.` : "¡Gracias! Lo tenemos apuntado.")
+        : "Hecho: no la enseñaremos como ejemplo.");
+      await start();
+    } catch {
+      box.checked = !si;
+      box.disabled = false;
+      toast("No se ha podido guardar. Probad otra vez.", { error: true });
+    }
+  });
   $("[data-back-review]")?.addEventListener("click", () => { ui.mode = "revisar"; show(code, p, payments, 0); $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
 
   // Cambiar de tarifa: Esencial, Completa o Atelier. A una con cambios, si ya dijeron «Me la quedo», vuelven a revisar.

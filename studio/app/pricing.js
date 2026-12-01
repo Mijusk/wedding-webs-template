@@ -19,12 +19,19 @@ export function setupPricing({ studio, templateUrl }) {
     <article class="tier${rec ? " tier--recommended" : ""}" data-tier="${esc(t.id)}">
       ${rec ? `<p class="tier__badge">${esc(badge)}</p>` : ""}
       <h3>${esc(t.name)}</h3>
-      <p class="tier__price">${esc(priceLabel(t.price, currency))}</p>
+      <p class="tier__price"><span class="tier__amount">${esc(priceLabel(t.price, currency))}</span><span class="tier__launch"${t.launch ? "" : " hidden"}>Precio de lanzamiento</span></p>
       <p class="tier__summary">${esc(t.summary)}</p>
       <ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
       <button class="btn${rec ? "" : " btn--ghost"}" type="button" data-pick="${esc(t.id)}" aria-pressed="false" aria-label="Reservar ${esc(t.name)}">Reservar</button>
     </article>`;
   }).join("");
+  $("#tiers").insertAdjacentHTML("beforebegin", '<p class="tiers__launch" id="lanzamiento" hidden></p>');
+  const launchBanner = () => {
+    const l = studio.launch, el = $("#lanzamiento");
+    el.hidden = !l;
+    if (l) el.textContent = `Precio de lanzamiento para las primeras parejas: quedan ${l.left} de ${l.plazas} plazas en diciembre.`;
+  };
+  launchBanner();
   const g = studio.guarantee;
   if (g?.enabled && g.title) $("#tiers").insertAdjacentHTML("afterend", `<p class="tiers__guarantee">${esc(g.title)}. <a href="legal.html#garantia">Condiciones de la garantía</a></p>`);
   if (studio.pricing.note) $("#tiers").insertAdjacentHTML("afterend", `<p class="fineprint tiers__note">${esc(fill(studio.pricing.note, studio.legal))}</p>`);
@@ -75,11 +82,14 @@ export function setupPricing({ studio, templateUrl }) {
   // Los precios de la base de datos llegan después de pintar la página: se cambian en su sitio.
   setupPricing.refresh = () => {
     for (const t of tiers) {
-      const price = $(`.tier[data-tier="${CSS.escape(t.id)}"] .tier__price`);
+      const price = $(`.tier[data-tier="${CSS.escape(t.id)}"] .tier__amount`);
       if (price) price.textContent = priceLabel(t.price, currency);
+      const tag = $(`.tier[data-tier="${CSS.escape(t.id)}"] .tier__launch`);
+      if (tag) tag.hidden = !t.launch;
       const opt = tierSel.querySelector(`option[value="${CSS.escape(t.id)}"]`);
       if (opt) opt.textContent = `${t.name} · ${priceLabel(t.price, currency)}`;
     }
+    launchBanner();
     syncCheckout();
   };
 

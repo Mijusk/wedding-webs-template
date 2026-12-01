@@ -25,6 +25,13 @@ Al publicar, la pareja queda dada de alta en **su panel** (`/pareja/`): invitado
 - **Quieren su web pero no sabemos la tarifa:** «Hazlos clientes» › en su ficha, «Nuevo pedido». La tarifa sale ya puesta si la eligieron; el precio es el de la tarifa (IVA incluido) y solo en Atelier apuntas el que acordéis. Después, «Mandarles su enlace».
 - Lo que acordéis (un extra, un precio especial) va en **Notas del pedido**, dentro del pedido.
 
+## Precio de lanzamiento y «web de ejemplo» (diciembre de 2026)
+
+- Las **10 primeras parejas** que reservan en diciembre pagan **Esencial 59 €** y **Completa 99 €** (IVA incluido; Atelier no cambia). El escaparate dice «Precio de lanzamiento · quedan N de 10 plazas», sin precio tachado. El pedido queda marcado (chip «Precio de lanzamiento» en su ficha) y conserva el precio aunque cambien entre Esencial y Completa.
+- En su página, la casilla **«Podéis enseñar nuestra web como ejemplo»**: 10 € menos si la marcan antes de pagar. Quiere decir capturas o vídeo de su web (sus fotos y el diseño) en nuestra web, Instagram y anuncios; nunca invitados ni contactos, y nombres inventados salvo que pidan los suyos.
+- Si la quitan: te llega un email y una tarea «Dejar de enseñar la web de … como ejemplo». Quítala de la web, no la uses en nada nuevo y borra lo publicado que pidan. Antes de pagar, el descuento se quita solo; después, no se cobra nada más.
+- Se cambia en el ajuste `lanzamiento` (activo, hasta, plazas, precios, ejemplo_cents). Para cortarlo antes: `update settings set value = jsonb_set(value, '{activo}', 'false') where key = 'lanzamiento';`
+
 ## Esencial (tal cual)
 
 Se entrega como la probaron, sin rondas de cambios (solo correcciones de datos). El siguiente paso va directo a «Falta el pago» y, cuando pagan, a «Publícala».

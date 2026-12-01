@@ -47,12 +47,16 @@ export default async function cliente(ctx) {
   const openOrder = orders.find((o) => !o.wedding_id && !["cancelado", "reembolsado"].includes(o.status));
   const paidOf = (o) => o.payments.filter((p) => ["pagado", "reembolso_parcial"].includes(p.status)).reduce((a, p) => a + p.amount_cents - p.refunded_cents, 0);
 
+  // Permiso para enseñar su web como ejemplo (casilla de su página): vigente si no lo quitaron después.
+  const exampleOn = (o) => Boolean(o.example_at && (!o.example_off_at || o.example_off_at < o.example_at));
   const orderCard = (o) => {
     const invs = invoices.filter((i) => i.order_id === o.id);
     const main = invs.find((i) => i.kind !== "rectificativa" && i.status === "emitida");
     const paid = paidOf(o);
     return html`<div class="panel-block order" style="margin-top:10px;background:var(--surface-2)" data-order-card="${o.id}">
-      <div class="block-title"><span>Pedido ${o.number} ${statusChip(o.status)}</span><b>${fmtMoney(o.total_cents)}</b></div>
+      <div class="block-title"><span>Pedido ${o.number} ${statusChip(o.status)}${o.launch ? html` <span class="tag tag--accent">Precio de lanzamiento</span>` : ""}</span><b>${fmtMoney(o.total_cents)}</b></div>
+      ${exampleOn(o) ? html`<p class="notice notice--ok small" style="margin:6px 0">Te dejan enseñar su web como ejemplo (web, Instagram y anuncios) desde el ${fmtDate(o.example_at)}. Sin invitados ni contactos, y con nombres inventados salvo que pidan los suyos.</p>`
+        : o.example_at ? html`<p class="notice small" style="margin:6px 0">Quitaron el permiso para enseñarla como ejemplo el ${fmtDate(o.example_off_at)}: no la uses en nada nuevo.</p>` : ""}
       <div class="rows">${o.order_lines.map((li) => html`<div class="row"><span class="row__title" style="font-weight:500">${li.description}${li.quantity > 1 ? ` × ${li.quantity}` : ""}</span><span class="row__side">${fmtMoney(li.total_cents)}</span></div>`)}</div>
       <p class="small muted" style="margin:8px 0">
         Pagado ${fmtMoney(paid)} de ${fmtMoney(o.total_cents)}
