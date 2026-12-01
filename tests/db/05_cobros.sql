@@ -123,7 +123,49 @@ begin
   assert (select title like 'Cobrar a %' from public.tasks where auto_key = 'publicar:' || oid and status = 'pendiente'),
     'FALLO: la tarea no dice cobrar antes de publicar';
   assert (select status from public.orders where id = oid) = 'pendiente_pago', 'FALLO: «Me la quedo» cambia el pedido';
+  assert (select total_cents from public.orders where id = oid) = 13900 and r -> 'repriced' = 'null'::jsonb,
+    'FALLO: con cambios de diseño pedidos tiene que seguir siendo Completa ' || r::text;
   raise notice 'OK antes de pagar: Bizum y transferencia, cambios, preguntas y «Me la quedo» con la tarea de cobrar antes de publicar';
+
+  -- «Me la quedo» sin cambios = Esencial (Luis, 1/12/2026). Completa sin cambios de diseño: paga 79 €.
+  r := public.api_checkout_start(base || '{"email":"sara@example.com","phone":"600222001","name":"Sara y Leo","tier":"con-cambios"}');
+  oid := (r ->> 'order_id')::uuid; code := r ->> 'tracking_code';
+  r := public.api_tracking_request(code, 'correccion', 'La ceremonia es a las 12:30.');
+  t := public.api_tracking(code);
+  assert (t -> 'keep_as_is' ->> 'total_cents')::int = 7900 and t -> 'keep_as_is' ->> 'code' = 'tal-cual',
+    'FALLO: corregir datos no es un cambio de diseño ' || coalesce(t -> 'keep_as_is', 'null')::text;
+  insert into public.weddings (slug, template, config) values ('sara-y-leo-prueba', 'clasica', '{}') returning id into wid;
+  update public.orders set wedding_id = wid where id = oid;
+  insert into public.wedding_proposals (wedding_id, order_id, number, template, config) values (wid, oid, 1, 'clasica', '{}');
+  r := public.api_tracking_approve(code, 1);
+  assert (r ->> 'ok')::boolean and (r ->> 'total_cents')::int = 7900 and r -> 'repriced' ->> 'to' is not null, 'FALLO: quedársela sin cambios ' || r::text;
+  assert (select x.total_cents = 7900 and pr.code = 'tal-cual' and ol.description like 'Web de boda · %'
+            from public.orders x join public.order_lines ol on ol.order_id = x.id join public.products pr on pr.id = ol.product_id
+           where x.id = oid), 'FALLO: el pedido no ha pasado a Esencial';
+  assert (select title like '%79,00%' from public.tasks where auto_key = 'publicar:' || oid and status = 'pendiente'), 'FALLO: la tarea no dice el precio nuevo';
+  assert public.api_tracking(code) -> 'keep_as_is' = 'null'::jsonb, 'FALLO: sigue ofreciendo el precio de quedársela';
+
+  -- Sin versión todavía: «Me la quedo» es quedársela tal cual la probaron (también a 79 €).
+  r := public.api_checkout_start(base || '{"email":"marta@example.com","phone":"600222002","name":"Marta y Joan","tier":"con-cambios"}');
+  oid := (r ->> 'order_id')::uuid; code := r ->> 'tracking_code';
+  assert public.api_tracking_approve(code, 1) ->> 'error' = 'propuesta', 'FALLO: aprobar una versión que no existe';
+  r := public.api_tracking_approve(code, null);
+  assert (r ->> 'ok')::boolean and (r ->> 'total_cents')::int = 7900, 'FALLO: quedársela tal cual sin versión ' || r::text;
+  assert (select approved_at is not null and total_cents = 7900 from public.orders where id = oid), 'FALLO: pedido tras quedársela tal cual';
+  assert (public.api_tracking_approve(code, null) ->> 'repetido')::boolean, 'FALLO: quedársela dos veces';
+
+  -- Un cambio de diseño que Luis marca «No se hará» no cuenta; uno de verdad, sí. Esencial no baja.
+  r := public.api_checkout_start(base || '{"email":"eva@example.com","phone":"600222003","name":"Eva y Hugo","tier":"con-cambios"}');
+  oid := (r ->> 'order_id')::uuid; code := r ->> 'tracking_code';
+  r := public.api_tracking_request(code, 'cambio', 'Otro color de fondo, por favor.');
+  assert public.api_tracking(code) -> 'keep_as_is' = 'null'::jsonb, 'FALLO: con un cambio pedido sigue ofreciendo Esencial';
+  update public.change_requests set status = 'descartado' where id = (r ->> 'id')::uuid;
+  assert (public.api_tracking(code) -> 'keep_as_is' ->> 'total_cents')::int = 7900, 'FALLO: un cambio descartado cuenta';
+  r := public.api_checkout_start(base || '{"email":"nora@example.com","phone":"600222004","name":"Nora y Iker","tier":"tal-cual"}');
+  assert public.api_tracking(r ->> 'tracking_code') -> 'keep_as_is' = 'null'::jsonb, 'FALLO: Esencial ofrece otro precio';
+  assert public.api_tracking_approve(r ->> 'tracking_code', null) ->> 'error' = 'propuesta', 'FALLO: Esencial sin versión se aprueba';
+  assert public.api_tracking('DEMA2345') -> 'keep_as_is' = 'null'::jsonb, 'FALLO: precio nuevo a quien ya ha pagado';
+  raise notice 'OK «Me la quedo» sin cambios: Completa pasa a Esencial (79 €); con cambios de diseño sigue a 139 €';
 end $$;
 reset role;
 

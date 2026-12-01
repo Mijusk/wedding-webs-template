@@ -99,6 +99,8 @@ const ui = { view: null, device: "movil", picked: null, mode: "revisar" };
 let previews = [];
 let keepWatch = null;
 const isPaidStatus = (s) => ["pagado", "en_produccion", "entregado"].includes(s);
+// Lo que pagan si se la quedan ahora: Completa sin cambios de diseño pedidos = Esencial (lo decide la base de datos).
+const keepPrice = (p) => (p.keep_as_is ? p.keep_as_is.total_cents : Math.max(p.total_cents - p.paid_cents, 0));
 
 function show(code, p, payments, poll) {
   app.removeAttribute("aria-busy");
@@ -182,7 +184,7 @@ function show(code, p, payments, poll) {
       </div>
     </div></main>
 
-    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar"><span class="keep-bar__text">${p.payable ? html`¿Os encanta? <b>${fmtMoney(due)}</b>` : "¿Os encanta así?"}</span>
+    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar"><span class="keep-bar__text">${p.payable ? html`¿Os encanta así? <b>${fmtMoney(keepPrice(p))}</b>` : "¿Os encanta así?"}</span>
       <button class="btn btn--primary" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button></div>` : ""}`);
 
   mountPreviews(code, p);
@@ -289,7 +291,10 @@ function reviewBlock(code, p, paid, latest) {
       ${changesBlock(p, paid, latest, true)}
       <section class="keep" aria-labelledby="keep-t">
         <h2 id="keep-t">¿Os encanta así?</h2>
-        <p>${latest ? `Si la versión ${latest.number} está perfecta, es vuestra.` : "Si ya os gusta tal cual, es vuestra."}${p.payable ? html` Pagáis al quedárosla: <b>${fmtMoney(due)}</b>.` : " La publicamos tal cual."}</p>
+        ${p.keep_as_is ? html`<p class="keep__price"><b>${fmtMoney(p.keep_as_is.total_cents)}</b> <s>${fmtMoney(due)}</s></p>
+          <p>${latest ? `Si os quedáis la versión ${latest.number} así, sin cambios de diseño,` : "Si os la quedáis tal cual la probasteis, sin cambios de diseño,"} es la web ${p.keep_as_is.name} y pagáis <b>${fmtMoney(p.keep_as_is.total_cents)}</b>.</p>
+          <p class="small muted">Si pedís cambios de diseño, sigue siendo ${p.keep_as_is.from}: ${fmtMoney(due)}${p.rounds?.included ? `, con hasta ${p.rounds.included} rondas` : ""}.</p>`
+        : html`<p>${latest ? `Si la versión ${latest.number} está perfecta, es vuestra.` : "Si ya os gusta tal cual, es vuestra."}${p.payable ? html` Pagáis al quedárosla: <b>${fmtMoney(due)}</b>.` : " La publicamos tal cual."}</p>`}
         <button class="btn btn--primary btn--big" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button>
         <p class="fine">No hace falta pedir cambios: este botón está siempre aquí.</p>
       </section>
@@ -312,6 +317,7 @@ function changesBlock(p, paid, latest, big = false) {
   return html`<section class="changes${big ? " changes--big" : ""}" id="cambios" aria-labelledby="req-t">
     <h2 id="req-t">¿Qué queréis cambiar?</h2>
     ${hint ? html`<p class="rounds">${hint}</p>` : ""}
+    ${p.keep_as_is && canChange ? html`<p class="rounds">Con cambios de diseño, vuestra web es ${p.keep_as_is.from} (${fmtMoney(p.total_cents - p.paid_cents)}). Si os la quedáis sin cambios, ${p.keep_as_is.name}: ${fmtMoney(p.keep_as_is.total_cents)}. Corregir datos y erratas no cuenta como cambio.</p>` : ""}
     <form class="form stack" data-request novalidate style="gap:12px">
       ${picked ? html`<p class="picked">Estilo elegido: <b>${picked.name}</b> <button type="button" class="btn btn--quiet btn--small" data-unpick aria-label="Quitar el estilo elegido">Quitar</button></p>` : ""}
       <div class="field"><label class="sr-only" for="req-msg">¿Qué queréis cambiar?</label>
@@ -351,6 +357,9 @@ function historyBlock(code, p, latest, stage) {
       text: pending ? "La estamos preparando con vuestros cambios. Os avisamos en cuanto esté."
         : p.promised_delivery_at ? html`Os la mandamos como tarde el ${fmtDateLong(p.promised_delivery_at)}.` : "Os avisamos en cuanto esté.",
     });
+  }
+  if (!latest && p.approved_at) {
+    items.splice(p.trial ? 1 : 0, 0, { title: "Os la quedasteis tal cual", text: html`<span class="status" data-s="hecha">El ${fmtDate(p.approved_at)}</span>`, state: "hecho" });
   }
   if (p.web?.published) items.push({ title: "Web publicada", text: "Ya está en internet.", state: "hecho" });
   return html`<section class="panel-block" aria-labelledby="hist-t">
@@ -409,7 +418,7 @@ function orderBlock(code, p, paid) {
   return html`<section class="panel-block"><h2>Vuestro pedido</h2>
     <div class="rows">${p.lines.map((l) => html`<div class="row"><span class="row__title" style="font-weight:500">${l.description}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</span><span class="row__side">${fmtMoney(l.total_cents)}</span></div>`)}
       <div class="row"><span class="row__title">Total (IVA incluido)</span><span class="row__side"><b>${fmtMoney(p.total_cents)}</b></span></div></div>
-    <p class="small muted" style="margin-top:6px">${paid ? `Pagado${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : "Se paga al quedárosla."}</p>
+    <p class="small muted" style="margin-top:6px">${paid ? `Pagado${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : p.keep_as_is ? `Se paga al quedárosla. Sin cambios de diseño: ${fmtMoney(p.keep_as_is.total_cents)} (${p.keep_as_is.name}).` : "Se paga al quedárosla."}</p>
     ${sections.length ? html`<p class="small muted" style="margin:14px 0 6px">Secciones</p><div class="chips">${sections.map((s) => html`<span class="tag">${s}</span>`)}</div>` : ""}
     ${p.invoices.length ? html`<p class="small muted" style="margin:14px 0 6px">Facturas</p><div class="rows">${p.invoices.map((f) => html`<div class="row">
       <a class="row__title" href="/api/factura?c=${code}&amp;n=${encodeURIComponent(f.number)}" target="_blank" rel="noopener">${f.number}</a>
@@ -536,16 +545,22 @@ function bind(code, p, latest, payments) {
   });
 
   // «Me la quedo»: con versión, la aprueban; sin pagar, pasan a pagar; pagada, la publicamos.
+  // Completa sin cambios de diseño: se la quedan como Esencial (más barata), también antes de la primera
+  // versión (tal cual la probaron en el escaparate).
   $$("[data-keep]").forEach((b) => b.addEventListener("click", async () => {
     const { confirmDialog } = await import("/panel/js/ui.js");
-    if (latest && !latest.approved_at) {
-      const ok = await confirmDialog(`¿Os quedáis la versión ${latest.number}?`,
-        p.payable ? "Perfecto: la dejamos tal cual y pasáis a pagar. Después la publicamos." : "Perfecto: la publicamos tal cual y os avisamos.", "Sí, ¡nos la quedamos!");
+    const k = p.keep_as_is;
+    const asIs = !latest && k && p.payable;
+    if ((latest && !latest.approved_at) || asIs) {
+      const title = latest ? `¿Os quedáis la versión ${latest.number}?` : "¿Os la quedáis tal cual la probasteis?";
+      const text = k ? `Sin cambios de diseño, es la web ${k.name}: pagáis ${fmtMoney(k.total_cents)} (en vez de ${fmtMoney(p.total_cents - p.paid_cents)}). ${latest ? "Después la publicamos." : "La hacemos con vuestros datos y fotos y la publicamos."} Corregir datos y erratas sigue incluido.`
+        : p.payable ? "Perfecto: la dejamos tal cual y pasáis a pagar. Después la publicamos." : "Perfecto: la publicamos tal cual y os avisamos.";
+      const ok = await confirmDialog(title, text, "Sí, ¡nos la quedamos!");
       if (!ok) return;
       try {
-        await api({ accion: "aprobar", c: code, propuesta: latest.number });
+        await api({ accion: "aprobar", c: code, propuesta: latest ? latest.number : null });
       } catch (ex) {
-        return toast(ex.code === "propuesta" ? "Hay una versión más nueva: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
+        return toast(ex.code === "propuesta" ? "Ha cambiado algo: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
       }
       ui.mode = "pagar";
       toast(p.payable ? "¡Genial! Solo falta el pago." : "¡Genial! Os avisamos en cuanto esté publicada.");
