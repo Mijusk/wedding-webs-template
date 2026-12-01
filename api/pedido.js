@@ -124,13 +124,13 @@ async function cambio(req, res, body) {
   if (!(await rpc("api_hit_rate_limit", { p_key: `cambio:${code}`, p_max: 20, p_window_seconds: 86400 }))) {
     return sendJson(res, 429, { ok: false, error: "demasiadas" });
   }
-  const kind = body.tipo === "cambio" ? "cambio" : "correccion";
+  const kind = ["cambio", "consulta"].includes(body.tipo) ? body.tipo : "correccion";
   const proposal = Number.isInteger(body.propuesta) ? body.propuesta : null;
   const r = await rpc("api_tracking_request", { p_code: code, p_kind: kind, p_message: String(body.mensaje || "").slice(0, 4000), p_proposal: proposal });
   if (!r?.ok) return sendJson(res, 400, r || { ok: false });
   const site = origin(req);
   await notifyLuis({
-    subject: `${kind === "cambio" ? "Cambios pedidos" : "Corrección pedida"}: ${r.names}${r.proposal ? ` (propuesta ${r.proposal})` : ""}`,
+    subject: `${kind === "cambio" ? "Cambios pedidos" : kind === "consulta" ? "Os han escrito" : "Corrección pedida"}: ${r.names}${r.proposal ? ` (propuesta ${r.proposal})` : ""}${r.paid === false ? " · aún sin pagar" : ""}`,
     lines: [String(body.mensaje || "").slice(0, 1500)],
     panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : `${site}/panel/#/clientes/${r.client_id}`,
   }).catch((e) => console.error("aviso cambio", e.message));
@@ -146,8 +146,8 @@ async function aprobar(req, res, body) {
   if (!r.repetido) {
     const site = origin(req);
     await notifyLuis({
-      subject: `¡Aprobada! ${r.names} (propuesta ${r.proposal})`,
-      lines: ["Ya puedes publicar su web."],
+      subject: r.paid === false ? `«Me la quedo»: ${r.names} (propuesta ${r.proposal}), falta el pago` : `¡Aprobada! ${r.names} (propuesta ${r.proposal})`,
+      lines: [r.paid === false ? "Van a pagar desde su página de seguimiento. No publiques hasta que el pedido esté pagado." : "Ya puedes publicar su web."],
       panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : null,
     }).catch((e) => console.error("aviso aprobada", e.message));
   }

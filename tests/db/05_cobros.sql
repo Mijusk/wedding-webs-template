@@ -9,7 +9,7 @@ update public.settings set value = value || '{"nombre":"Luis Demo","nif":"123456
 set local role service_role;
 do $$
 declare
-  r jsonb; t jsonb; oid uuid; code text; o public.orders; inv public.invoices;
+  r jsonb; t jsonb; oid uuid; wid uuid; code text; o public.orders; inv public.invoices;
   y text := extract(year from now() at time zone 'Europe/Madrid')::text;
   base jsonb := '{"email":"nuria@example.com","name":"Nuria y Álex","phone":"600111222","tier":"tal-cual","style":"editorial",
                   "weddingDate":"2027-06-12 18:00","startNow":true,
@@ -81,7 +81,7 @@ begin
   t := public.api_tracking('dema-2345');
   assert t ->> 'number' = 'P-2026-0001' and jsonb_array_length(t -> 'proposals') = 1 and jsonb_array_length(t -> 'requests') = 1,
     'FALLO: seguimiento ' || coalesce(t::text, 'null');
-  assert t -> 'plan' ->> 'code' = 'con-cambios' and t -> 'rounds' ->> 'included' is null and (t -> 'rounds' ->> 'used')::int = 1, 'FALLO: rondas';
+  assert t -> 'plan' ->> 'code' = 'con-cambios' and (t -> 'rounds' ->> 'included')::int = 2 and (t -> 'rounds' ->> 'used')::int = 1, 'FALLO: rondas';
   assert public.api_tracking('ZZZZ-ZZZZ') is null, 'FALLO: código inexistente';
   assert (public.api_public_proposal('DEMA2345', 1) ->> 'proposal')::int = 1, 'FALLO: ver la propuesta';
   assert public.api_public_proposal('DEMB2345', 1) is null, 'FALLO: propuesta de otra boda';
@@ -98,6 +98,32 @@ begin
     'FALLO: tarea de cambios';
   assert public.api_tracking_request('DEMB2345', 'cambio', 'x') ->> 'error' = 'mensaje', 'FALLO: mensaje vacío';
   raise notice 'OK rondas: Tal cual no admite cambios de diseño; las correcciones, siempre';
+
+  -- Antes de pagar (decidido por Luis el 1/12/2026): ven Bizum y transferencia, piden cambios según su
+  -- tarifa, nos escriben y pulsan «Me la quedo». La web no se publica hasta que pagan.
+  update public.settings set value = '{"bizum":"600 000 000","iban":"ES00 0000 0000 0000 0000 0000","titular":"Luis Demo"}'
+   where key = 'cobro_manual';
+  assert jsonb_typeof(public.api_tracking('DEMA2345') -> 'manual_payment') = 'null', 'FALLO: datos de pago a quien ya ha pagado';
+  r := public.api_checkout_start(base || '{"email":"irene@example.com","name":"Irene y Pau","tier":"con-cambios"}');
+  oid := (r ->> 'order_id')::uuid; code := r ->> 'tracking_code';
+  t := public.api_tracking(code);
+  assert (t ->> 'payable')::boolean and (t -> 'rounds' ->> 'included')::int = 2 and t -> 'manual_payment' ->> 'bizum' = '600 000 000'
+     and t ? 'trial' and t ? 'couple', 'FALLO: seguimiento sin pagar ' || t::text;
+  r := public.api_tracking_request(code, 'cambio', 'Queremos el estilo Palacio, por favor.');
+  assert (r ->> 'ok')::boolean and not (r ->> 'paid')::boolean, 'FALLO: cambio antes de pagar ' || r::text;
+  assert (public.api_tracking(code) -> 'rounds' ->> 'used')::int = 0, 'FALLO: lo de antes de la primera versión cuenta como ronda';
+  r := public.api_tracking_request(code, 'consulta', '¿Podemos pagar por Bizum?');
+  assert (r ->> 'ok')::boolean and exists (select 1 from public.tasks where auto_key = 'consulta:' || (r ->> 'id')), 'FALLO: pregunta ' || r::text;
+  insert into public.weddings (slug, template, config) values ('irene-y-pau-prueba', 'clasica', '{}') returning id into wid;
+  update public.orders set wedding_id = wid where id = oid;
+  assert not exists (select 1 from public.change_requests where order_id = oid and wedding_id is null), 'FALLO: lo pedido antes de tener web no pasa a su boda';
+  insert into public.wedding_proposals (wedding_id, order_id, number, template, config) values (wid, oid, 1, 'clasica', '{}');
+  r := public.api_tracking_approve(code, 1);
+  assert (r ->> 'ok')::boolean and not (r ->> 'paid')::boolean, 'FALLO: «Me la quedo» sin pagar ' || r::text;
+  assert (select title like 'Cobrar a %' from public.tasks where auto_key = 'publicar:' || oid and status = 'pendiente'),
+    'FALLO: la tarea no dice cobrar antes de publicar';
+  assert (select status from public.orders where id = oid) = 'pendiente_pago', 'FALLO: «Me la quedo» cambia el pedido';
+  raise notice 'OK antes de pagar: Bizum y transferencia, cambios, preguntas y «Me la quedo» con la tarea de cobrar antes de publicar';
 end $$;
 reset role;
 

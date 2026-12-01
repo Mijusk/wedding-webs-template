@@ -12,7 +12,7 @@ export default async function ajustes(ctx) {
     db.select("staff", { select: "*", order: "created_at" }),
   ]);
   const get = (k) => settings.find((s) => s.key === k)?.value || {};
-  const v = get("vendedor"), p = get("plazos"), rv = get("resenas");
+  const v = get("vendedor"), p = get("plazos"), rv = get("resenas"), cm = get("cobro_manual");
   const sellerDone = v.nombre && v.nif && v.direccion;
 
   render(el, html`
@@ -71,6 +71,18 @@ export default async function ajustes(ctx) {
 
       <div class="stack">
         <section class="panel-block">
+          <h2>Cobrar por Bizum o transferencia</h2>
+          <p class="small muted" style="margin-bottom:10px">Salen en la página de seguimiento de las parejas que tienen algo pendiente de pagar, con el número de pedido como concepto. Cuando te llegue el dinero, apúntalo en su ficha de cliente › «Apuntar un pago». Vacío = no sale.</p>
+          <form class="form" data-manual-pay>
+            <div class="field"><label for="m-bizum">Bizum (teléfono)</label><input id="m-bizum" name="bizum" type="tel" inputmode="tel" value="${cm.bizum || ""}" placeholder="600 11 22 33"></div>
+            <div class="field"><label for="m-iban">IBAN para transferencias</label><input id="m-iban" name="iban" value="${cm.iban || ""}" autocapitalize="characters" placeholder="ES00 0000 0000 0000 0000 0000"></div>
+            <div class="field"><label for="m-tit">Titular de la cuenta</label><input id="m-tit" name="titular" value="${cm.titular || ""}"></div>
+            <p class="error" data-manual-err></p>
+            <div><button class="btn btn--primary" type="submit">Guardar formas de pago</button></div>
+          </form>
+        </section>
+
+        <section class="panel-block">
           <h2>Plazos</h2>
           <form class="form" data-plazos>
             <div class="field"><label for="p-e">Días laborables para entregar una web</label><input id="p-e" name="entrega_dias" type="number" min="1" value="${p.entrega_dias ?? 3}"></div>
@@ -115,6 +127,20 @@ export default async function ajustes(ctx) {
     if (d.nif) d.nif = d.nif.toUpperCase().replace(/[\s-]/g, "");
     if (d.nif && !validNif(d.nif)) { $("[data-err]", el).textContent = "El NIF no parece correcto (revisa la letra)."; return; }
     try { await saveSetting("vendedor", { ...v, ...d, pais: "ES" }); toast("Datos fiscales guardados."); ajustes(ctx); } catch (ex) { fail(ex); }
+  });
+  $("[data-manual-pay]", el).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, String(x).trim()]));
+    d.iban = d.iban.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(.{4})(?=.)/g, "$1 ");
+    const err = $("[data-manual-err]", el);
+    if (d.iban && !/^[A-Z]{2}\d{2}( ?[A-Z0-9]{1,4}){3,8}$/.test(d.iban)) { err.textContent = "El IBAN no parece correcto."; return; }
+    if (d.bizum && d.bizum.replace(/\D/g, "").length < 9) { err.textContent = "El teléfono de Bizum no parece correcto."; return; }
+    err.textContent = "";
+    try {
+      const rows = await saveSetting("cobro_manual", d);
+      if (Array.isArray(rows) && !rows.length) { err.textContent = "Falta pegar en Supabase el SQL de «cambios antes de pagar» (supabase/migrations/20261201000100_cambios_antes_de_pagar.sql)."; return; }
+      toast("Formas de pago guardadas.");
+    } catch (ex) { fail(ex); }
   });
   $("[data-reviews]", el).addEventListener("submit", async (e) => {
     e.preventDefault();

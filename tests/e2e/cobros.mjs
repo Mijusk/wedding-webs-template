@@ -109,20 +109,21 @@ try {
 
   // ── 3. La pareja la ve, pide una corrección y la aprueba ──
   await cp.goto(track);
-  await cp.locator(".proposal--current").getByText("Propuesta 1").waitFor();
-  const href = await cp.getByRole("link", { name: "Ver la propuesta" }).getAttribute("href");
+  await cp.locator('.viewer [data-view="1"]').getByText("Versión 1").waitFor(); // su web en grande
+  await cp.waitForFunction(() => document.querySelector("[data-frame]")?.getAttribute("src"));
+  const href = await cp.locator("[data-frame]").getAttribute("src");
   const view = await couple.newPage();
   await view.goto(`${SITE}${href}`);
   await view.getByText("Propuesta 1 · aún no es la web publicada").waitFor();
   await view.close();
   if (!(await cp.locator('input[value="cambio"]').isDisabled())) throw new Error("Tal cual permite cambios de diseño");
-  await cp.getByRole("button", { name: "Pedir cambios" }).click();
   await cp.fill("#req-msg", "La ceremonia es a las 12:30, no a las 13:00.");
-  await cp.getByRole("button", { name: "Enviar" }).click();
+  await cp.getByRole("button", { name: "Enviar cambios" }).click();
   await cp.getByText("La ceremonia es a las 12:30").waitFor();
   ok("La pareja ve la propuesta y pide una corrección (los cambios de diseño no entran en Tal cual)");
-  await cp.getByRole("button", { name: "¡Nos encanta, publicadla!" }).click();
-  await cp.getByText(/Aprobada el/).waitFor();
+  await cp.locator(".review__side [data-keep]").click(); // «Me la quedo»
+  await cp.locator("dialog[open]").getByRole("button", { name: "Sí, ¡nos la quedamos!" }).click();
+  await cp.getByText(/Os la quedasteis el/).waitFor();
   await shot(cp, "4-aprobada");
   const pub = await db.select(`tasks?auto_key=eq.publicar:${order.id}&status=eq.pendiente&select=id`);
   if (!pub.length) throw new Error("Falta la tarea de publicar");
@@ -136,7 +137,7 @@ try {
   const [done] = await db.select(`orders?id=eq.${order.id}&select=status,delivered_at`);
   if (done.status !== "entregado") throw new Error(`Pedido tras publicar: ${done.status}`);
   await cp.goto(track);
-  await cp.getByRole("link", { name: "Abrir la web" }).waitFor();
+  await cp.getByRole("link", { name: "Abrir vuestra web" }).waitFor();
   ok("Publicar la web entrega el pedido y la pareja ve el enlace a su web");
 
   const [inv] = await db.select(`invoices?order_id=eq.${order.id}&select=full_number,kind`);
