@@ -4,6 +4,7 @@ import { db, siteUrl } from "../supa.js";
 import { html, raw, render, $, $$, LEAD_STATUSES, SOURCES, STATUS_COLOR, statusChip, fmtDate, fmtDateLong, fmtDateTime, timeAgo, untilDate,
   formDialog, confirmDialog, showDialog, toast, fail, waLink, mailLink, icons, stepBox, partHead } from "../ui.js";
 import { MENSAJES, fillMessage } from "../mensajes.js";
+import { trialData, trialLink } from "../enlace-prueba.js";
 import { styles, names, withSamplePhotos, livePreview, sectionInfo } from "../catalogo.js";
 import { nextStep, currentOrder } from "../siguiente.js";
 
@@ -303,13 +304,27 @@ async function contact(kind, l, staff, reload, link = "") {
       <div class="field"><label for="m-text">Texto</label><textarea id="m-text" name="text" rows="11"></textarea><span class="hint">Puedes cambiarlo antes de enviar.</span></div>
     </div>`,
     onOpen: (form) => {
+      // Su web (con su tarjeta de WhatsApp) tarda un par de segundos en prepararse: el texto se
+      // rellena ya y el enlace entra en cuanto está, si no has tocado el texto.
+      let web = "", edited = false;
+      const hint = form.querySelector("#m-text + .hint");
       const fill = () => {
         const m = MENSAJES.find((x) => x.id === form.tpl.value);
-        form.text.value = fillMessage(m, l, nm, { link });
+        form.text.value = fillMessage(m, l, nm, { link, web });
         if (form.subject) form.subject.value = m.subject;
+        edited = false;
       };
+      form.text.addEventListener("input", () => { edited = true; });
       form.tpl.addEventListener("change", fill);
       fill();
+      if (trialData(l)) {
+        if (hint) hint.textContent = "Preparando el enlace a su web…";
+        trialLink(l).then((u) => {
+          web = u || "";
+          if (hint) hint.textContent = web ? "Lleva el enlace a su web, con sus nombres en la vista previa de WhatsApp. Puedes cambiarlo antes de enviar." : "Puedes cambiarlo antes de enviar.";
+          if (web && !edited && form.isConnected) fill();
+        });
+      }
     },
   });
   if (!data) { if (created) reload(); return; }

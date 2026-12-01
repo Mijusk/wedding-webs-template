@@ -1,3 +1,4 @@
+// GET /v/<datos>           -> «su web» para el primer contacto: tarjeta de WhatsApp con sus nombres (_lib/ver.js)
 // GET /b/<slug>            -> la web publicada de esa boda (vercel.json la reescribe a /api/boda?slug=<slug>)
 // GET /b/<slug>?idioma=de -> la misma web en otro idioma (en el subdominio: <slug>.weddingwebstudio.es/de)
 // GET /b/<slug>?vista=<k>  -> vista previa del borrador (la clave está en el panel: "Enlace de vista previa")
@@ -9,6 +10,7 @@
 import { rpc, isConfigured } from "./_lib/supabase.js";
 import { sendHtml, queryOf, origin, clientIp, ipHash, weddingLink } from "./_lib/http.js";
 import { renderWedding, renderNotFound } from "./_lib/render.js";
+import { serveTrialLink } from "./_lib/ver.js";
 
 const NO_INDEX = { "X-Robots-Tag": "noindex, nofollow" };
 
@@ -19,6 +21,8 @@ export default async function handler(req, res) {
     return res.end();
   }
   const q = queryOf(req);
+  // /v/<datos>: el enlace de «su web» del primer contacto (api/_lib/ver.js).
+  if (q.get("ver")) return serveTrialLink(req, res, q.get("ver"));
   const slug = String(q.get("slug") || "").toLowerCase().replace(/\/+$/, "");
   const vista = q.get("vista");
   const invite = /^[A-Za-z0-9_-]{24,80}$/.test(q.get("i") || "") ? q.get("i") : null;

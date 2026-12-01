@@ -4,7 +4,7 @@
   ],
   "functions": {
     "api/boda.js": {
-      "includeFiles": "{index.html,404.html,plantillas/*/index.html}"
+      "includeFiles": "{index.html,404.html,plantillas/*/index.html,studio/studio.json}"
     },
     "api/cron.js": {
       "maxDuration": 60,
@@ -64,6 +64,10 @@
     {
       "source": "/seguimiento/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
       "destination": "/seguimiento/index.html"
+    },
+    {
+      "source": "/v/:d([A-Za-z0-9_-]{10,1200})",
+      "destination": "/api/boda?ver=:d"
     },
     {
       "source": "/pagar/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
