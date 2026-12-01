@@ -271,6 +271,19 @@ async function contact(kind, l, staff, reload, link = "") {
     await log("llamada", "Llamada", String(data.get("body")).trim());
     return;
   }
+  // Una reserva sin pedido: se crea ahora con la tarifa que reservaron, así el mensaje lleva su enlace
+  // (ahí ven cómo va, piden cambios, suben fotos, programa y fecha límite, y pagan).
+  let created = null;
+  if (!link && l.reserved_at && l.tier) {
+    try {
+      const r = await db.rpc("panel_reservation_order", { p_lead_id: l.id });
+      if (r?.ok && r.tracking_code) {
+        link = `${siteUrl()}/seguimiento/${r.tracking_code.slice(0, 4)}-${r.tracking_code.slice(4)}`;
+        if (r.created) created = r.number;
+      }
+    } catch (e) { console.warn("No se ha podido crear su pedido", e); }
+  }
+  if (created) toast(`Pedido ${created} creado: el mensaje ya lleva su enlace.`, { timeout: 6000 });
   const options = MENSAJES;
   const pick = l.reserved_at ? "reserva" : l.status === "nuevo" ? "prueba" : "seguimiento";
   const data = await formDialog({
@@ -279,7 +292,7 @@ async function contact(kind, l, staff, reload, link = "") {
     body: html`<div class="form">
       <div class="field"><label for="m-tpl">Mensaje</label><select id="m-tpl" name="tpl">${options.map((m) => html`<option value="${m.id}" ${m.id === pick ? "selected" : ""}>${m.label}</option>`)}</select></div>
       ${kind === "email" ? html`<div class="field"><label for="m-subj">Asunto</label><input id="m-subj" name="subject"></div>` : ""}
-      <div class="field"><label for="m-text">Texto</label><textarea id="m-text" name="text" rows="7"></textarea><span class="hint">Puedes cambiarlo antes de enviar.</span></div>
+      <div class="field"><label for="m-text">Texto</label><textarea id="m-text" name="text" rows="11"></textarea><span class="hint">Puedes cambiarlo antes de enviar.</span></div>
     </div>`,
     onOpen: (form) => {
       const fill = () => {
@@ -291,7 +304,7 @@ async function contact(kind, l, staff, reload, link = "") {
       fill();
     },
   });
-  if (!data) return;
+  if (!data) { if (created) reload(); return; }
   const text = String(data.get("text")).trim();
   if (kind === "whatsapp") window.open(waLink(l.phone, text), "_blank", "noopener");
   else location.href = mailLink(l.email, String(data.get("subject") || ""), text);

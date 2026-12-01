@@ -210,8 +210,8 @@ export default async function cliente(ctx) {
     const url = `${siteUrl()}/seguimiento/${pretty(o.tracking_code)}`;
     const due = o.total_cents - paidOf(o);
     const msg = due > 0 && o.status === "pendiente_pago"
-      ? `¡Hola! Aquí podéis pagar vuestra web de boda (${fmtMoney(due)}) y ver cómo va, sin contraseña: ${url}`
-      : `¡Hola! Aquí veis cómo va vuestra web de boda, las propuestas y podéis pedirnos cambios, sin contraseña: ${url}`;
+      ? `¡Hola! Aquí tenéis vuestra página, sin contraseña: ${url}\n\nAhí veis cómo va vuestra web, nos pedís cambios y subís vuestras fotos, el programa del día y hasta qué fecha pueden confirmar los invitados. Cuando esté como queréis, pagáis desde ahí (${fmtMoney(due)}).`
+      : `¡Hola! Aquí veis cómo va vuestra web de boda y las versiones que os mandamos, sin contraseña: ${url}\n\nAhí podéis pedirnos cambios y subir vuestras fotos, el programa del día y hasta qué fecha pueden confirmar los invitados.`;
     const dlg = showDialog(html`<div class="dlg"><h2>Enlace para la pareja</h2>
       <p class="muted">Su página de seguimiento: ven el pedido${due > 0 ? ", pueden pagar" : ""}, las propuestas que les mandes, y piden cambios o aprueban. Código <b>${pretty(o.tracking_code)}</b>.</p>
       <div class="link-box"><input readonly value="${url}"><button class="btn btn--small" type="button" data-copy>Copiar</button></div>

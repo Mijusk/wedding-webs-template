@@ -64,3 +64,21 @@ export const rpcAs = (token, name, args = {}) => request(`/rest/v1/rpc/${name}`,
 
 // API de administración de usuarios de Supabase Auth (solo servidor).
 export const authAdmin = (path, body) => request(`/auth/v1/admin/${path}`, { method: "POST", body });
+
+// ── Storage (fotos) ──
+// La pareja sube sus fotos desde su seguimiento sin sesión: le damos una URL firmada para subir UNA
+// foto directamente a Supabase (no pasa por Vercel, que corta a 4,5 MB) y luego comprobamos que está.
+export async function signedUploadUrl(bucket, path) {
+  const data = await request(`/storage/v1/object/upload/sign/${bucket}/${path}`, { method: "POST", body: {} });
+  if (!data?.url) throw new SupabaseError("Storage no ha dado la URL de subida.", 502, data);
+  return `${config().url}/storage/v1${data.url}`;
+}
+export const publicObjectUrl = (bucket, path) => `${config().url}/storage/v1/object/public/${bucket}/${path}`;
+export const removeObject = (bucket, path) => request(`/storage/v1/object/${bucket}/${path}`, { method: "DELETE" });
+
+// Si la foto ya está subida (el cubo es público): su tamaño y tipo, o null.
+export async function publicObjectHead(bucket, path) {
+  const res = await fetch(publicObjectUrl(bucket, path), { method: "HEAD", signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return null;
+  return { bytes: Number(res.headers.get("content-length")) || null, mime: (res.headers.get("content-type") || "").split(";")[0].trim() };
+}

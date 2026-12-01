@@ -7,13 +7,16 @@
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
 //   POST {accion: "panel", c}                             manda a la pareja el enlace a su panel de invitados
+//   POST {accion: "datos", c, programa, mostrar_programa, fecha_limite}  la pareja pone su programa y su fecha límite
+//   POST {accion: "foto", c, paso: "pedir" | "lista" | "portada" | "quitar", …}  la pareja sube, ordena y quita sus fotos
 //   POST {accion: "propuesta", wedding_id, nota, resolver}  solo el equipo: manda una propuesta y avisa
 //   POST {accion: "publicada", wedding_id}  solo el equipo: tras publicar, el email «web publicada» si toca
 //   POST {accion: "pago", order_id, importe, forma, fecha}  solo el equipo: apunta un pago (Bizum,
 //        transferencia…); si queda pagado, la pareja recibe la confirmación con la factura
 //
 // (Todo en una función para no pasar del límite de funciones del plan de Vercel.)
-import { rpc, rpcAs, isConfigured, SupabaseError } from "./_lib/supabase.js";
+import { randomUUID } from "node:crypto";
+import { rpc, rpcAs, isConfigured, SupabaseError, signedUploadUrl, publicObjectUrl, publicObjectHead, removeObject, config as supabaseConfig } from "./_lib/supabase.js";
 import { sendJson, readJson, queryOf, clientIp, ipHash, origin, HttpError } from "./_lib/http.js";
 import { stripeConfigured, createCheckout, expireCheckout, formatCode, StripeError } from "./_lib/stripe.js";
 import { callerToken, isStaff, magicLink, keyLink } from "./_lib/acceso.js";
@@ -45,6 +48,8 @@ export default async function handler(req, res) {
       case "cambio": return await cambio(req, res, body);
       case "aprobar": return await aprobar(req, res, body);
       case "panel": return await panel(req, res, body);
+      case "datos": return await datos(req, res, body);
+      case "foto": return await foto(req, res, body);
       case "propuesta": return await propuesta(req, res, body);
       case "pago": return await pago(req, res, body);
       case "publicada": return await publicada(req, res, body);
@@ -158,6 +163,72 @@ async function aprobar(req, res, body) {
     }).catch((e) => console.error("aviso aprobada", e.message));
   }
   return sendJson(res, 200, { ok: true, total_cents: r.total_cents ?? null });
+}
+
+// Programa del día y fecha límite desde su seguimiento: van a su pedido y, si ya tiene web, a su borrador.
+async function datos(req, res, body) {
+  const code = norm(body.c);
+  if (!CODE.test(code)) return sendJson(res, 404, { ok: false, error: "no_existe" });
+  if (!(await rpc("api_hit_rate_limit", { p_key: `datos:${code}`, p_max: 60, p_window_seconds: 86400 }))) {
+    return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  }
+  const patch = {};
+  if (Array.isArray(body.programa)) {
+    patch.schedule = body.programa.slice(0, 21).map((x) => ({
+      time: String(x?.time || "").slice(0, 5), label: String(x?.label || "").slice(0, 200),
+      ...(x?.place ? { place: String(x.place).slice(0, 200) } : {}), ...(x?.tone ? { tone: String(x.tone).slice(0, 10) } : {}),
+    }));
+    if (body.mostrar_programa === true) patch.show_schedule = true;
+  }
+  if (typeof body.fecha_limite === "string") patch.rsvp_deadline = body.fecha_limite.slice(0, 10);
+  const r = await rpc("api_tracking_data", { p_code: code, p_patch: patch });
+  if (!r?.ok) return sendJson(res, 400, r || { ok: false });
+  return sendJson(res, 200, { ok: true, en_web: Boolean(r.in_web) });
+}
+
+// Sus fotos. La foto no pasa por aquí: «pedir» da una URL firmada para subirla directamente a
+// Supabase Storage (ya preparada en el móvil, ≤ 2560 px), «lista» comprueba que está y la apunta.
+const BUCKET = "wedding-assets";
+const PHOTO_PATH = /^(pedidos|weddings)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|webp)$/;
+async function foto(req, res, body) {
+  const code = norm(body.c);
+  if (!CODE.test(code)) return sendJson(res, 404, { ok: false, error: "no_existe" });
+  if (!(await rpc("api_hit_rate_limit", { p_key: `fotos:${code}`, p_max: 150, p_window_seconds: 86400 }))) {
+    return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  }
+  if (body.paso === "pedir") {
+    const slot = await rpc("api_tracking_photo_slot", { p_code: code });
+    if (!slot?.ok) return sendJson(res, 400, slot || { ok: false });
+    const webp = body.tipo === "image/webp";
+    const path = `${slot.folder}/${randomUUID()}.${webp ? "webp" : "jpg"}`;
+    // La clave publicable (la misma que ya lleva el panel) por si el gateway la pide; la URL firmada es la que da permiso.
+    const anon = supabaseConfig().anonKey;
+    return sendJson(res, 200, { ok: true, path, url: await signedUploadUrl(BUCKET, path), tipo: webp ? "image/webp" : "image/jpeg",
+      cabeceras: anon && !anon.startsWith("sb_secret") ? { apikey: anon } : {} });
+  }
+  if (body.paso === "lista") {
+    const path = String(body.path || "");
+    if (!PHOTO_PATH.test(path)) return sendJson(res, 400, { ok: false, error: "ruta" });
+    const head = await publicObjectHead(BUCKET, path);
+    if (!head) return sendJson(res, 400, { ok: false, error: "no_subida" });
+    const int = (v) => (Number.isInteger(v) && v > 0 && v < 100000 ? v : null);
+    const r = await rpc("api_tracking_photo_add", { p_code: code, p_path: path, p_url: publicObjectUrl(BUCKET, path),
+      p_meta: { width: int(body.ancho), height: int(body.alto), bytes: head.bytes, mime: head.mime, name: String(body.nombre || "").slice(0, 200) } });
+    if (!r?.ok) {
+      // Solo con «limite» la ruta ya está comprobada como suya: nunca se borra la foto de otro pedido.
+      if (r?.error === "limite") await removeObject(BUCKET, path).catch(() => {});
+      return sendJson(res, 400, r || { ok: false });
+    }
+    return sendJson(res, 200, { ok: true, fotos: r.photos });
+  }
+  if (body.paso === "portada" || body.paso === "quitar") {
+    if (!UUID.test(body.id || "")) return sendJson(res, 400, { ok: false, error: "foto" });
+    const r = await rpc(body.paso === "portada" ? "api_tracking_photo_cover" : "api_tracking_photo_delete", { p_code: code, p_id: body.id });
+    if (!r?.ok) return sendJson(res, 400, r || { ok: false });
+    if (r.remove_file) await removeObject(r.bucket, r.path).catch((e) => console.error("borrar foto", e.message));
+    return sendJson(res, 200, { ok: true, fotos: r.photos });
+  }
+  return sendJson(res, 400, { ok: false, error: "paso" });
 }
 
 // "Abrir el panel de invitados": el enlace va al email de la pareja, nunca se enseña aquí.

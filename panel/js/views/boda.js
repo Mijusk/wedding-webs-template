@@ -499,7 +499,7 @@ export default async function boda(ctx) {
     render(photosBox, html`${photos.map((p, i) => html`<div class="photo ${p.width && Math.max(p.width, p.height) < 1600 ? "is-warn" : ""}">
       <img src="${p.url}" alt="${p.original_name || ""}" loading="lazy">
       ${i === 0 ? html`<span class="photo__badge">Portada</span>` : ""}
-      <span>${p.width ? `${p.width}×${p.height}` : ""}${p.bytes ? ` · ${Math.round(p.bytes / 1024)} KB` : ""}</span>
+      <span>${p.width ? `${p.width}×${p.height}` : ""}${p.bytes ? ` · ${Math.round(p.bytes / 1024)} KB` : ""}${p.source === "pareja" ? " · la subió la pareja" : ""}</span>
       <div class="photo__tools">
         ${i > 0 ? html`<button type="button" data-cover="${p.id}">Portada</button><button type="button" data-left="${p.id}" aria-label="Mover antes">←</button>` : ""}
         <button type="button" data-del-photo="${p.id}" aria-label="Borrar foto">Borrar</button>
