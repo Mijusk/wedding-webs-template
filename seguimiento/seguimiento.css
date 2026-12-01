@@ -152,6 +152,26 @@
 .pay__way p { margin: 0; }
 .pay__data { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; overflow-wrap: anywhere; }
 
+/* ── Su tarifa: las tres, siempre a mano hasta que pagan ── */
+.tiers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.tiers__head h2 { font: 400 clamp(24px, 2.6vw, 28px)/1.1 var(--display); margin-bottom: 4px; }
+.tiers__head p { margin: 0; }
+.tiers__back { display: grid; justify-content: start; justify-items: start; gap: 2px; width: 100%; height: auto; padding: 12px 20px; border-radius: 18px; white-space: normal; text-align: left; border: 2px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+.tiers__back small { font-size: 13.5px; font-weight: 400; color: var(--muted); }
+.tiers__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tier { display: grid; align-content: start; gap: 6px; padding: 16px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--surface); }
+.tier--current { border: 2px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.tier h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font: 600 17px/1.2 var(--body); }
+.tier__mine { padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+.tier__price { margin: 0; font: 400 28px/1 var(--display); color: var(--accent); }
+.tier__rounds { margin: 0; font-size: 14px; font-weight: 500; }
+.tier__list { margin: 2px 0 4px; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 2px; }
+.tier__btn { justify-self: start; margin-top: 4px; }
+@media (max-width: 720px) {
+  .tiers { padding: 16px; }
+  .tiers__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ── Vuestras fotos y vuestros datos: van directos a su web ── */
 .datos { display: grid; gap: 14px; }
 .datos__head h2 { font: 400 clamp(26px, 3vw, 32px)/1.1 var(--display); margin-bottom: 6px; }

@@ -154,6 +154,7 @@ function show(code, p, payments, poll) {
       ${closed ? html`<p class="notice">Este pedido está ${p.status === "reembolsado" ? "devuelto" : "cancelado"}. Si es un error, escribidnos.</p>` : ""}
 
       ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
+      ${stage === "pagar" ? tierBlock(p, stage) : ""}
       ${stage === "publicada" ? html`<section class="keep keep--done"><h2>¡Vuestra web ya está en internet!</h2>
         <p>Ya podéis compartirla por WhatsApp o en la invitación.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/b/${p.web.slug}" target="_blank" rel="noopener">Abrir vuestra web</a></div></section>` : ""}
@@ -164,6 +165,7 @@ function show(code, p, payments, poll) {
       ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep"><h2>Estamos preparando vuestra web</h2>
         <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
         ${changesBlock(p, paid, latest)}` : ""}
+      ${stage === "revisar" ? tierBlock(p, stage) : ""}
 
       ${stage !== "cerrado" && stage !== "publicada" ? dataBlock(code, p) : ""}
 
@@ -398,6 +400,38 @@ const KIND = { cambio: "Cambio de diseño", correccion: "Datos o erratas", consu
 
 // ── Pagar ─────────────────────────────────────────────────
 
+// ── Su tarifa: hasta que pagan, se mueven entre Esencial, Completa y Atelier cuando quieran ──
+// Si dijeron «Me la quedo» (sin cambios, Esencial) y luego quieren cambios, un botón grande los
+// devuelve a la Completa y a la revisión. Lo que se puede y lo que no lo decide la base de datos.
+
+const roundsText = (n) => (n === 0 ? "Tal cual, sin cambios de diseño" : n == null ? "Cambios de diseño" : n === 1 ? "1 ronda de cambios de diseño" : `${n} rondas de cambios de diseño`);
+const tierPrice = (o) => `${o.from ? "desde " : ""}${fmtMoney(o.price_cents)}`;
+
+function tierBlock(p, stage) {
+  const t = p.tarifas;
+  const options = t?.options || [];
+  if (!t || t.locked || options.length < 2) return "";
+  const cur = options.find((o) => o.current);
+  // Sin cambios (Esencial) y ya en el pago: el botón grande para volver a pedir cambios.
+  const back = stage === "pagar" && cur?.rounds === 0 ? options.find((o) => !o.current && o.rounds !== 0 && !o.blocked) : null;
+  const why = (o) => (o.blocked === "cambios" ? `Ya nos habéis pedido cambios de diseño, y la ${o.name} es sin cambios.`
+    : o.blocked === "rondas" ? `Ya habéis usado ${t.used} rondas de cambios y la ${o.name} incluye ${o.rounds}.` : "");
+  return html`<section class="tiers" id="tarifa" aria-labelledby="tier-t">
+    <div class="tiers__head"><h2 id="tier-t">${stage === "pagar" ? "¿Mejor otra tarifa?" : "Vuestra tarifa"}</h2>
+      <p class="small muted">Hasta que paguéis, podéis cambiar de tarifa cuando queráis.</p></div>
+    ${back ? html`<button class="btn btn--big tiers__back" type="button" data-tier="${back.code}">
+      <span>No, queremos cambios: pasar a la ${back.name}</span><small>${tierPrice(back)} · ${roundsText(back.rounds).toLowerCase()}</small></button>` : ""}
+    <div class="tiers__grid">${options.map((o) => html`<article class="tier${o.current ? " tier--current" : ""}">
+      <h3>${o.name}${o.current ? html` <span class="tier__mine">La vuestra</span>` : ""}</h3>
+      <p class="tier__price">${tierPrice(o)}</p>
+      <p class="tier__rounds">${roundsText(o.rounds)}</p>
+      ${(o.includes || []).length ? html`<ul class="tier__list">${o.includes.slice(0, 3).map((x) => html`<li>${x}</li>`)}</ul>` : ""}
+      ${o.current ? "" : o.blocked ? html`<p class="small muted">${why(o)}</p>`
+        : html`<button class="btn btn--small tier__btn" type="button" data-tier="${o.code}">Pasar a la ${o.name}</button>`}
+    </article>`)}</div>
+  </section>`;
+}
+
 function payBlock(code, p, payments, due, approved) {
   const m = p.manual_payment || {};
   const told = (p.requests || []).find((r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message) && r.status === "pendiente");
@@ -589,6 +623,38 @@ function bind(code, p, latest, payments) {
     toast("¡Es vuestra! Os mandamos la primera versión en cuanto esté.");
   }));
   $("[data-back-review]")?.addEventListener("click", () => { ui.mode = "revisar"; show(code, p, payments, 0); $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+
+  // Cambiar de tarifa: Esencial, Completa o Atelier. A una con cambios, si ya dijeron «Me la quedo», vuelven a revisar.
+  $$("[data-tier]").forEach((b) => b.addEventListener("click", async () => {
+    const options = p.tarifas?.options || [];
+    const o = options.find((x) => x.code === b.dataset.tier);
+    const cur = options.find((x) => x.current);
+    if (!o) return;
+    const reopen = Boolean(latest?.approved_at || p.approved_at) && o.rounds !== 0;
+    const text = [
+      cur ? `${o.from ? "Desde " : ""}${fmtMoney(o.price_cents)} en vez de ${fmtMoney(cur.price_cents)}.` : "",
+      o.rounds === 0 ? "Se entrega tal cual: podéis corregir datos y erratas, pero no pedir cambios de diseño."
+        : o.rounds == null ? "Podéis pedirnos cambios de diseño." : `Podéis pedirnos hasta ${roundsText(o.rounds).toLowerCase()} antes de pagar.`,
+      reopen ? "Volvéis a vuestra web para contarnos qué queréis cambiar." : "",
+      o.from ? "Es un diseño hecho desde cero: el precio final lo hablamos con vosotros antes de pagar." : "",
+    ].filter(Boolean).join(" ");
+    const { confirmDialog } = await import("/panel/js/ui.js");
+    if (!(await confirmDialog(`¿Pasáis a la ${o.name}?`, text, `Sí, la ${o.name}`))) return;
+    $$("[data-tier]").forEach((x) => { x.disabled = true; });
+    try {
+      const r = await api({ accion: "tarifa", c: code, tarifa: o.code });
+      ui.mode = "revisar";
+      toast(o.rounds !== 0 ? `Ahora es la ${o.name}: contadnos qué queréis cambiar.` : `Ahora es la ${o.name}.`);
+      await start();
+      $(r.reabierta || o.rounds !== 0 ? "#cambios" : "#tarifa")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (ex) {
+      $$("[data-tier]").forEach((x) => { x.disabled = false; });
+      toast(ex.code === "cambios" ? `Ya nos habéis pedido cambios de diseño: la ${o.name} es sin cambios.`
+        : ex.code === "rondas" ? `Ya habéis usado más rondas de cambios de las que incluye la ${o.name}.`
+        : ex.code === "pagado" || ex.code === "publicada" ? "Vuestro pedido ya está pagado: para cambiar de tarifa, escribidnos."
+        : ex.code === "demasiadas" ? "Demasiados intentos. Esperad unos minutos." : "No se ha podido cambiar. Probad otra vez.", { error: true });
+    }
+  }));
 
   $("[data-paid-manual]")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
