@@ -58,8 +58,11 @@ export default async function cliente(ctx) {
         Pagado ${fmtMoney(paid)} de ${fmtMoney(o.total_cents)}
         ${o.promised_delivery_at ? ` · entrega prometida el ${fmtDate(o.promised_delivery_at)}` : ""}
         ${o.delivered_at ? ` · entregado el ${fmtDate(o.delivered_at)}` : ""}
-        ${o.source === "escaparate" ? " · pagado desde la web" : ""}
+        ${o.payments.some((x) => x.provider === "stripe" && x.status === "pagado") ? " · pagado desde la web" : ""}
       </p>
+      ${o.page_opens != null && !["cancelado", "reembolsado"].includes(o.status) ? html`<p class="small" style="margin:0 0 8px">${o.page_opens
+        ? html`Han abierto su página <b>${o.page_opens === 1 ? "1 vez" : `${o.page_opens} veces`}</b>: la primera, ${fmtDateTime(o.page_first_opened_at)}; la última, ${fmtDateTime(o.page_last_opened_at)}.`
+        : Date.parse(o.page_tracked_from) <= Date.parse(o.created_at) + 60000 ? html`<span class="muted">Aún no han abierto su página.</span>` : ""}</p>` : ""}
       ${o.payments.length ? html`<div class="rows small">${o.payments.map((p) => html`<div class="row"><span>${PAY_LABEL[p.provider] || p.provider} · ${fmtDateTime(p.paid_at || p.created_at)}${p.refunded_cents ? html` · <b>devuelto ${fmtMoney(p.refunded_cents)}</b>` : ""}</span>
         <span class="row__side">${statusChip(p.status)} ${fmtMoney(p.amount_cents)}
           ${isAdmin && p.provider !== "stripe" && p.amount_cents > p.refunded_cents ? html`<button class="btn btn--small btn--quiet" type="button" data-refund="${p.id}">Devolver</button>` : ""}</span></div>`)}</div>` : ""}

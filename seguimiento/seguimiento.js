@@ -2,6 +2,11 @@
 // Sin cuenta ni contraseña: el código es la llave. Habla solo con /api/pedido.
 import { html, raw, render, $, $$, toast, fmtDate, fmtDateLong, fmtMoney } from "/panel/js/ui.js";
 import { dataBlock, bindData, prepareData, withCoupleData } from "/seguimiento/datos.js";
+import { setupConsent, openCookieSettings, allowed, onConsentChange } from "/studio/app/consent.js";
+import { initRegistro, logEvent, hideWords, scanSections } from "/studio/app/registro.js";
+
+// Qué tocan en su página (solo con la analítica aceptada): ver track() más abajo y docs/REGISTRO.md.
+const DETAIL = true;
 
 const app = document.getElementById("app");
 const CODE = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -22,8 +27,15 @@ async function api(body) {
   return data;
 }
 
+// La primera carga cuenta como «han abierto su página» (se ve en su ficha del panel). Volver a
+// cargar tras un cambio no cuenta, y desde un navegador del equipo (ha abierto el panel), tampoco.
+let firstLoad = true;
+const team = () => { try { return localStorage.getItem("ww-equipo") === "1"; } catch { return false; } };
+
 async function fetchOrder(code) {
-  const res = await fetch(`/api/pedido?c=${encodeURIComponent(code)}`, { cache: "no-store" });
+  const extra = team() ? "&equipo=1" : firstLoad ? "" : "&refresco=1";
+  firstLoad = false;
+  const res = await fetch(`/api/pedido?c=${encodeURIComponent(code)}${extra}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (res.status === 429) throw Object.assign(new Error("Demasiados intentos. Esperad unos minutos y volved a probar."), { code: "demasiadas" });
   const data = await res.json().catch(() => ({}));
@@ -155,14 +167,14 @@ function show(code, p, payments, poll) {
 
       ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
       ${stage === "pagar" ? tierBlock(p, stage) : ""}
-      ${stage === "publicada" ? html`<section class="keep keep--done"><h2>¡Vuestra web ya está en internet!</h2>
+      ${stage === "publicada" ? html`<section class="keep keep--done" id="publicada"><h2>¡Vuestra web ya está en internet!</h2>
         <p>Ya podéis compartirla por WhatsApp o en la invitación.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/b/${p.web.slug}" target="_blank" rel="noopener">Abrir vuestra web</a></div></section>` : ""}
-      ${stage === "aprobada" ? html`<section class="keep keep--done"><h2>¡Es vuestra!</h2>
+      ${stage === "aprobada" ? html`<section class="keep keep--done" id="es-vuestra"><h2>¡Es vuestra!</h2>
         <p>${paid ? "Nos dijisteis «Me la quedo» y ya está pagada: la estamos publicando y os avisamos en cuanto esté en internet." : "Nos dijisteis «Me la quedo». Os escribimos enseguida para el siguiente paso."}</p></section>` : ""}
 
       ${stage === "revisar" && hasPreview(p) ? reviewBlock(code, p, paid, latest) : ""}
-      ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep"><h2>Estamos preparando vuestra web</h2>
+      ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep" id="preparando"><h2>Estamos preparando vuestra web</h2>
         <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
         ${changesBlock(p, paid, latest)}` : ""}
       ${stage === "revisar" ? tierBlock(p, stage) : ""}
@@ -172,12 +184,12 @@ function show(code, p, payments, poll) {
       <div class="track__grid">
         ${historyBlock(code, p, latest, stage)}
         <aside class="stack">
-          ${p.couple_panel ? html`<section class="panel-block"><h2>Invitados y respuestas</h2>
+          ${p.couple_panel ? html`<section class="panel-block" id="invitados"><h2>Invitados y respuestas</h2>
             <p class="small muted" style="margin-bottom:12px">En vuestro panel apuntáis a los invitados, veis quién viene y descargáis el Excel para el catering. Os mandamos el enlace al email (por seguridad: ahí hay datos de vuestros invitados).</p>
             <button class="btn" type="button" data-panel>Mandadme el enlace a mi email</button>
             <p class="small" data-panel-msg role="status" style="margin-top:8px"></p></section>` : ""}
           ${orderBlock(code, p, paid)}
-          <section class="panel-block"><h2>¿Dudas?</h2>
+          <section class="panel-block" id="dudas"><h2>¿Dudas?</h2>
             <p class="small muted" style="margin-bottom:12px">Escribidnos lo que sea y os contestamos enseguida.</p>
             <div class="btn-row">
               <button class="btn btn--small" type="button" data-write>Escribidnos</button>
@@ -185,19 +197,42 @@ function show(code, p, payments, poll) {
               ${contact.email ? html`<a class="btn btn--small" href="mailto:${contact.email}?subject=${encodeURIComponent(`Pedido ${p.number}`)}">Email</a>` : ""}
             </div>
             <p class="fine" style="margin-top:12px">Guardad este enlace: con el código <b class="track__code">${pretty(code)}</b> veis vuestro pedido sin contraseña. No lo publiquéis en grupos.</p>
+            ${DETAIL ? html`<p class="fine" style="margin-top:8px"><a href="/studio/legal.html#privacidad" target="_blank" rel="noopener">Privacidad</a> · <a href="#" data-cookies>Configurar cookies</a></p>` : ""}
           </section>
         </aside>
       </div>
     </div></main>
 
-    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar"><span class="keep-bar__text">${p.payable ? html`¿Os encanta así? <b>${fmtMoney(keepPrice(p))}</b>` : "¿Os encanta así?"}</span>
+    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar" id="barra-me-la-quedo"><span class="keep-bar__text">${p.payable ? html`¿Os encanta así? <b>${fmtMoney(keepPrice(p))}</b>` : "¿Os encanta así?"}</span>
       <button class="btn btn--primary" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button></div>` : ""}`);
 
   mountPreviews(code, p);
   bind(code, p, latest, payments);
   if (waiting && poll < 20) setTimeout(() => start(poll + 1), 3000);
   if (pago && (paid || closed)) history.replaceState(null, "", location.pathname);
+  track(code, p, { stage, paid, a, b });
 }
+
+// ── Registro de lo que tocan (Panel › Registro › «Su página de seguimiento») ──
+// Solo con la analítica aceptada en el aviso de cookies (el mismo del escaparate) y sin unirlo a su
+// pedido: ni sus nombres, ni su código, ni el número del pedido llegan al registro. Cuándo abren la
+// página sí se apunta siempre en su pedido (lo hace /api/pedido): es parte del servicio.
+let lastState = "", stateNow = null;
+function track(code, p, { stage, paid, a, b }) {
+  if (!DETAIL) return;
+  hideWords(p.names, a, b, code, pretty(code), p.number, p.contact?.email, p.web?.slug);
+  scanSections("#app section[id]");
+  // En qué punto están al entrar y cada vez que cambia: así se lee qué hacen en cada momento.
+  stateNow = { fase: stage, tarifa: p.plan?.name || "", versiones: p.proposals.length, pagada: paid, fotos: (p.photos || []).length };
+  sendState();
+}
+// Solo con la analítica aceptada; si la aceptan después, se manda entonces (ver el arranque).
+function sendState() {
+  if (!stateNow || !allowed("analitica")) return;
+  const key = Object.values(stateNow).join("|");
+  if (key !== lastState) { lastState = key; seg("seg_estado", stateNow); }
+}
+const seg = (name, data) => { try { logEvent(name, data); } catch { /* el registro nunca rompe la página */ } };
 
 // ── Qué se enseña ──────────────────────────────────────────
 
@@ -288,7 +323,7 @@ function reviewBlock(code, p, paid, latest) {
   const options = (catalog?.styles || []).filter((s) => s.status === "available").sort((x, y) => (y.id === style?.id) - (x.id === style?.id));
   const due = Math.max(p.total_cents - p.paid_cents, 0);
   return html`<div class="review">
-    <section class="viewer" aria-labelledby="viewer-t">
+    <section class="viewer" id="su-web" aria-labelledby="viewer-t">
       <div class="viewer__bar">
         <h2 id="viewer-t" class="sr-only">Vuestra web</h2>
         <div class="seg" role="group" aria-label="Qué versión ver">${views.map((v) => html`<button type="button" data-view="${v}" aria-pressed="${String(ui.view === v)}">${viewLabel(p, v)}</button>`)}
@@ -308,7 +343,7 @@ function reviewBlock(code, p, paid, latest) {
 
     <aside class="review__side">
       ${changesBlock(p, paid, latest, true)}
-      <section class="keep" aria-labelledby="keep-t">
+      <section class="keep" id="me-la-quedo" aria-labelledby="keep-t">
         <h2 id="keep-t">¿Os encanta así?</h2>
         ${p.keep_as_is ? html`<p class="keep__price"><b>${fmtMoney(p.keep_as_is.total_cents)}</b> <s>${fmtMoney(due)}</s></p>
           <p>${latest ? `Si os quedáis la versión ${latest.number} así, sin cambios de diseño,` : "Si os la quedáis tal cual la probasteis, sin cambios de diseño,"} es la web ${p.keep_as_is.name} y pagáis <b>${fmtMoney(p.keep_as_is.total_cents)}</b>.</p>
@@ -381,7 +416,7 @@ function historyBlock(code, p, latest, stage) {
     items.splice(p.trial ? 1 : 0, 0, { title: "Os la quedasteis tal cual", text: html`<span class="status" data-s="hecha">El ${fmtDate(p.approved_at)}</span>`, state: "hecho" });
   }
   if (p.web?.published) items.push({ title: "Web publicada", text: "Ya está en internet.", state: "hecho" });
-  return html`<section class="panel-block" aria-labelledby="hist-t">
+  return html`<section class="panel-block" id="recorrido" aria-labelledby="hist-t">
     <h2 id="hist-t">Vuestro recorrido</h2>
     <ol class="steps">${items.map((it) => html`<li class="step" data-state="${it.state}">
       <span class="step__dot" aria-hidden="true">${it.state === "hecho" ? raw("&#10003;") : it.n || raw("&bull;")}</span>
@@ -436,7 +471,7 @@ function payBlock(code, p, payments, due, approved) {
   const m = p.manual_payment || {};
   const told = (p.requests || []).find((r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message) && r.status === "pendiente");
   const copy = (value, label) => html`<button class="btn btn--small btn--quiet" type="button" data-copy="${value}" aria-label="Copiar ${label}">Copiar</button>`;
-  return html`<section class="pay" aria-labelledby="pay-t">
+  return html`<section class="pay" id="pago" aria-labelledby="pay-t">
     <div class="pay__head">
       <h2 id="pay-t">¡Es vuestra! Solo falta el pago</h2>
       <p class="pay-box__amount">${fmtMoney(due)}</p>
@@ -466,7 +501,7 @@ function payBlock(code, p, payments, due, approved) {
 
 function orderBlock(code, p, paid) {
   const sections = (p.sections || []).map(sectionName).filter(Boolean);
-  return html`<section class="panel-block"><h2>Vuestro pedido</h2>
+  return html`<section class="panel-block" id="pedido"><h2>Vuestro pedido</h2>
     <div class="rows">${p.lines.map((l) => html`<div class="row"><span class="row__title" style="font-weight:500">${l.description}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</span><span class="row__side">${fmtMoney(l.total_cents)}</span></div>`)}
       <div class="row"><span class="row__title">Total (IVA incluido)</span><span class="row__side"><b>${fmtMoney(p.total_cents)}</b></span></div></div>
     <p class="small muted" style="margin-top:6px">${paid ? `Pagado${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : p.keep_as_is ? `Se paga al quedárosla. Sin cambios de diseño: ${fmtMoney(p.keep_as_is.total_cents)} (${p.keep_as_is.name}).` : "Se paga al quedárosla."}</p>
@@ -565,6 +600,7 @@ function bind(code, p, latest, payments) {
   $$("[data-view]").forEach((b) => b.addEventListener("click", () => {
     const v = b.dataset.view;
     ui.view = /^\d+$/.test(v) ? Number(v) : v;
+    seg("seg_ver", { vista: /^\d+$/.test(v) ? "versión" : String(v).startsWith("estilo:") ? "otro estilo" : v === "prueba" ? "la que probaron" : v });
     show(code, p, payments, 0);
     $(".viewer")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
@@ -615,6 +651,7 @@ function bind(code, p, latest, payments) {
         return toast(ex.code === "propuesta" ? "Ha cambiado algo: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
       }
       ui.mode = "pagar";
+      seg("seg_me_la_quedo", { version: latest?.number || 0, como_esencial: Boolean(k) });
       toast(p.payable ? "¡Genial! Solo falta el pago." : "¡Genial! Os avisamos en cuanto esté publicada.");
       await start();
       return scrollTo({ top: 0, behavior: "smooth" });
@@ -643,6 +680,7 @@ function bind(code, p, latest, payments) {
     $$("[data-tier]").forEach((x) => { x.disabled = true; });
     try {
       const r = await api({ accion: "tarifa", c: code, tarifa: o.code });
+      seg("seg_tarifa", { de: cur?.name || "", a: o.name });
       ui.mode = "revisar";
       toast(o.rounds !== 0 ? `Ahora es la ${o.name}: contadnos qué queréis cambiar.` : `Ahora es la ${o.name}.`);
       await start();
@@ -661,6 +699,7 @@ function bind(code, p, latest, payments) {
     btn.disabled = true;
     try {
       await api({ accion: "cambio", c: code, tipo: "consulta", mensaje: `Ya hemos pagado por Bizum o transferencia (pedido ${p.number}).`, propuesta: null });
+      seg("seg_dicen_pagado");
       toast("¡Gracias! En cuanto lo veamos, os llega la factura.");
       start();
     } catch {
@@ -681,6 +720,8 @@ function bind(code, p, latest, payments) {
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
       await api({ accion: "cambio", c: code, tipo, mensaje, propuesta: latest?.number ?? null });
+      // Nunca lo que escriben: solo el tipo y lo largo que es.
+      seg("seg_cambio_enviado", { tipo, letras: mensaje.length, con_estilo: Boolean(picked) });
       ui.picked = null;
       toast("¡Recibido! Os avisamos con la próxima versión.");
       start();
@@ -715,4 +756,21 @@ const ICON = {
 };
 
 addEventListener("popstate", () => start());
+if (DETAIL) {
+  // El aviso de cookies es el del escaparate: sus enlaces a la página legal van a /studio/.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href^="legal.html"]');
+    if (a) a.setAttribute("href", `/studio/legal.html${a.hash}`);
+  }, true);
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.("[data-cookies]")) return;
+    e.preventDefault();
+    openCookieSettings();
+  });
+  setupConsent();
+  document.querySelectorAll('a[href^="legal.html"]').forEach((a) => a.setAttribute("href", `/studio/legal.html${a.hash}`));
+  initRegistro();
+  // Si aceptan el aviso ya dentro: lo que tienen a la vista y en qué punto están cuentan desde ese momento.
+  onConsentChange((c) => { if (c.analitica) { scanSections("#app section[id]"); sendState(); } });
+}
 start();

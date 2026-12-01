@@ -2,10 +2,10 @@
 // para pegárselo a Claude. Los datos los guarda /api/registro (studio/app/registro.js).
 // Mes: #/registro?mes=2026-11 · Día: #/registro?dia=2026-11-30. Guía: docs/REGISTRO.md
 import { db } from "../supa.js";
-import { html, raw, render, $, todayMadrid, toast, fail } from "../ui.js";
+import { html, raw, render, $, todayMadrid, toast, fail, fmtDateTime, timeAgo, statusChip } from "../ui.js";
 import {
   STEPS, stepLabel, sourceLabel, DEVICE_LABELS, pct, secs, monthName, dayName,
-  monthMarkdown, dayMarkdown, describeEvent,
+  monthMarkdown, dayMarkdown, describeEvent, segMarkdown, segZones, segZoneLabel,
 } from "/lib/registro.js";
 
 const ym = (d) => d.slice(0, 7);
@@ -28,19 +28,23 @@ export default async function registro(ctx) {
   setTitle(day ? `Registro · ${dayName(day)}` : `Registro · ${monthName(month)}`);
   render(el, html`<p class="muted">Cargando el registro…</p>`);
 
-  let summary, visits = [];
+  let summary, visits = [], seg = null;
   try {
-    [summary, visits] = await Promise.all([
+    [summary, visits, seg] = await Promise.all([
       db.rpc("registro_resumen", { p_desde: day || `${month}-01`, p_hasta: day || lastDay(month), p_previews: previews }),
       day ? db.rpc("registro_dia", { p_dia: day, p_previews: previews }) : Promise.resolve([]),
+      // Su página de seguimiento (si aún no está su migración, no sale).
+      db.rpc("registro_seguimiento", { p_desde: day || `${month}-01`, p_hasta: day || lastDay(month), p_previews: previews }).catch(() => null),
     ]);
   } catch (e) {
     const missing = /registro_resumen|registro_dia|schema cache|does not exist/i.test(e.message);
     return render(el, html`<div class="problems"><strong>${missing ? "Falta preparar la base de datos para el registro." : "No se ha podido cargar el registro."}</strong>
       <p>${missing ? "Pega supabase/migrations/20261130000100_registro_visitas.sql en Supabase › SQL Editor y pulsa Run (ver docs/REGISTRO.md)." : e.message}</p></div>`);
   }
-  visits ||= [];
-  const md = () => (day ? dayMarkdown({ day, summary, visits }) : monthMarkdown({ month, summary }));
+  // Las visitas a su página de seguimiento van en su propio apartado, no con las del escaparate.
+  const segVisits = (visits || []).filter((v) => v.area === "seguimiento");
+  visits = (visits || []).filter((v) => v.area !== "seguimiento");
+  const md = () => [day ? dayMarkdown({ day, summary, visits }) : monthMarkdown({ month, summary }), segMarkdown({ seg, visits: segVisits })].filter(Boolean).join("\n\n");
   const fileName = day ? `registro-weddingwebs-${day}.md` : `registro-weddingwebs-${month}.md`;
 
   const t = summary.totals || {};
@@ -110,6 +114,8 @@ export default async function registro(ctx) {
         [...(summary.by_day || [])].filter((d) => num(d.visits) || num(d.anon)).reverse().map((d) => [raw(`<a href="#/registro?dia=${d.day}${keep}">${dayName(d.day)}</a>`), d.visits, d.anon, d.ads, d.probar, d.nombres, d.estilo, d.movil_visto, d.leads, d.me_la_quedo, d.reservas, d.errors]),
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])}
     </section>`}
+
+    ${seg ? segSection(seg, segVisits, day) : ""}
 
     <p class="small muted" style="margin-top:18px">
       <label class="check" style="display:inline-flex"><input type="checkbox" data-previews ${previews ? "checked" : ""}><span>Incluir las vistas previas de Vercel (pruebas)</span></label>
@@ -212,7 +218,57 @@ function funnel(s) {
   })}</ol>`;
 }
 
-function dayDetail(visits) {
+// ── Su página de seguimiento ──────────────────────────────
+// Quién la abre y cuándo (todas las parejas) y, de las visitas con la analítica aceptada (sin saber
+// de quién son), qué partes ven, qué pulsan y qué no tocan.
+function segSection(g, visits, day) {
+  const t = g.totals || {};
+  const never = (g.never || []).filter((x) => x.known);
+  const zones = segZones(g);
+  const seenMax = Math.max(1, num(t.visits));
+  return html`<h2 class="reg-part" id="su-pagina">Su página de seguimiento <span class="muted small">las parejas con pedido, en /seguimiento/CÓDIGO</span></h2>
+    <div class="kpis">
+      ${kpi("Parejas que la abren", num(g.opens?.orders), `${num(g.opens?.times)} veces en total`)}
+      ${kpi("Sin abrir todavía", never.length, "pedidos de los últimos 60 días")}
+      ${kpi("Visitas con detalle", num(t.visits), "aceptan la analítica en su página")}
+      ${kpi("Tiempo dentro", secs(t.avg_active), `mediana ${secs(t.median_active)}`)}
+    </div>
+    <div class="reg-grid">
+      ${block("Quién la abre", tbl(["Pareja", "Tarifa", "Estado", "Veces", "Última vez", "Dispositivo"],
+        (g.couples || []).map((c) => [raw(`<a href="#/clientes/${encodeURIComponent(c.client_id || "")}">${esc(c.names || c.number)}</a>`), c.tier || "—", statusChip(c.status),
+          `${num(c.opens)}${num(c.opens_total) > num(c.opens) ? ` (${c.opens_total} en total)` : ""}`, c.last_at ? `${fmtDateTime(c.last_at)}` : "—", (c.devices || "").replace("movil", "móvil") || "—"]), [3]),
+        "Una vez cada 30 min como mucho. Tus visitas desde el panel no cuentan.")}
+      ${block("Aún no la han abierto", tbl(["Pareja", "Pedido", "Creado"],
+        never.map((x) => [raw(`<a href="#/clientes/${encodeURIComponent(x.client_id || "")}">${esc(x.names || x.number)}</a>`), x.number, timeAgo(x.created_at)])),
+        "Si pasa un día, mándales su enlace otra vez desde su ficha.")}
+    </div>
+    <section class="panel-block reg-block">
+      <h2 class="block-title">Qué partes ven y cuáles tocan <span class="muted small">visitas con detalle${num(t.visits) ? ` (${num(t.visits)})` : ""} · en gris, lo que nadie toca</span></h2>
+      ${num(t.visits) ? html`<ol class="reg-funnel reg-zones">${zones.map((z) => html`<li class="${z.clicked ? "" : "is-quiet"}">
+        <span class="reg-funnel__label">${z.label}</span>
+        <span class="reg-funnel__bar"><i style="width:${(z.seen / seenMax) * 100}%"></i><i class="is-click" style="width:${(z.clicked / seenMax) * 100}%"></i></span>
+        <span class="reg-funnel__n"><b>${z.seen}</b> <span class="muted small">la ven · ${z.clicked} pulsan algo</span></span></li>`)}</ol>`
+        : html`<p class="muted small">Nada todavía: sale cuando una pareja acepta la analítica en su página.</p>`}
+    </section>
+    <div class="reg-grid">
+      ${block("Lo que más pulsan", tbl(["Elemento", "Parte", "Clics", "Visitas"],
+        (g.top_clicks || []).slice(0, 15).map((r) => [r.label, segZoneLabel(r.zone) || "—", r.clicks, r.visits]), [2, 3]))}
+      ${block("Clics sin efecto o con rabia", tbl(["Elemento", "Parte", "Tipo", "Veces"],
+        (g.bad_clicks || []).map((r) => [r.label, segZoneLabel(r.zone) || "—", r.kind === "rabia" ? "Rabia" : "Sin efecto", r.clicks]), [3]),
+        "Pulsan algo que no hace nada, o varias veces seguidas en el mismo sitio.")}
+      ${block("Lo que hacen", tbl(["Qué", "Veces", "Visitas"], (g.events || []).map((r) => [SEG_EVENTS[r.name] || r.name, r.times, r.visits]), [1, 2]))}
+      ${block("Errores en su página", tbl(["Error", "Veces", "Visitas", "Navegadores"], (g.errors || []).map((r) => [r.name, r.times, r.visits, r.browsers]), [1, 2]))}
+    </div>
+    ${day && visits.length ? dayDetail(visits, "Cada visita a su página") : ""}`;
+}
+const SEG_EVENTS = {
+  seg_estado: "Entran (y en qué punto están)", seg_ver: "Cambian lo que ven (versión, la que probaron, otro estilo)",
+  seg_cambio_enviado: "Mandan un cambio", seg_me_la_quedo: "Dicen «Me la quedo»", seg_tarifa: "Cambian de tarifa",
+  seg_dicen_pagado: "Avisan de que han pagado",
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function dayDetail(visits, title = "Cada visita") {
   const clicks = visits.flatMap((v) => (v.events || []).filter((e) => e.kind === "clic" && e.data?.x != null).map((e) => ({ ...e.data, device: v.device })));
   const map = (dev, label) => {
     const list = clicks.filter((c) => (dev === "movil" ? c.device !== "ordenador" : c.device === "ordenador"));
@@ -226,7 +282,7 @@ function dayDetail(visits) {
       <div class="reg-maps">${map("movil", "Móvil")}${map("ordenador", "Ordenador")}</div>
     </section>
     <section class="panel-block reg-block">
-      <h2 class="block-title">Cada visita (${visits.length})</h2>
+      <h2 class="block-title">${title} (${visits.length})</h2>
       ${visits.length ? html`<div class="reg-visits">${visits.map((v) => {
         const t0 = Date.parse(v.started_at);
         const off = (at) => { const s = Math.max(0, Math.round((Date.parse(at) - t0) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };

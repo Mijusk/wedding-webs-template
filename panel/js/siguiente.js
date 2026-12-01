@@ -104,7 +104,7 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
     if (changes.length) {
       return step("web", "Crea su web", `Os han pedido ${changes.length === 1 ? "1 cosa" : `${changes.length} cosas`} en su página. Crea su web: te salen en «Propuestas y cambios» para preparar la primera versión.`, ["crear-web"]);
     }
-    return step("esperando", "Esperando a la pareja", "Tienen su enlace: ven su web, suben sus fotos y sus datos, y piden cambios o dicen «Me la quedo». Lo que hagan sale aquí.", ["enlace-pago", "crear-web"], "wait");
+    return step("esperando", "Esperando a la pareja", `${openedText(order)}En su página ven su web, suben sus fotos y sus datos, y piden cambios o dicen «Me la quedo». Lo que hagan sale aquí.`, ["enlace-pago", "crear-web"], "wait");
   }
 
   // Antes de la primera propuesta, lo que mandan (lo que piden en su página, las respuestas de Atelier)
@@ -123,8 +123,26 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
   if (!latest) return step("propuesta", "Manda la propuesta", "Prepara la primera versión con sus datos y sus fotos y mándasela: la ven en su página y se la quedan o piden cambios.", ["mandar-propuesta"]);
   const doneAfter = requests.some((r) => r.status !== "pendiente" && r.kind !== "consulta" && r.created_at > latest.sent_at);
   if (doneAfter) return step("propuesta", "Manda la propuesta", `Ya has hecho los cambios que pidieron sobre la propuesta ${latest.number}: mándales la siguiente.`, ["mandar-propuesta"]);
-  return step("esperando", "Esperando a la pareja", `Les mandaste la propuesta ${latest.number}. Falta que se la queden o pidan cambios.`, ["recordar"], "wait");
+  return step("esperando", "Esperando a la pareja", `Les mandaste la propuesta ${latest.number}. ${openedText(order, latest.sent_at)}Falta que se la queden o pidan cambios.`, ["recordar"], "wait");
 }
+
+// Si han abierto su página (lo apunta /api/pedido en el pedido: page_opens, page_last_opened_at).
+// since: desde cuándo importa (al mandar una propuesta). Los pedidos de antes de apuntarlo
+// (page_tracked_from posterior) no dicen nada si no consta ninguna apertura.
+export function openedText(order, since = null) {
+  if (!order || order.page_opens == null) return "";
+  const last = order.page_last_opened_at;
+  if (since) {
+    if (last && Date.parse(last) > Date.parse(since)) return "Ya han entrado en su página desde entonces. ";
+    return order.page_tracked_from && Date.parse(order.page_tracked_from) <= Date.parse(since) ? "Aún no han entrado en su página desde entonces. " : "";
+  }
+  if (order.page_opens > 0 && last) {
+    return `Han abierto su página ${order.page_opens === 1 ? "1 vez" : `${order.page_opens} veces`} (la última, ${when(last)}). `;
+  }
+  const known = !order.created_at || !order.page_tracked_from || Date.parse(order.page_tracked_from) <= Date.parse(order.created_at) + 60000;
+  return known ? "Aún no han abierto su enlace: si mañana sigue igual, mándaselo otra vez. " : "";
+}
+const when = (iso) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 
 const countText = (n) => (n === 1 ? "Han pedido 1 cambio. Hazlo y márcalo como hecho." : `Han pedido ${n} cambios. Hazlos y márcalos como hechos.`);
 const eur = (cents) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });

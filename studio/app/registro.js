@@ -66,8 +66,12 @@ function cleanPath() {
     else if (["fbclid", "gclid", "prueba"].includes(k)) keep.push(`${k}=…`);
   }
   const s = keep.join("&");
-  return (location.pathname + (s ? `?${s}` : "")).slice(0, 300);
+  return (pathOnly() + (s ? `?${s}` : "")).slice(0, 300);
 }
+
+// Su página de seguimiento lleva su código en la dirección (es la llave de su pedido): nunca se guarda.
+const AREA = /^\/seguimiento(\/|$)/.test(location.pathname) ? "seguimiento" : "escaparate";
+const pathOnly = () => (AREA === "seguimiento" ? "/seguimiento" : location.pathname);
 
 function readLanding() {
   const q = new URLSearchParams(location.search);
@@ -91,14 +95,16 @@ function startVisit() {
   const saved = store.get(sessionStorage, VISIT_KEY);
   // Una visita nueva si no hay, si lleva 30 min parada o si llega desde otro anuncio u otra web.
   const fromOutside = landing.source !== "directo" && landing.referrer_host !== location.hostname.replace(/^www\./, "");
-  const fresh = saved?.id && Date.now() - saved.last < IDLE_MS && !(fromOutside && landing.source !== saved.source);
+  // Pasar del escaparate a su página de seguimiento (o al revés) también empieza otra: se cuentan aparte.
+  const fresh = saved?.id && Date.now() - saved.last < IDLE_MS && !(fromOutside && landing.source !== saved.source)
+    && (saved.area || "escaparate") === AREA;
   visitor = store.get(localStorage, VISITOR_KEY);
   // Como mucho 13 meses: después cuenta como alguien nuevo.
   if (!visitor?.id || !(Date.now() - Date.parse(visitor.first) < 395 * 864e5)) visitor = { id: uuid(), n: 0, first: new Date().toISOString().slice(0, 10) };
   if (fresh) visit = saved;
   else {
     visitor.n += 1;
-    visit = { id: uuid(), last: Date.now(), active: 0, n: visitor.n, source: landing.source };
+    visit = { id: uuid(), last: Date.now(), active: 0, n: visitor.n, source: landing.source, area: AREA };
   }
   store.set(localStorage, VISITOR_KEY, visitor);
   saveVisit();
@@ -184,6 +190,15 @@ function layer() {
 }
 
 // Lo que han escrito en la página (nombres, móvil, email…), para que nunca aparezca en un texto.
+// También lo que la página ya sabe de ellos y enseña (su página de seguimiento: sus nombres, su
+// código, su pedido), que la página avisa con hideWords().
+let hiddenRe = null;
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function hideWords(...words) {
+  const list = [...new Set(words.flat().map((w) => String(w ?? "").trim()).filter((v) => v.length >= 2))].sort((a, b) => b.length - a.length);
+  // Palabras enteras («Ana» no tapa «mañana»), sin importar mayúsculas.
+  hiddenRe = list.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${list.map(escRe).join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
+}
 function typed() {
   return [...document.querySelectorAll("input, textarea")]
     .filter((i) => !["checkbox", "radio", "submit", "button", "hidden", "range"].includes(i.type))
@@ -192,6 +207,7 @@ function typed() {
 function redact(text) {
   let t = text;
   for (const v of typed()) t = t.split(v).join("…");
+  if (hiddenRe) t = t.replace(hiddenRe, "…");
   return t.replace(/\+?\d[\d\s]{7,}\d/g, "…").replace(/\S+@\S+\.\S+/g, "…");
 }
 
@@ -214,7 +230,7 @@ function describe(target) {
     label = redact(label.replace(/\s+/g, " ").trim()).slice(0, 70);
     if (!label) label = el.id ? `#${el.id}` : el.tagName.toLowerCase();
   }
-  const dataAttr = [...el.attributes].find((a) => /^data-(try|demo|pick|choice|nav|open|insert|tier|style|share|mood|q|o)/.test(a.name));
+  const dataAttr = [...el.attributes].find((a) => /^data-(try|demo|pick|choice|nav|open|insert|tier|style|share|mood|q|o|keep|view|device|mini|write|paid|back|unpick|panel|pay)/.test(a.name));
   const zone = (el.closest("section[id], [role=dialog][id], dialog, header, footer, nav, form[id]") || el.closest("[id]"));
   return {
     label,
@@ -252,18 +268,26 @@ function onScroll() {
   if (p > maxScroll) maxScroll = Math.min(100, p);
 }
 
-function watchSections() {
+// Cada sección se apunta una vez por página, la primera vez que se ve.
+const seenSections = new Set();
+let sectionIO = null;
+function watchSections(selector = "main section[id], body > section[id], footer[id]") {
   if (typeof IntersectionObserver !== "function") return;
-  const seen = new Set();
-  const io = new IntersectionObserver((entries) => {
+  sectionIO ||= new IntersectionObserver((entries) => {
     for (const en of entries) {
       const id = en.target.id;
-      if (!on || !en.isIntersecting || seen.has(id)) continue;
-      seen.add(id);
+      if (!on || !en.isIntersecting || seenSections.has(id)) continue;
+      seenSections.add(id);
       push("seccion", id);
     }
   }, { threshold: 0.35 });
-  document.querySelectorAll("main section[id], body > section[id], footer[id]").forEach((s) => io.observe(s));
+  // Volver a observarlas hace que el navegador diga otra vez cuáles están a la vista (las de antes de aceptar).
+  document.querySelectorAll(selector).forEach((s) => { if (seenSections.has(s.id)) return; sectionIO.unobserve(s); sectionIO.observe(s); });
+}
+
+// Las páginas que se pintan después de cargar (su página de seguimiento) avisan al pintar.
+export function scanSections(selector) {
+  if (started && !disabled()) watchSections(selector);
 }
 
 function watchLayers() {
@@ -337,7 +361,7 @@ function begin(late = false) {
   startVisit();
   metaPending = true;
   push("pagina", cleanPath(), {
-    titulo: document.title.slice(0, 80),
+    titulo: AREA === "seguimiento" ? undefined : document.title.slice(0, 80), // el de su página lleva sus nombres
     tarde: late ? 1 : undefined,
   }, { page: location.pathname });
   // Cuánto tarda en cargar (importa en el navegador de Instagram y Facebook, donde se abren los anuncios).

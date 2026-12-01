@@ -38,7 +38,7 @@ export default async function boda(ctx) {
   const [couples, plan, orders, proposals, requests, lead, leadNotes, client] = await Promise.all([
     db.select("couple_users", { select: "*", wedding_id: `eq.${id}`, order: "created_at" }),
     db.rpc("pareja_resumen", { p_wedding_id: id }).then((r) => r.features).catch(() => ({})),
-    db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,approved_at,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
+    db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,approved_at,page_opens,page_last_opened_at,page_tracked_from,created_at,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
       wedding_id: `eq.${id}`, status: "not.in.(cancelado,reembolsado,borrador)", order: "created_at.desc" }),
     db.select("wedding_proposals", { select: "id,number,sent_at,approved_at,note", wedding_id: `eq.${id}`, order: "number.desc" }),
     db.select("change_requests", { select: "*", wedding_id: `eq.${id}`, order: "created_at.desc" }),

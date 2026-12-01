@@ -26,6 +26,7 @@ import { accessEmail, proposalEmail } from "./_lib/emails.js";
 import { trackingUrl, afterPayment } from "./_lib/cobros.js";
 import { runEvent } from "./_lib/automatizaciones.js";
 import { validNif } from "../lib/nif.js";
+import { deviceOf, isBot } from "../lib/registro.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CODE = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -76,7 +77,13 @@ async function get(req, res) {
   if (!CODE.test(code)) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
 
   if (q.get("pagar")) return pay(req, res, code);
+  // Han abierto su página: se apunta en su pedido (una vez cada 30 min como mucho). No cuentan el
+  // equipo (?equipo=1, desde un navegador donde se ha abierto el panel), los bots ni las vistas previas.
+  const ua = String(req.headers["user-agent"] || "");
+  const opened = q.get("equipo") || q.get("refresco") || isBot(ua) || !ua || process.env.VERCEL_ENV !== "production" ? null
+    : rpc("api_tracking_open", { p_code: code, p_device: deviceOf(ua).device }).catch((e) => console.warn("apertura", e.message));
   const data = await rpc("api_tracking", { p_code: code });
+  await opened;
   if (!data) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
   // Las tarifas entre las que pueden moverse antes de pagar (si aún no está la migración, no salen).
   data.tarifas = await rpc("api_tracking_tiers", { p_code: code }).catch(() => null);
