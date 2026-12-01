@@ -5,7 +5,10 @@
 //   EMAIL_FROM       remitente verificado, p. ej. "WeddingWebs <hola@tudominio.es>"
 //   NOTIFY_EMAIL     a quién avisar de leads nuevos (Luis)
 //   TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID   aviso instantáneo al móvil por Telegram (opcional)
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { insert } from "./supabase.js";
+import { ROOT } from "./render.js";
 
 const MAX_WAIT_MS = 2000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,18 +89,36 @@ export const waNumber = (phone) => {
   return d.length === 9 ? `34${d}` : d;
 };
 
+// Nombres públicos de estilos y tarifas (studio.json): «Galería de arte», «Completa». Si no se puede leer, el id.
+let catalogNames = null;
+async function publicNames() {
+  if (!catalogNames) {
+    try {
+      const studio = JSON.parse(await readFile(join(ROOT, "studio/studio.json"), "utf8"));
+      catalogNames = {
+        style: Object.fromEntries((studio.styles || []).map((s) => [s.id, s.name])),
+        tier: Object.fromEntries((studio.pricing?.tiers || []).map((t) => [t.id, t.name])),
+      };
+    } catch { catalogNames = { style: {}, tier: {} }; }
+  }
+  return catalogNames;
+}
+
 // Aviso de lead nuevo o reserva, en menos de un minuto.
 export async function notifyLead({ lead, payload, panelUrl }) {
   const names = lead.names || payload.name || payload.email || payload.phone;
+  const nm = await publicNames();
+  const tierName = nm.tier[payload.tier] || payload.tier;
+  const styleName = nm.style[payload.style] || payload.style;
   const subject = lead.type === "reserva"
-    ? `Reserva: ${names}${payload.tier ? ` (${payload.tier})` : ""}`
+    ? `Reserva: ${names}${payload.tier ? ` (${tierName})` : ""}`
     : `Nueva prueba: ${names}${payload.weddingDate ? `, boda el ${fecha(payload.weddingDate)}` : ""}`;
   const details = [
     subject,
     payload.phone && `Móvil: ${payload.phone} (WhatsApp: https://wa.me/${waNumber(payload.phone)})`,
     payload.email && `Email: ${payload.email}`,
     payload.venue && `Lugar: ${payload.venue}`,
-    payload.style && `Estilo: ${payload.style}`,
+    payload.style && `Estilo: ${styleName}`,
     payload.message && `Mensaje: ${payload.message}`,
   ].filter(Boolean);
   const text = `${details.join("\n")}\n\nFicha en el panel: ${panelUrl}`;

@@ -1,10 +1,10 @@
 // Ficha de un lead: estado, contacto (WhatsApp, email, llamada), próxima acción, línea de tiempo,
 // tareas, datos de la boda, publicidad y consentimiento.
-import { db } from "../supa.js";
+import { db, siteUrl } from "../supa.js";
 import { html, raw, render, $, $$, LEAD_STATUSES, SOURCES, STATUS_COLOR, statusChip, fmtDate, fmtDateLong, fmtDateTime, timeAgo, untilDate,
   formDialog, confirmDialog, showDialog, toast, fail, waLink, mailLink, icons, stepBox, partHead } from "../ui.js";
 import { MENSAJES, fillMessage } from "../mensajes.js";
-import { styles, withSamplePhotos, livePreview, sectionInfo } from "../catalogo.js";
+import { styles, names, withSamplePhotos, livePreview, sectionInfo } from "../catalogo.js";
 import { nextStep, currentOrder } from "../siguiente.js";
 
 export async function askLostReason() {
@@ -35,6 +35,7 @@ export default async function lead(ctx) {
   if (!l) return render(el, html`<p class="empty"><strong>Este contacto no existe o se ha borrado.</strong><a href="#/leads">Volver a los contactos</a></p>`);
   setTitle(l.names || l.email);
   const reload = () => lead(ctx);
+  const nm = await names();
   const isAdmin = ["owner", "admin"].includes(staff.role);
   const order = LEAD_STATUSES.map(([s]) => s).filter((s) => s !== "perdido");
   const pos = order.indexOf(l.status);
@@ -45,13 +46,14 @@ export default async function lead(ctx) {
   const wedding = weddings[0] || null;
   const [client, orders, photoCount, proposals, requests, info] = await Promise.all([
     l.client_id ? db.one("clients", { select: "id,display_name,phone", id: `eq.${l.client_id}` }).catch(() => null) : null,
-    l.client_id ? db.select("orders", { select: "id,number,status,total_cents,paid_cents,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
+    l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
     wedding ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wedding.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
     wedding ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wedding.id}`, order: "number.desc" }).catch(() => []) : [],
     wedding ? db.select("change_requests", { select: "status,created_at", wedding_id: `eq.${wedding.id}` }).catch(() => []) : [],
     sectionInfo().catch(() => ({})),
   ]);
   const ord = currentOrder(orders);
+  const trackUrl = ord?.tracking_code ? `${siteUrl()}/seguimiento/${ord.tracking_code.slice(0, 4)}-${ord.tracking_code.slice(4)}` : "";
   const step = nextStep({ lead: l, client, order: ord, wedding, hasPhotos: photoCount > 0, proposals, requests });
   const clientLink = l.client_id ? `#/clientes/${l.client_id}` : null;
   const weddingLink = wedding ? `#/bodas/${wedding.id}` : null;
@@ -120,8 +122,8 @@ export default async function lead(ctx) {
           <dl class="facts">
             <dt>Fecha</dt><dd>${l.wedding_date ? html`${fmtDateLong(l.wedding_date)}${l.wedding_time ? `, ${l.wedding_time.slice(0, 5)}` : ""} <span class="muted">(${untilDate(l.wedding_date)})</span>` : "—"}</dd>
             <dt>Lugar</dt><dd>${[l.venue, l.city && !String(l.venue || "").includes(l.city) ? l.city : ""].filter(Boolean).join(", ") || "—"}</dd>
-            <dt>Estilo</dt><dd>${l.style || "—"}</dd>
-            <dt>Tarifa</dt><dd>${l.tier || "—"}${l.reserved_at ? html` <span class="tag tag--accent">reservó ${timeAgo(l.reserved_at)}</span>` : ""}</dd>
+            <dt>Estilo</dt><dd>${nm.style(l.style) || "—"}</dd>
+            <dt>Tarifa</dt><dd>${nm.tier(l.tier) || "—"}${l.reserved_at ? html` <span class="tag tag--accent">reservó ${timeAgo(l.reserved_at)}</span>` : ""}</dd>
             <dt>Pruebas</dt><dd>${l.trials ? `${l.trials} en el escaparate` : "—"}</dd>
             ${chosen.length ? html`<dt>Secciones</dt><dd>${chosen.join(", ")}</dd>` : ""}
             ${l.message ? html`<dt>Nos escribieron</dt><dd style="white-space:pre-line">${l.message}</dd>` : ""}
@@ -201,7 +203,7 @@ export default async function lead(ctx) {
   }));
 
   // Contacto
-  $$("[data-contact]", el).forEach((b) => b.addEventListener("click", () => contact(b.dataset.contact, l, staff, reload)));
+  $$("[data-contact]", el).forEach((b) => b.addEventListener("click", () => contact(b.dataset.contact, l, staff, reload, trackUrl)));
 
   $$("[data-convert]", el).forEach((cb) => cb.addEventListener("click", async () => {
     if (!(await confirmDialog("¿Convertir en cliente?", "Se crea su ficha de cliente con estos datos y el lead pasa a Ganado.", "Convertir"))) return;
@@ -257,7 +259,8 @@ export const toLocalInput = (iso) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-async function contact(kind, l, staff, reload) {
+async function contact(kind, l, staff, reload, link = "") {
+  const nm = await names();
   if (kind === "llamada") {
     const data = await formDialog({
       title: "Apuntar llamada", submit: "Guardar",
@@ -281,7 +284,7 @@ async function contact(kind, l, staff, reload) {
     onOpen: (form) => {
       const fill = () => {
         const m = MENSAJES.find((x) => x.id === form.tpl.value);
-        form.text.value = fillMessage(m, l);
+        form.text.value = fillMessage(m, l, nm, { link });
         if (form.subject) form.subject.value = m.subject;
       };
       form.tpl.addEventListener("change", fill);
@@ -310,6 +313,7 @@ async function contact(kind, l, staff, reload) {
 
 async function editLead(l, reload) {
   const sts = await styles();
+  const nm = await names();
   const data = await formDialog({
     title: "Editar datos", submit: "Guardar",
     body: html`<div class="form">
@@ -332,7 +336,7 @@ async function editLead(l, reload) {
       </div>
       <div class="grid-2">
         <div class="field"><label for="e-style">Estilo</label><select id="e-style" name="style"><option value="">—</option>${sts.map((s) => html`<option value="${s.id}" ${l.style === s.id ? "selected" : ""}>${s.name}</option>`)}</select></div>
-        <div class="field"><label for="e-tier">Tarifa</label><select id="e-tier" name="tier"><option value="">—</option>${["tal-cual", "con-cambios", "a-medida"].map((t) => html`<option ${l.tier === t ? "selected" : ""}>${t}</option>`)}</select></div>
+        <div class="field"><label for="e-tier">Tarifa</label><select id="e-tier" name="tier"><option value="">—</option>${nm.tierIds.map((t) => html`<option value="${t}" ${l.tier === t ? "selected" : ""}>${nm.tier(t)}</option>`)}</select></div>
       </div>
       <div class="field"><label for="e-src">Cómo llegó</label><select id="e-src" name="source">${Object.entries(SOURCES).map(([v, label]) => html`<option value="${v}" ${l.source === v ? "selected" : ""}>${label}</option>`)}</select></div>
       <div class="field"><label for="e-msg">Mensaje o notas</label><textarea id="e-msg" name="message">${l.message || ""}</textarea></div>

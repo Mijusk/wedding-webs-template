@@ -2,8 +2,13 @@
 import { db } from "../supa.js";
 import { html, render, $, $$, LEAD_STATUSES, SOURCES, STATUS_COLOR, statusChip, stamp, timeAgo, fmtDate, fmtDateTime, untilDate, formDialog, toast, fail, downloadCsv, debounce } from "../ui.js";
 import { askLostReason } from "./lead.js";
+import { names } from "../catalogo.js";
+
+// Nombres públicos de estilos y tarifas («Galería de arte», «Completa»), no sus ids.
+let nm = { style: (x) => x || "", tier: (x) => x || "" };
 
 export default async function leads({ el, query, go, refreshCounts }) {
+  nm = await names().catch(() => nm);
   const view = query.get("vista") === "tabla" ? "tabla" : "tablero";
   const f = {
     q: query.get("q") || "", estado: query.get("estado") || "", origen: query.get("origen") || "",
@@ -68,7 +73,7 @@ export default async function leads({ el, query, go, refreshCounts }) {
   $("[data-new]", el).addEventListener("click", () => newLead(go));
   $("[data-export]", el).addEventListener("click", () => downloadCsv(`leads-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
     ["names", "Pareja"], ["email", "Email"], ["phone", "Teléfono"], [(l) => LEAD_STATUSES.find(([s]) => s === l.status)?.[1], "Estado"],
-    ["wedding_date", "Fecha boda"], ["venue", "Lugar"], ["city", "Ciudad"], ["style", "Estilo"], ["tier", "Tarifa"],
+    ["wedding_date", "Fecha boda"], ["venue", "Lugar"], ["city", "Ciudad"], [(l) => nm.style(l.style), "Estilo"], [(l) => nm.tier(l.tier), "Tarifa"],
     [(l) => SOURCES[l.source] || l.source, "Origen"], [campaign, "Campaña"], ["created_at", "Entró"], ["next_action", "Próxima acción"],
     ["next_action_at", "Fecha próxima acción"], ["lost_reason", "Motivo de pérdida"],
   ]));
@@ -80,9 +85,9 @@ function card(l) {
     ${stamp(l.wedding_date)}
     <span class="card__meta"><span>${SOURCES[l.source] || l.source}</span><span>${timeAgo(l.created_at)}</span></span>
     ${l.reserved_at || l.trials > 1 || l.next_action_at || l.style ? html`<span class="card__tags">
-      ${l.reserved_at ? html`<span class="tag tag--accent">Reserva${l.tier ? `: ${l.tier}` : ""}</span>` : ""}
+      ${l.reserved_at ? html`<span class="tag tag--accent">Reserva${l.tier ? `: ${nm.tier(l.tier)}` : ""}</span>` : ""}
       ${l.trials > 1 ? html`<span class="tag">probó ${l.trials} veces</span>` : ""}
-      ${l.style ? html`<span class="tag">${l.style}</span>` : ""}
+      ${l.style ? html`<span class="tag">${nm.style(l.style)}</span>` : ""}
       ${l.next_action_at && !["ganado", "perdido"].includes(l.status) ? html`<span class="tag" title="${l.next_action}" style="${new Date(l.next_action_at) < new Date() ? "color:var(--danger);border-color:var(--danger)" : ""}">${fmtDateTime(l.next_action_at)}</span>` : ""}
     </span>` : ""}
   </a>`;
