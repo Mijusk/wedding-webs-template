@@ -227,7 +227,7 @@ export default async function boda(ctx) {
             <span class="row__side">${r.status === "pendiente" ? html`<button class="btn btn--small" type="button" data-req="${r.id}" data-to="hecho">Hecho</button>
               <button class="btn btn--small btn--quiet" type="button" data-req="${r.id}" data-to="descartado">No se hará</button>` : statusChip(r.status === "hecho" ? "hecha" : "cancelada")}
               <button class="btn btn--small btn--quiet" type="button" data-reply="${r.id}">Responder</button></span>
-            <span class="row__sub">${r.kind === "cambio" ? "Cambio de diseño" : "Corrección"}${r.proposal_id ? ` · propuesta ${proposals.find((x) => x.id === r.proposal_id)?.number ?? ""}` : ""} · ${fmtDateTime(r.created_at)}${r.reply ? html` · <i>Respuesta: ${r.reply}</i>` : ""}</span></div>`)}</div>`
+            <span class="row__sub">${r.kind === "cambio" ? "Cambio de diseño" : r.kind === "consulta" ? "Pregunta" : "Corrección"}${r.proposal_id ? ` · propuesta ${proposals.find((x) => x.id === r.proposal_id)?.number ?? ""}` : ""} · ${fmtDateTime(r.created_at)}${r.reply ? html` · <i>Respuesta: ${r.reply}</i>` : ""}</span></div>`)}</div>`
             : html`<p class="small muted">Sin cambios pedidos.</p>`}
 
           <h3 class="sec__sub">Propuestas mandadas</h3>

@@ -86,259 +86,509 @@ async function start(poll = 0) {
 
 const STATUS = { pendiente: "Pendiente", hecho: "Hecho", descartado: "No se hará" };
 const sectionName = (id) => catalog?.sections?.list?.[id]?.name || null;
-function styleName(p) {
-  const s = (catalog?.styles || []).find((x) => x.id === p.style) || (catalog?.styles || []).find((x) => x.template === p.template && x.theme === p.theme);
-  return s?.name || null;
-}
+
+// ── Su web, sus cambios y «Me la quedo» ───────────────────────
+//
+// La pareja ve su web en grande (la última versión que le mandamos o, antes, la que probó en el
+// escaparate), puede verla en otro estilo, nos cuenta qué cambiar en una caja bien visible y, cuando
+// le encanta, pulsa «Me la quedo» y paga. Antes de pagar puede pedir tantas rondas como incluya su
+// tarifa (lo controla la base de datos). La web no se publica hasta que pagan.
+// Arriba a la derecha, siempre: su web en pequeño, «Compartir» y «Escribidnos».
+
+const ui = { view: null, device: "movil", picked: null, mode: "revisar" };
+let previews = [];
+let keepWatch = null;
+const isPaidStatus = (s) => ["pagado", "en_produccion", "entregado"].includes(s);
 
 function show(code, p, payments, poll) {
   app.removeAttribute("aria-busy");
-  app.className = "couple";
-  document.title = `${p.names} · seguimiento · WeddingWebs`;
+  app.className = "couple track";
+  document.title = `${p.names} · vuestra web · WeddingWebs`;
+  previews.forEach((x) => x.destroy());
+  previews = [];
+  keepWatch?.disconnect();
+  keepWatch = null;
+
   const due = Math.max(p.total_cents - p.paid_cents, 0);
-  const paid = ["pagado", "en_produccion", "entregado"].includes(p.status);
+  const paid = isPaidStatus(p.status);
   const closed = ["cancelado", "reembolsado"].includes(p.status);
   const published = Boolean(p.web?.published);
-  const proposals = [...p.proposals].reverse();
-  const latest = proposals[0];
-  const rounds = p.rounds || {};
+  const latest = p.proposals[p.proposals.length - 1] || null;
+  const approved = Boolean(latest?.approved_at || p.approved_at);
   const pago = params.get("pago");
   const waiting = pago === "ok" && !paid && !closed;
   const [a, b] = String(p.names).split(" y ");
-  const style = styleName(p);
-  const sections = (p.sections || []).map(sectionName).filter(Boolean);
+  const style = currentStyle(p);
   const contact = p.contact || {};
-  const wa = contact.telefono ? `https://wa.me/${contact.telefono.replace(/\D/g, "").replace(/^(?!34)(\d{9})$/, "34$1")}` : null;
-
-  const steps = [
-    { title: "Pedido recibido", state: "hecho", text: html`El ${fmtDateLong(p.created_at)}.` },
-    { title: paid ? "Pago recibido" : "Pago", state: paid ? "hecho" : closed ? "pendiente" : "ahora",
-      text: paid ? html`El ${fmtDateLong(p.paid_at)}.` : html`Queda por pagar <b>${fmtMoney(due)}</b>.` },
-    { title: "Preparamos vuestra web", state: !paid ? "pendiente" : proposals.length ? "hecho" : "ahora",
-      text: p.promised_delivery_at ? html`Os mandamos la primera propuesta como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.`
-        : html`Os avisamos en cuanto tengamos la primera propuesta.` },
-    { title: "Propuestas y cambios", state: !proposals.length ? "pendiente" : p.approved_at || published ? "hecho" : "ahora",
-      text: !proposals.length ? "Aquí veréis cada versión que os mandemos."
-        : latest.approved_at ? `Aprobasteis la propuesta ${latest.number}. ¡Gracias!` : html`La <b>propuesta ${latest.number}</b> está lista: miradla y decidnos.` },
-    { title: "Web publicada", state: published ? "hecho" : p.approved_at ? "ahora" : "pendiente",
-      text: published ? "Vuestra web ya está en internet." : p.approved_at ? "La estamos publicando." : "Cuando nos deis el visto bueno." },
-  ];
+  if (!ui.view || (typeof ui.view === "number" && !p.proposals.some((x) => x.number === ui.view))) ui.view = defaultView(p);
+  const stage = closed ? "cerrado" : published ? "publicada" : (approved || ui.mode === "pagar") && p.payable ? "pagar" : approved ? "aprobada" : "revisar";
 
   render(app, html`
-    <header class="couple__head"><div class="couple__inner">
+    <header class="couple__head"><div class="couple__inner track__inner">
       <div class="couple__top"><a class="couple__brand" href="/studio/"><img src="/studio/icono.svg" alt="">WeddingWebs</a>
         <span>Pedido ${p.number} · código <b class="track__code">${pretty(code)}</b></span></div>
-      <h1 class="couple__names">${a}${b ? html` <span class="amp">&amp;</span> ${b}` : ""}</h1>
-      <p class="couple__when">${p.plan ? html`Web de boda <b>${p.plan.name}</b>` : "Vuestra web de boda"}${style ? html` · estilo ${style}` : ""}${p.wedding_date ? html` · boda el ${fmtDateLong(p.wedding_date)}` : ""}</p>
+      <div class="track__hero">
+        <div>
+          <h1 class="couple__names">${a}${b ? html` <span class="amp">&amp;</span> ${b}` : ""}</h1>
+          <p class="couple__when">${p.plan ? html`Web de boda <b>${p.plan.name}</b>` : "Vuestra web de boda"}${style ? html` · estilo ${style.name}` : ""}${p.wedding_date ? html` · boda el ${fmtDateLong(p.wedding_date)}` : ""}</p>
+        </div>
+        <aside class="mini" aria-label="Vuestra web en pequeño">
+          ${hasPreview(p) ? html`<button class="mini__phone" type="button" data-mini-open title="Ver vuestra web en grande"><iframe title="Vuestra web en pequeño" data-mini tabindex="-1" loading="lazy"></iframe></button>` : ""}
+          <div class="mini__actions">
+            <button class="btn btn--small" type="button" data-share>${raw(ICON.share)} Compartir</button>
+            <button class="btn btn--small" type="button" data-write>${raw(ICON.chat)} Escribidnos</button>
+          </div>
+        </aside>
+      </div>
       <div style="height:22px"></div>
     </div></header>
 
-    <main class="couple__body"><div class="couple__inner track__body">
+    <main class="couple__body"><div class="couple__inner track__inner track__body">
       ${pago === "ok" && paid ? html`<p class="notice notice--ok" role="status">¡Pago recibido! Os hemos mandado un email con la confirmación${p.invoices.length ? " y la factura" : ""}.</p>` : ""}
       ${waiting ? html`<p class="notice" role="status">${poll < 20 ? "Estamos confirmando el pago con el banco… (unos segundos)" : "El pago aún no nos ha llegado. Si en unos minutos no se actualiza, escribidnos."}</p>` : ""}
       ${pago === "cancelado" && !paid ? html`<p class="notice" role="status">No se ha completado el pago. Podéis intentarlo otra vez cuando queráis.</p>` : ""}
-      ${pago === "no_disponible" ? html`<p class="notice" role="status">El pago con tarjeta aún no está activo. Escribidnos y os decimos cómo pagar.</p>` : ""}
       ${closed ? html`<p class="notice">Este pedido está ${p.status === "reembolsado" ? "devuelto" : "cancelado"}. Si es un error, escribidnos.</p>` : ""}
 
-      ${!paid && !closed && due > 0 ? html`<section class="pay-box" aria-labelledby="pay-t">
-        <h2 id="pay-t" class="small muted" style="font-weight:600">Para empezar vuestra web</h2>
-        <p class="pay-box__amount">${fmtMoney(due)}</p>
-        ${payments ? html`<div class="btn-row"><a class="btn btn--primary" href="/api/pedido?c=${code}&amp;pagar=1" data-pay>Pagar con tarjeta o Bizum</a></div>
-          <p class="fine">Pago seguro con Stripe. Al terminar volveréis aquí.</p>`
-          : html`<p class="small">El pago con tarjeta aún no está activo. Escribidnos y os decimos cómo pagar.</p>`}
-      </section>` : ""}
+      ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
+      ${stage === "publicada" ? html`<section class="keep keep--done"><h2>¡Vuestra web ya está en internet!</h2>
+        <p>Ya podéis compartirla por WhatsApp o en la invitación.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/b/${p.web.slug}" target="_blank" rel="noopener">Abrir vuestra web</a></div></section>` : ""}
+      ${stage === "aprobada" ? html`<section class="keep keep--done"><h2>¡Es vuestra!</h2>
+        <p>${paid ? "Nos dijisteis «Me la quedo» y ya está pagada: la estamos publicando y os avisamos en cuanto esté en internet." : "Nos dijisteis «Me la quedo». Os escribimos enseguida para el siguiente paso."}</p></section>` : ""}
+
+      ${stage === "revisar" && hasPreview(p) ? reviewBlock(code, p, paid, latest) : ""}
+      ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep"><h2>Estamos preparando vuestra web</h2>
+        <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
+        ${changesBlock(p, paid, latest)}` : ""}
 
       <div class="track__grid">
-        <div class="stack">
-          ${latest ? html`<section class="stack" aria-labelledby="prop-t">
-            <h2 id="prop-t" class="sr-only">Propuestas</h2>
-            ${proposals.map((x, i) => proposalCard(x, i === 0, code, p, published))}
-          </section>` : ""}
-
-          ${latest ? html`${paid ? requestBlock(p, latest, rounds) : ""}${stepsBlock(steps)}` : html`${stepsBlock(steps)}${paid && !closed ? requestBlock(p, latest, rounds) : ""}`}
-        </div>
-
+        ${historyBlock(code, p, latest, stage)}
         <aside class="stack">
-          ${published ? html`<section class="panel-block"><h2>Vuestra web</h2>
-            <p class="small muted" style="margin-bottom:12px">Ya podéis compartirla por WhatsApp o en la invitación.</p>
-            <a class="btn btn--primary" href="/b/${p.web.slug}" target="_blank" rel="noopener">Abrir la web</a></section>` : ""}
-
           ${p.couple_panel ? html`<section class="panel-block"><h2>Invitados y respuestas</h2>
             <p class="small muted" style="margin-bottom:12px">En vuestro panel apuntáis a los invitados, veis quién viene y descargáis el Excel para el catering. Os mandamos el enlace al email (por seguridad: ahí hay datos de vuestros invitados).</p>
             <button class="btn" type="button" data-panel>Mandadme el enlace a mi email</button>
             <p class="small" data-panel-msg role="status" style="margin-top:8px"></p></section>` : ""}
-
-          <section class="panel-block"><h2>Vuestro pedido</h2>
-            <div class="rows">${p.lines.map((l) => html`<div class="row"><span class="row__title" style="font-weight:500">${l.description}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</span><span class="row__side">${fmtMoney(l.total_cents)}</span></div>`)}
-              <div class="row"><span class="row__title">Total (IVA incluido)</span><span class="row__side"><b>${fmtMoney(p.total_cents)}</b></span></div></div>
-            ${p.paid_cents ? html`<p class="small muted" style="margin-top:6px">Pagado: ${fmtMoney(p.paid_cents)}</p>` : ""}
-            ${sections.length ? html`<p class="small muted" style="margin:14px 0 6px">Secciones</p><div class="chips">${sections.map((s) => html`<span class="tag">${s}</span>`)}</div>` : ""}
-            ${p.invoices.length ? html`<p class="small muted" style="margin:14px 0 6px">Facturas</p><div class="rows">${p.invoices.map((f) => html`<div class="row">
-              <a class="row__title" href="/api/factura?c=${code}&amp;n=${encodeURIComponent(f.number)}" target="_blank" rel="noopener">${f.number}</a>
-              <span class="row__side small">${fmtDate(f.issued_at)} · ${fmtMoney(f.total_cents)}</span></div>`)}</div>` : ""}
-          </section>
-
+          ${orderBlock(code, p, paid)}
           <section class="panel-block"><h2>¿Dudas?</h2>
+            <p class="small muted" style="margin-bottom:12px">Escribidnos lo que sea y os contestamos enseguida.</p>
             <div class="btn-row">
-              ${contact.email ? html`<a class="btn btn--small" href="mailto:${contact.email}?subject=${encodeURIComponent(`Pedido ${p.number}`)}">Escribir un email</a>` : ""}
-              ${wa ? html`<a class="btn btn--small" href="${wa}?text=${encodeURIComponent(`Hola, os escribo por el pedido ${p.number}.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+              <button class="btn btn--small" type="button" data-write>Escribidnos</button>
+              ${waUrl(contact) ? html`<a class="btn btn--small" href="${waUrl(contact)}?text=${encodeURIComponent(`Hola, os escribo por el pedido ${p.number}.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+              ${contact.email ? html`<a class="btn btn--small" href="mailto:${contact.email}?subject=${encodeURIComponent(`Pedido ${p.number}`)}">Email</a>` : ""}
             </div>
             <p class="fine" style="margin-top:12px">Guardad este enlace: con el código <b class="track__code">${pretty(code)}</b> veis vuestro pedido sin contraseña. No lo publiquéis en grupos.</p>
           </section>
         </aside>
       </div>
-    </div></main>`);
+    </div></main>
 
-  bind(code, p, latest);
+    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar"><span class="keep-bar__text">${p.payable ? html`¿Os encanta? <b>${fmtMoney(due)}</b>` : "¿Os encanta así?"}</span>
+      <button class="btn btn--primary" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button></div>` : ""}`);
+
+  mountPreviews(code, p);
+  bind(code, p, latest, payments);
   if (waiting && poll < 20) setTimeout(() => start(poll + 1), 3000);
   if (pago && (paid || closed)) history.replaceState(null, "", location.pathname);
 }
 
-function stepsBlock(steps) {
-  return html`<section class="panel-block" aria-labelledby="steps-t">
-    <h2 id="steps-t">Cómo va</h2>
-    <ol class="steps">${steps.map((s, i) => html`<li class="step" data-state="${s.state}">
-      <span class="step__dot" aria-hidden="true">${s.state === "hecho" ? raw("&#10003;") : i + 1}</span>
-      <span class="step__title">${s.title}<span class="sr-only"> (${s.state === "hecho" ? "hecho" : s.state === "ahora" ? "ahora" : "pendiente"})</span></span>
-      <span class="step__text">${s.text}</span></li>`)}</ol>
-  </section>`;
+// ── Qué se enseña ──────────────────────────────────────────
+
+function currentStyle(p) {
+  const all = catalog?.styles || [];
+  return all.find((x) => x.id === p.style) || all.find((x) => x.template === p.template && x.theme === p.theme) || null;
+}
+const swatch = (s) => {
+  const [c1, c2] = (Array.isArray(s.swatch) ? s.swatch : [s.swatch]).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c || ""));
+  return c1 ? `linear-gradient(135deg, ${c1} 50%, ${c2 || c1} 50%)` : "var(--line-strong)";
+};
+const styleById = (id) => (catalog?.styles || []).find((x) => x.id === id) || null;
+const hasPreview = (p) => Boolean((p.proposals.length && p.web?.slug) || p.trial || currentStyle(p));
+function defaultView(p) {
+  if (p.proposals.length && p.web?.slug) return p.proposals[p.proposals.length - 1].number;
+  return p.trial ? "prueba" : "estilo";
+}
+function viewLabel(p, view) {
+  if (typeof view === "number") return view === p.proposals[p.proposals.length - 1]?.number ? `Versión ${view} · la última` : `Versión ${view}`;
+  if (view === "prueba") return "La que probasteis";
+  if (String(view).startsWith("estilo:")) return `En estilo ${styleById(view.slice(7))?.name || ""}`;
+  return "Vuestra web";
 }
 
-function proposalCard(x, current, code, p, published) {
-  const url = `/b/${p.web?.slug}?propuesta=${x.number}&c=${code}`;
-  if (!current) {
-    return html`<article class="proposal proposal--old">
-      <div class="proposal__head"><h3 class="proposal__title">Propuesta ${x.number}</h3><span class="small muted">${fmtDate(x.sent_at)}</span></div>
-      <div class="btn-row"><a class="btn btn--small" href="${url}" target="_blank" rel="noopener">Ver</a></div></article>`;
+// Sus datos para pintar la web en cualquier estilo (con fotos de ejemplo).
+function coupleData(p) {
+  const c = p.couple || {};
+  const [a, b] = String(p.names).split(" y ");
+  return {
+    couple: [c.a || a || "", c.b || b || ""], date: c.date || p.wedding_date || "2027-06-12", time: c.time || "18:00",
+    venue: c.venue || "", city: c.city || "", photos: [],
+  };
+}
+
+async function sourceFor(code, p, view) {
+  const { newWeddingConfig, withSamplePhotos } = await import("/panel/js/catalogo.js");
+  if (typeof view === "number") return { url: `/b/${encodeURIComponent(p.web.slug)}?propuesta=${view}&c=${code}` };
+  const style = String(view).startsWith("estilo:") ? styleById(view.slice(7)) : currentStyle(p);
+  if (view === "prueba" && p.trial && style) {
+    return { template: style.template, config: await withSamplePhotos({ ...p.trial, theme: p.trial.theme || style.theme }, style.template) };
   }
-  const open = !x.approved_at && !published;
-  return html`<article class="proposal proposal--current" aria-labelledby="prop-${x.number}">
-    <div class="proposal__head"><h3 class="proposal__title" id="prop-${x.number}">Propuesta ${x.number}</h3>
-      <span class="small muted">${x.approved_at ? html`<span class="status" data-s="hecha">Aprobada el ${fmtDate(x.approved_at)}</span>` : `Os la mandamos el ${fmtDate(x.sent_at)}`}</span></div>
-    ${x.note ? html`<p class="proposal__note">${x.note}</p>` : ""}
-    <div class="btn-row">
-      <a class="btn ${open ? "" : "btn--primary"}" href="${url}" target="_blank" rel="noopener">Ver la propuesta</a>
-      ${open ? html`<button class="btn btn--primary" type="button" data-approve="${x.number}">¡Nos encanta, publicadla!</button>
-        <button class="btn btn--quiet" type="button" data-ask>Pedir cambios</button>` : ""}
-    </div>
-    ${open ? html`<p class="fine">Miradla en el móvil y en el ordenador. Los botones de confirmar asistencia no guardan nada en las propuestas.</p>` : ""}
-  </article>`;
+  if (!style) return null;
+  return { template: style.template, config: await newWeddingConfig(style, coupleData(p)) };
 }
 
-function requestBlock(p, latest, rounds) {
+async function fill(frame, src) {
+  if (!frame || !src) return;
+  if (src.url) { frame.src = src.url; return; }
+  const { livePreview } = await import("/panel/js/catalogo.js");
+  const prev = livePreview(frame, src.template);
+  prev.update(src.config);
+  previews.push(prev);
+}
+
+async function mountPreviews(code, p) {
+  try {
+    const main = $("[data-frame]");
+    const mini = $("[data-mini]");
+    const [big, small] = await Promise.all([main ? sourceFor(code, p, ui.view) : null, mini ? sourceFor(code, p, defaultView(p)) : null]);
+    await Promise.all([fill(main, big), fill(mini, small)]);
+  } catch (e) {
+    console.error("[WeddingWebs] vista previa", e);
+  }
+}
+
+// ── Revisar: su web en grande + «¿Qué queréis cambiar?» + «Me la quedo» ──
+
+function reviewBlock(code, p, paid, latest) {
+  const views = [...p.proposals].reverse().filter(() => p.web?.slug).map((x) => x.number);
+  if (p.trial) views.push("prueba");
+  if (!views.length) views.push("estilo");
+  const isAlt = String(ui.view).startsWith("estilo:");
+  const style = currentStyle(p);
+  // El suyo primero; luego, en el orden del escaparate (los más bonitos arriba).
+  const options = (catalog?.styles || []).filter((s) => s.status === "available").sort((x, y) => (y.id === style?.id) - (x.id === style?.id));
+  const due = Math.max(p.total_cents - p.paid_cents, 0);
+  return html`<div class="review">
+    <section class="viewer" aria-labelledby="viewer-t">
+      <div class="viewer__bar">
+        <h2 id="viewer-t" class="sr-only">Vuestra web</h2>
+        <div class="seg" role="group" aria-label="Qué versión ver">${views.map((v) => html`<button type="button" data-view="${v}" aria-pressed="${String(ui.view === v)}">${viewLabel(p, v)}</button>`)}
+          ${isAlt ? html`<button type="button" aria-pressed="true">${viewLabel(p, ui.view)}</button>` : ""}</div>
+        <div class="seg seg--device" role="group" aria-label="Cómo verla">
+          <button type="button" data-device="movil" aria-pressed="${String(ui.device === "movil")}">Móvil</button>
+          <button type="button" data-device="ordenador" aria-pressed="${String(ui.device === "ordenador")}">Ordenador</button></div>
+      </div>
+      ${isAlt ? html`<p class="viewer__alt"><span>Así quedaría en <b>${styleById(ui.view.slice(7))?.name}</b> con vuestros datos (las fotos son de ejemplo).</span>
+        <span class="btn-row"><button class="btn btn--small btn--primary" type="button" data-pick="${ui.view.slice(7)}">Quiero este estilo</button>
+        <button class="btn btn--small" type="button" data-view="${views[0]}">Volver a la mía</button></span></p>` : ""}
+      <div class="viewer__stage" data-device="${ui.device}"><div class="viewer__frame"><iframe title="Vuestra web" data-frame></iframe></div></div>
+      ${options.length > 1 ? html`<div class="styles-strip" aria-label="Verla en otro estilo"><span class="small muted">¿Y en otro estilo?</span>
+        <div class="styles-strip__list">${options.map((s) => html`<button type="button" class="chip" data-view="${style?.id === s.id ? views[0] : `estilo:${s.id}`}"
+          aria-pressed="${String(ui.view === `estilo:${s.id}`)}"><span class="chip__dot" style="background:${swatch(s)}"></span>${s.name}${style?.id === s.id ? " · el vuestro" : ""}</button>`)}</div></div>` : ""}
+    </section>
+
+    <aside class="review__side">
+      ${changesBlock(p, paid, latest, true)}
+      <section class="keep" aria-labelledby="keep-t">
+        <h2 id="keep-t">¿Os encanta así?</h2>
+        <p>${latest ? `Si la versión ${latest.number} está perfecta, es vuestra.` : "Si ya os gusta tal cual, es vuestra."}${p.payable ? html` Pagáis al quedárosla: <b>${fmtMoney(due)}</b>.` : " La publicamos tal cual."}</p>
+        <button class="btn btn--primary btn--big" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button>
+        <p class="fine">No hace falta pedir cambios: este botón está siempre aquí.</p>
+      </section>
+    </aside>
+  </div>`;
+}
+
+function changesBlock(p, paid, latest, big = false) {
+  const rounds = p.rounds || {};
   const anyChange = p.requests.some((r) => r.kind === "cambio" && r.proposal === latest?.number && r.status !== "descartado");
   const left = rounds.included == null ? null : rounds.included - rounds.used;
   const canChange = rounds.included !== 0 && (!latest || rounds.included == null || anyChange || left > 0);
-  const changeHint = rounds.included === 0 ? "Vuestro plan no incluye cambios de diseño. Si queréis alguno, escribidnos y os decimos el precio."
-    : !latest ? "Contadnos lo que tengáis en mente antes de la primera propuesta. No cuenta como ronda."
-    : rounds.included == null ? "Los que acordamos para vuestro plan."
-    : anyChange ? `Sigue siendo la ronda ${rounds.used} de ${rounds.included}: podéis añadir más cosas.`
-    : left > 0 ? `Sería la ronda ${rounds.used + 1} de ${rounds.included}.`
-    : `Ya habéis usado las ${rounds.included} rondas de vuestro plan. Si queréis más, escribidnos.`;
-  const list = [...p.requests].reverse();
-  // Atelier (a medida), antes de la primera propuesta: preguntas guiadas en vez del cuadro en blanco,
-  // para que el encargo llegue completo. Se manda como un mensaje más (no cuenta como ronda).
-  if (!latest && p.plan?.code === "a-medida" && !p.requests.some((r) => r.kind === "cambio")) return briefBlock();
-  return html`<section class="panel-block" id="cambios" aria-labelledby="req-t">
-    <h2 id="req-t">${latest ? `Pedir cambios sobre la propuesta ${latest.number}` : "¿Algo que debamos saber?"}</h2>
-    ${rounds.included != null && rounds.included > 0 ? html`<p class="rounds" style="margin-bottom:12px">Cambios de diseño: <b>${rounds.used} de ${rounds.included}</b> rondas usadas. Corregir datos y erratas no cuenta.</p>` : ""}
+  const hint = rounds.included === 0 ? "Vuestra tarifa se entrega tal cual: podéis corregir datos y erratas cuando queráis."
+    : !latest ? "Contadnos lo que tengáis en mente. Antes de la primera versión no cuenta como ronda."
+    : rounds.included == null ? ""
+    : anyChange ? `Seguís en la ronda ${rounds.used} de ${rounds.included}: podéis añadir más cosas.`
+    : left > 0 ? `Sería la ronda ${rounds.used + 1} de ${rounds.included}${paid ? "" : " (antes de pagar también)"}.`
+    : `Ya habéis usado las ${rounds.included} rondas de vuestra tarifa. Para más, escribidnos.`;
+  const picked = ui.picked ? styleById(ui.picked) : null;
+  return html`<section class="changes${big ? " changes--big" : ""}" id="cambios" aria-labelledby="req-t">
+    <h2 id="req-t">¿Qué queréis cambiar?</h2>
+    ${hint ? html`<p class="rounds">${hint}</p>` : ""}
     <form class="form stack" data-request novalidate style="gap:12px">
-      <fieldset class="kind-pick" style="border:0;padding:0;margin:0"><legend class="sr-only">Qué queréis cambiar</legend>
-        <label><input type="radio" name="tipo" value="correccion" checked><span>Corregir datos o erratas</span><small>Siempre incluido: nombres, fechas, horas, direcciones, faltas…</small></label>
-        <label><input type="radio" name="tipo" value="cambio" ${canChange ? "" : "disabled"}><span>Cambio de diseño</span><small>${changeHint}</small></label>
+      ${picked ? html`<p class="picked">Estilo elegido: <b>${picked.name}</b> <button type="button" class="btn btn--quiet btn--small" data-unpick aria-label="Quitar el estilo elegido">Quitar</button></p>` : ""}
+      <div class="field"><label class="sr-only" for="req-msg">¿Qué queréis cambiar?</label>
+        <textarea id="req-msg" name="mensaje" rows="${big ? 8 : 5}" maxlength="3800" placeholder="Contádnoslo con vuestras palabras. Por ejemplo: «el color, más clarito», «quitad la sección de regalo», «el autobús sale a las 17:30»…"></textarea></div>
+      <fieldset class="kind-pick kind-pick--row" style="border:0;padding:0;margin:0"><legend class="sr-only">Qué tipo de cambio es</legend>
+        <label><input type="radio" name="tipo" value="cambio" ${canChange ? "checked" : "disabled"}><span>Cambio de diseño</span></label>
+        <label><input type="radio" name="tipo" value="correccion" ${canChange ? "" : "checked"}><span>Solo datos o erratas</span><small>Siempre incluido</small></label>
       </fieldset>
-      <div class="field"><label for="req-msg">¿Qué cambiamos?</label>
-        <textarea id="req-msg" name="mensaje" rows="4" maxlength="4000" placeholder="Por ejemplo: el autobús sale a las 17:30, no a las 17:00." required></textarea></div>
       <p class="error" data-req-err role="alert"></p>
-      <div class="btn-row"><button class="btn btn--primary" type="submit">Enviar</button></div>
-    </form>
-    ${list.length ? html`<h3 class="small muted" style="margin:20px 0 8px;font-weight:600">Lo que nos habéis pedido</h3>
-      <div>${list.map((r) => html`<div class="request">
-        <span class="request__msg">${r.message}</span>
-        <span class="status" data-s="${r.status === "hecho" ? "hecha" : r.status === "descartado" ? "cancelada" : "borrador"}">${STATUS[r.status] || r.status}</span>
-        <span class="request__meta">${r.kind === "cambio" ? "Cambio de diseño" : "Corrección"}${r.proposal ? ` · propuesta ${r.proposal}` : ""} · ${fmtDate(r.created_at)}</span>
-        ${r.reply ? html`<span class="request__reply">${r.reply}</span>` : ""}</div>`)}</div>` : ""}
-  </section>`;
-}
-
-const BRIEF = [
-  ["idea", "¿Cómo os imagináis vuestra web?", "Por ejemplo: como nuestra invitación de papel, muy floral, con mucho blanco, que se note que es en la playa…", 4],
-  ["colores", "Colores y tipo de letra", "Los colores de la boda, si tenéis. «Algo clásico», «moderno», «hecho a mano»…", 2],
-  ["referencias", "Referencias que os gusten", "Enlaces de Pinterest, Instagram, webs, la invitación… Uno por línea.", 3],
-  ["vuestro", "Algo muy vuestro que deba salir", "Cómo os conocisteis, una mascota, el pueblo, una canción, una frase…", 3],
-  ["no", "Lo que no queréis de ninguna manera", "Opcional.", 2],
-];
-
-function briefBlock() {
-  return html`<section class="panel-block" id="cambios" aria-labelledby="req-t">
-    <h2 id="req-t">Contadnos vuestra web a medida</h2>
-    <p class="small muted" style="margin-bottom:12px">Con esto preparamos la primera propuesta. Rellenad lo que sepáis: lo demás lo hablamos. No cuenta como ronda de cambios.</p>
-    <form class="form stack" data-brief novalidate style="gap:12px">
-      ${BRIEF.map(([k, label, ph, rows]) => html`<div class="field"><label for="b-${k}">${label}</label>
-        <textarea id="b-${k}" name="${k}" rows="${rows}" maxlength="700" placeholder="${ph}"></textarea></div>`)}
-      <p class="error" data-req-err role="alert"></p>
-      <div class="btn-row"><button class="btn btn--primary" type="submit">Enviar</button></div>
+      <div class="btn-row"><button class="btn btn--primary" type="submit">Enviar cambios</button></div>
     </form>
   </section>`;
 }
 
-function bind(code, p, latest) {
-  $("[data-brief]")?.addEventListener("submit", async (e) => {
+// ── El recorrido: versiones y lo que nos habéis pedido ────────
+
+function historyBlock(code, p, latest, stage) {
+  const reqs = p.requests || [];
+  const items = [];
+  if (p.trial) items.push({ title: "La que probasteis", text: "Vuestra web en el escaparate, con vuestros datos.", view: "prueba", state: "hecho" });
+  const before = reqs.filter((r) => r.proposal == null);
+  if (before.length) items.push({ title: "Lo que nos contasteis", reqs: before, state: "hecho" });
+  // Cambios sin hacer sobre la última versión: la siguiente es la que estamos preparando.
+  const pending = reqs.some((r) => r.status === "pendiente" && r.kind !== "consulta" && (latest ? r.proposal === latest.number : true));
+  for (const x of p.proposals) {
+    const on = reqs.filter((r) => r.proposal === x.number);
+    items.push({
+      title: `Versión ${x.number}`, n: x.number, date: x.sent_at, note: x.note, view: p.web?.slug ? x.number : null,
+      text: x.approved_at ? html`<span class="status" data-s="hecha">Os la quedasteis el ${fmtDate(x.approved_at)}</span>` : x === latest ? "La última que os mandamos." : "",
+      state: x === latest && !x.approved_at && !pending ? "ahora" : "hecho",
+    });
+    if (on.length) items.push({ title: on.some((r) => r.kind === "cambio") ? `Vuestros cambios sobre la versión ${x.number}` : `Lo que nos escribisteis`, reqs: on, state: "hecho" });
+  }
+  if (pending || (!latest && stage !== "publicada")) {
+    items.push({
+      title: `Versión ${(latest?.number || 0) + 1}`, n: (latest?.number || 0) + 1, state: "ahora",
+      text: pending ? "La estamos preparando con vuestros cambios. Os avisamos en cuanto esté."
+        : p.promised_delivery_at ? html`Os la mandamos como tarde el ${fmtDateLong(p.promised_delivery_at)}.` : "Os avisamos en cuanto esté.",
+    });
+  }
+  if (p.web?.published) items.push({ title: "Web publicada", text: "Ya está en internet.", state: "hecho" });
+  return html`<section class="panel-block" aria-labelledby="hist-t">
+    <h2 id="hist-t">Vuestro recorrido</h2>
+    <ol class="steps">${items.map((it) => html`<li class="step" data-state="${it.state}">
+      <span class="step__dot" aria-hidden="true">${it.state === "hecho" ? raw("&#10003;") : it.n || raw("&bull;")}</span>
+      <span class="step__title">${it.title}${it.date ? html` <span class="small muted">· ${fmtDate(it.date)}</span>` : ""}</span>
+      <span class="step__text">${it.text || ""}${it.note ? html`<span class="proposal__note">${it.note}</span>` : ""}
+        ${it.reqs ? html`<span class="reqs">${it.reqs.map((r) => html`<span class="request">
+          <span class="request__msg">${r.message}</span>
+          <span class="status" data-s="${r.status === "hecho" ? "hecha" : r.status === "descartado" ? "cancelada" : "borrador"}">${r.kind === "consulta" ? (r.status === "hecho" ? "Contestado" : "Mensaje") : STATUS[r.status] || r.status}</span>
+          <span class="request__meta">${KIND[r.kind] || ""} · ${fmtDate(r.created_at)}</span>
+          ${r.reply ? html`<span class="request__reply">${r.reply}</span>` : ""}</span>`)}</span>` : ""}
+        ${it.view != null && stage === "revisar" ? html`<button class="btn btn--small btn--quiet step__action" type="button" data-view="${it.view}">Verla</button>` : ""}</span>
+    </li>`)}</ol>
+  </section>`;
+}
+const KIND = { cambio: "Cambio de diseño", correccion: "Datos o erratas", consulta: "Mensaje" };
+
+// ── Pagar ─────────────────────────────────────────────────
+
+function payBlock(code, p, payments, due, approved) {
+  const m = p.manual_payment || {};
+  const told = (p.requests || []).find((r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message) && r.status === "pendiente");
+  const copy = (value, label) => html`<button class="btn btn--small btn--quiet" type="button" data-copy="${value}" aria-label="Copiar ${label}">Copiar</button>`;
+  return html`<section class="pay" aria-labelledby="pay-t">
+    <div class="pay__head">
+      <h2 id="pay-t">¡Es vuestra! Solo falta el pago</h2>
+      <p class="pay-box__amount">${fmtMoney(due)}</p>
+      <p class="small muted">Cuando nos llegue, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos la factura.</p>
+    </div>
+    <div class="pay__ways">
+      ${payments ? html`<div class="pay__way"><h3>Con tarjeta o Bizum</h3>
+        <a class="btn btn--primary" href="/api/pedido?c=${code}&amp;pagar=1" data-pay>Pagar ${fmtMoney(due)}</a>
+        <p class="fine">Pago seguro con Stripe. Al terminar volveréis aquí.</p></div>` : ""}
+      ${m.bizum ? html`<div class="pay__way"><h3>Bizum</h3>
+        <p class="pay__data"><b>${m.bizum}</b> ${copy(m.bizum.replace(/\s/g, ""), "el teléfono")}</p>
+        <p class="small muted">Concepto: <b>${p.number}</b></p></div>` : ""}
+      ${m.iban ? html`<div class="pay__way"><h3>Transferencia</h3>
+        <p class="pay__data"><b class="track__code">${m.iban}</b> ${copy(m.iban.replace(/\s/g, ""), "el IBAN")}</p>
+        ${m.titular ? html`<p class="small muted">Titular: <b>${m.titular}</b></p>` : ""}
+        <p class="small muted">Concepto: <b>${p.number}</b> ${copy(p.number, "el concepto")}</p></div>` : ""}
+      ${!payments && !m.bizum && !m.iban ? html`<div class="pay__way"><p>Escribidnos y os decimos cómo pagar.</p>
+        <button class="btn btn--primary" type="button" data-write>Escribidnos</button></div>` : ""}
+    </div>
+    ${m.bizum || m.iban ? html`<div class="pay__foot">
+      ${told ? html`<p class="notice" role="status">Nos avisasteis el ${fmtDate(told.created_at)}. En cuanto lo veamos, se actualiza aquí y os llega la factura.</p>`
+        : html`<button class="btn" type="button" data-paid-manual>Ya hemos pagado por Bizum o transferencia</button>`}
+    </div>` : ""}
+    ${!approved ? html`<p class="small" style="margin-top:14px"><button class="btn btn--quiet btn--small" type="button" data-back-review>Al final queremos cambiar algo</button></p>` : ""}
+  </section>`;
+}
+
+function orderBlock(code, p, paid) {
+  const sections = (p.sections || []).map(sectionName).filter(Boolean);
+  return html`<section class="panel-block"><h2>Vuestro pedido</h2>
+    <div class="rows">${p.lines.map((l) => html`<div class="row"><span class="row__title" style="font-weight:500">${l.description}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</span><span class="row__side">${fmtMoney(l.total_cents)}</span></div>`)}
+      <div class="row"><span class="row__title">Total (IVA incluido)</span><span class="row__side"><b>${fmtMoney(p.total_cents)}</b></span></div></div>
+    <p class="small muted" style="margin-top:6px">${paid ? `Pagado${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : "Se paga al quedárosla."}</p>
+    ${sections.length ? html`<p class="small muted" style="margin:14px 0 6px">Secciones</p><div class="chips">${sections.map((s) => html`<span class="tag">${s}</span>`)}</div>` : ""}
+    ${p.invoices.length ? html`<p class="small muted" style="margin:14px 0 6px">Facturas</p><div class="rows">${p.invoices.map((f) => html`<div class="row">
+      <a class="row__title" href="/api/factura?c=${code}&amp;n=${encodeURIComponent(f.number)}" target="_blank" rel="noopener">${f.number}</a>
+      <span class="row__side small">${fmtDate(f.issued_at)} · ${fmtMoney(f.total_cents)}</span></div>`)}</div>` : ""}
+  </section>`;
+}
+
+// ── Compartir y escribirnos ───────────────────────────────
+
+const waUrl = (contact) => (contact.telefono ? `https://wa.me/${contact.telefono.replace(/\D/g, "").replace(/^(?!34)(\d{9})$/, "34$1")}` : null);
+
+// El mismo enlace que «Mandádsela a vuestra pareja» del escaparate: su web con sus datos y su estilo,
+// fotos de ejemplo y sin el código del pedido (con el código se puede pagar y pedir cambios).
+function shareUrl(p) {
+  const w = coupleData(p);
+  const s = (String(ui.view).startsWith("estilo:") ? ui.view.slice(7) : ui.picked) || currentStyle(p)?.id;
+  const full = p.couple?.date && p.couple?.time && p.couple?.venue;
+  const data = { c: w.couple, d: p.couple?.date || undefined, t: p.couple?.time || undefined, v: w.venue || undefined, ci: w.city || undefined, s, ...(full ? {} : { p: 1 }) };
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${location.origin}/studio/#boda=${b64}`;
+}
+
+async function share(p) {
+  const url = shareUrl(p);
+  const text = "¡Mira cómo va a quedar nuestra web de boda!";
+  if (navigator.share) {
+    try { await navigator.share({ title: "Nuestra web de boda", text, url }); return; } catch (e) { if (e?.name === "AbortError") return; }
+  }
+  const { showDialog } = await import("/panel/js/ui.js");
+  const dlg = showDialog(html`<div class="dlg"><h2>Compartir vuestra web</h2>
+    <p class="muted">Se abre con vuestros datos y fotos de ejemplo. No lleva vuestro código: nadie puede pagar ni pedir cambios con él.</p>
+    <div class="link-box"><input readonly value="${url}" aria-label="Enlace para compartir"><button class="btn btn--small" type="button" data-copy="${url}">Copiar</button></div>
+    <div class="dlg__actions"><a class="btn btn--primary" href="https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+      <button class="btn" type="button" data-close>Cerrar</button></div></div>`);
+  bindCopy(dlg);
+}
+
+async function writeUs(code, p) {
+  const { showDialog } = await import("/panel/js/ui.js");
+  const contact = p.contact || {};
+  const dlg = showDialog(html`<form class="dlg" method="dialog" data-write-form>
+    <h2>Escribidnos</h2>
+    <p class="muted">Una duda, el pago, una idea… Lo que sea. Os contestamos enseguida${waUrl(contact) ? " (o por WhatsApp, si lo preferís)" : ""}.</p>
+    <div class="field"><label for="w-msg">Vuestro mensaje</label><textarea id="w-msg" name="mensaje" rows="5" maxlength="3800" required></textarea></div>
+    <p class="error" data-write-err role="alert"></p>
+    <div class="dlg__actions"><button class="btn btn--primary" type="submit">Enviar</button>
+      ${waUrl(contact) ? html`<a class="btn" href="${waUrl(contact)}?text=${encodeURIComponent(`Hola, os escribo por el pedido ${p.number}.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+      <button class="btn" type="button" data-close>Cerrar</button></div>
+  </form>`);
+  dlg.querySelector("textarea").focus();
+  dlg.querySelector("[data-write-form]").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const form = e.target, err = $("[data-req-err]");
-    const parts = BRIEF.map(([k, label]) => [label, form[k].value.trim()]).filter(([, v]) => v);
-    if (!parts.length || parts.reduce((n, [, v]) => n + v.length, 0) < 10) { err.textContent = "Contadnos al menos cómo os la imagináis."; return form.idea.focus(); }
-    const mensaje = `Encargo a medida\n\n${parts.map(([l, v]) => `${l}\n${v}`).join("\n\n")}`.slice(0, 4000);
+    const form = e.target, err = form.querySelector("[data-write-err]");
+    const mensaje = form.mensaje.value.trim();
+    if (mensaje.length < 3) { err.textContent = "Escribid vuestro mensaje."; return; }
     const btn = form.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
-      await api({ accion: "cambio", c: code, tipo: "cambio", mensaje, propuesta: null });
-      toast("¡Recibido! Nos ponemos con vuestra propuesta.");
+      await api({ accion: "cambio", c: code, tipo: "consulta", mensaje, propuesta: null });
+      dlg.close();
+      toast("¡Recibido! Os contestamos enseguida.");
       start();
     } catch (ex) {
       btn.disabled = false; btn.textContent = "Enviar";
-      err.textContent = ex.code === "demasiadas" ? "Habéis mandado muchos mensajes hoy. Si es urgente, escribidnos." : "No se ha podido enviar. Probad otra vez.";
+      err.textContent = ex.code === "demasiadas" ? "Habéis mandado muchos mensajes hoy. Si es urgente, por WhatsApp." : "No se ha podido enviar. Probad otra vez.";
     }
   });
+}
 
-  $("[data-ask]")?.addEventListener("click", () => {
-    const form = $("[data-request]");
-    form.scrollIntoView({ behavior: "smooth", block: "center" });
-    const change = form.querySelector("input[value=cambio]");
-    if (!change.disabled) change.checked = true;
-    setTimeout(() => form.mensaje.focus({ preventScroll: true }), 300);
+function bindCopy(root = document) {
+  $$("[data-copy]", root).forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copiado"; setTimeout(() => { b.textContent = "Copiar"; }, 1800); }
+    catch { toast("No se ha podido copiar: mantened pulsado y copiad a mano."); }
+  }));
+}
+
+// ── Botones ───────────────────────────────────────────────
+
+function bind(code, p, latest, payments) {
+  $$("[data-share]").forEach((b) => b.addEventListener("click", () => share(p)));
+  $$("[data-write]").forEach((b) => b.addEventListener("click", () => writeUs(code, p)));
+  bindCopy();
+
+  // La barra de «Me la quedo» sale cuando la tarjeta «¿Os encanta así?» no está a la vista.
+  const bar = $(".keep-bar"), card = $(".review__side .keep");
+  if (bar && card && "IntersectionObserver" in window) {
+    keepWatch = new IntersectionObserver(([e]) => bar.toggleAttribute("data-off", e.isIntersecting), { threshold: 0.5 });
+    keepWatch.observe(card);
+  }
+
+  $$("[data-view]").forEach((b) => b.addEventListener("click", () => {
+    const v = b.dataset.view;
+    ui.view = /^\d+$/.test(v) ? Number(v) : v;
+    show(code, p, payments, 0);
+    $(".viewer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  $$("[data-device]").forEach((b) => b.tagName === "BUTTON" && b.addEventListener("click", () => {
+    ui.device = b.dataset.device;
+    $(".viewer__stage").dataset.device = ui.device;
+    $$("[data-device]").forEach((x) => x.tagName === "BUTTON" && x.setAttribute("aria-pressed", String(x.dataset.device === ui.device)));
+  }));
+  $("[data-pick]")?.addEventListener("click", (e) => {
+    ui.picked = e.currentTarget.dataset.pick;
+    const draft = $("#req-msg")?.value || "";
+    show(code, p, payments, 0);
+    $("#req-msg").value = draft;
+    $("#cambios").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => $("#req-msg").focus({ preventScroll: true }), 300);
+  });
+  $("[data-unpick]")?.addEventListener("click", () => {
+    const draft = $("#req-msg")?.value || "";
+    ui.picked = null;
+    show(code, p, payments, 0);
+    $("#req-msg").value = draft;
+  });
+  $("[data-mini-open]")?.addEventListener("click", async () => {
+    if ($(".viewer")) { ui.device = "movil"; return $(".viewer").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    const { showDialog } = await import("/panel/js/ui.js");
+    const dlg = showDialog(html`<div class="dlg" style="justify-items:center"><h2 style="justify-self:start">Vuestra web</h2>
+      <div class="device" style="height:min(720px,76vh)"><iframe title="Vuestra web" data-dlg-frame></iframe></div>
+      <div class="dlg__actions" style="justify-self:stretch"><button class="btn" type="button" data-close>Cerrar</button></div></div>`);
+    fill(dlg.querySelector("[data-dlg-frame]"), await sourceFor(code, p, defaultView(p)));
   });
 
-  // (e.currentTarget deja de existir tras un await: el botón se guarda antes.)
-  $("[data-approve]")?.addEventListener("click", async (e) => {
+  // «Me la quedo»: con versión, la aprueban; sin pagar, pasan a pagar; pagada, la publicamos.
+  $$("[data-keep]").forEach((b) => b.addEventListener("click", async () => {
+    const { confirmDialog } = await import("/panel/js/ui.js");
+    if (latest && !latest.approved_at) {
+      const ok = await confirmDialog(`¿Os quedáis la versión ${latest.number}?`,
+        p.payable ? "Perfecto: la dejamos tal cual y pasáis a pagar. Después la publicamos." : "Perfecto: la publicamos tal cual y os avisamos.", "Sí, ¡nos la quedamos!");
+      if (!ok) return;
+      try {
+        await api({ accion: "aprobar", c: code, propuesta: latest.number });
+      } catch (ex) {
+        return toast(ex.code === "propuesta" ? "Hay una versión más nueva: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
+      }
+      ui.mode = "pagar";
+      toast(p.payable ? "¡Genial! Solo falta el pago." : "¡Genial! Os avisamos en cuanto esté publicada.");
+      await start();
+      return scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (p.payable) { ui.mode = "pagar"; show(code, p, payments, 0); return scrollTo({ top: 0, behavior: "smooth" }); }
+    toast("¡Es vuestra! Os mandamos la primera versión en cuanto esté.");
+  }));
+  $("[data-back-review]")?.addEventListener("click", () => { ui.mode = "revisar"; show(code, p, payments, 0); $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+
+  $("[data-paid-manual]")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
-    const n = Number(btn.dataset.approve);
-    if (!confirm(`¿Aprobáis la propuesta ${n}? La publicaremos tal cual y os avisaremos.`)) return;
     btn.disabled = true;
     try {
-      await api({ accion: "aprobar", c: code, propuesta: n });
-      toast("¡Genial! Os avisamos en cuanto esté publicada.");
+      await api({ accion: "cambio", c: code, tipo: "consulta", mensaje: `Ya hemos pagado por Bizum o transferencia (pedido ${p.number}).`, propuesta: null });
+      toast("¡Gracias! En cuanto lo veamos, os llega la factura.");
       start();
-    } catch (ex) {
+    } catch {
       btn.disabled = false;
-      toast(ex.code === "propuesta" ? "Hay una propuesta más nueva: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
+      toast("No se ha podido avisar. Probad otra vez o escribidnos.", { error: true });
     }
   });
 
   $("[data-request]")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target, err = $("[data-req-err]");
-    const mensaje = form.mensaje.value.trim();
-    if (mensaje.length < 3) { err.textContent = "Escribid qué queréis cambiar."; return form.mensaje.focus(); }
+    const picked = ui.picked ? styleById(ui.picked) : null;
+    const text = form.mensaje.value.trim();
+    if (text.length < 3 && !picked) { err.textContent = "Escribid qué queréis cambiar."; return form.mensaje.focus(); }
+    const mensaje = [picked && `Queremos el estilo ${picked.name}.`, text].filter(Boolean).join("\n\n");
+    const tipo = picked ? "cambio" : form.tipo.value;
     const btn = form.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
-      await api({ accion: "cambio", c: code, tipo: form.tipo.value, mensaje, propuesta: latest?.number ?? null });
-      toast("Recibido. Os avisamos con la próxima propuesta.");
+      await api({ accion: "cambio", c: code, tipo, mensaje, propuesta: latest?.number ?? null });
+      ui.picked = null;
+      toast("¡Recibido! Os avisamos con la próxima versión.");
       start();
     } catch (ex) {
-      btn.disabled = false; btn.textContent = "Enviar";
-      err.textContent = ex.code === "sin_rondas" ? "Ya habéis usado las rondas de cambios de vuestro plan. Escribidnos y lo vemos."
+      btn.disabled = false; btn.textContent = "Enviar cambios";
+      err.textContent = ex.code === "sin_rondas" ? "Ya habéis usado las rondas de cambios de vuestra tarifa. Escribidnos y lo vemos."
+        : ex.code === "no_pagado" ? "Ahora mismo no podemos recibir cambios en este pedido. Escribidnos."
         : ex.code === "demasiadas" ? "Habéis mandado muchos mensajes hoy. Si es urgente, escribidnos."
         : "No se ha podido enviar. Revisad la conexión y probad otra vez.";
     }
@@ -358,6 +608,12 @@ function bind(code, p, latest) {
     btn.disabled = false;
   });
 }
+
+const ICON = {
+  heart: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2 0 3.6 1.1 4.4 2.6.8-1.5 2.4-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+  share: '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>',
+  chat: '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+};
 
 addEventListener("popstate", () => start());
 start();
