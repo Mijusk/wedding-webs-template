@@ -147,9 +147,24 @@ async function reveal() {
   show("reveal");
   await sleep(60);
   const spin = reduced() ? 0 : 2300;
-  $("#reel-list").style.transition = `transform ${spin}ms cubic-bezier(.12,.75,.18,1)`;
-  $("#reel-list").style.transform = `translateY(calc(${reel.length - 1} * -1 * var(--reel-h)))`;
-  await sleep(spin);
+  const list = $("#reel-list"), end = `translateY(calc(${reel.length - 1} * -1 * var(--reel-h)))`;
+  list.style.transition = `transform ${spin}ms cubic-bezier(.12,.75,.18,1)`;
+  list.style.transform = end;
+  // Tocar la ruleta la para en el suyo (como una tragaperras; en el registro la tocaban mientras giraba).
+  let stop;
+  const tapped = new Promise((r) => { stop = r; });
+  const area = document.querySelector("#quiz .qz--reveal");
+  area.addEventListener("click", stop, { once: true });
+  if (await Promise.race([sleep(spin).then(() => false), tapped.then(() => true)])) {
+    const now = getComputedStyle(list).transform;
+    list.style.transition = "none";
+    list.style.transform = now;
+    void list.offsetWidth;
+    list.style.transition = "transform .3s cubic-bezier(.2,.8,.2,1)";
+    list.style.transform = end;
+    await sleep(300);
+  }
+  area.removeEventListener("click", stop);
   $("#reel-list").lastElementChild?.classList.add("is-win");
   $("#reel-name").textContent = `Estilo ${style.name}`;
   // «% vuestro»: más alto cuantas más respuestas coinciden (entre 86 y 98).

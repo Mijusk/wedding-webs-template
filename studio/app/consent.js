@@ -90,7 +90,8 @@ function banner() {
   el.setAttribute("aria-labelledby", "cookies-title");
   el.innerHTML = `
     <h2 class="cookies__title" id="cookies-title">Cookies</h2>
-    <p>${BANNER_TEXT} <a href="legal.html#cookies">Más información</a></p>
+    <p class="cookies__long">${BANNER_TEXT} <a href="legal.html#cookies">Más información</a></p>
+    <p class="cookies__short">Solo si nos dais permiso. <a href="legal.html#cookies">Más información</a></p>
     <div class="cookies__actions">
       <button class="cookies__btn" type="button" data-choice="rechazar">Rechazar todo</button>
       <button class="cookies__btn" type="button" data-choice="configurar">Configurar</button>

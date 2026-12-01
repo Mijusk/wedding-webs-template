@@ -35,24 +35,37 @@ export function setupEdit(context) {
     $(`#${next}`).focus();
   });
 
+  // Fotos: «+ Fotos» añade; tocar una la cambia por otra (en el registro tocaban la foto para eso
+  // y no pasaba nada: la quitaban y volvían a subirla); la × la quita.
   const input = $("#e-photo-input");
-  input.addEventListener("change", async () => {
-    const files = [...input.files].slice(0, ctx.maxPhotos - photos.length);
-    input.value = "";
-    $("#edit-photos").classList.add("is-busy");
-    for (const file of files) {
-      try { photos.push(await shrink(file)); }
-      catch { $("#edit-error").textContent = `No se pudo leer «${file.name}». Probad con una foto JPG o PNG.`; }
-    }
-    $("#edit-photos").classList.remove("is-busy");
-    renderPhotos();
-    apply();
+  input.addEventListener("change", () => addPhotos([...input.files].slice(0, ctx.maxPhotos - photos.length), input));
+  const swap = document.createElement("input");
+  swap.type = "file";
+  swap.accept = "image/*";
+  swap.id = "e-photo-swap";
+  swap.className = "photos__swap-input";
+  swap.tabIndex = -1;
+  $("#edit-photos").append(swap);
+  swap.addEventListener("change", () => addPhotos([...swap.files].slice(0, 1), swap, Number(swap.dataset.index)));
+  $("#edit-photos").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del]"), change = e.target.closest("[data-swap]");
+    if (del) { photos.splice(Number(del.dataset.del), 1); renderPhotos(); apply().then(() => setTimeout(() => aim("photo"), 300)); }
+    else if (change) swap.dataset.index = change.dataset.swap; // la etiqueta abre el selector de fotos
+  });
+  // Con el teclado, la foto también se cambia (Enter o espacio).
+  $("#edit-photos").addEventListener("keydown", (e) => {
+    const change = e.target.closest("[data-swap]");
+    if (!change || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    change.click();
   });
 
   // Los otros paneles de la vista previa cierran este (no caben dos a la vez).
   ["#stage-sections", "#stage-guest", "#stage-share", "#stage-all", "#stage-keep"].forEach((id) => $(id).addEventListener("click", closeEdit));
 
   $("#data-prompt-yes").addEventListener("click", () => { hidePrompt(); ctx.onPrompt?.("si"); openEdit("date"); });
+  // La pregunta también responde (la tocaban creyendo que era el botón).
+  document.querySelector(".data-prompt__title").addEventListener("click", () => $("#data-prompt-yes").click());
   $("#data-prompt-no").addEventListener("click", () => { hidePrompt(); ctx.onPrompt?.("no"); });
   // El aviso sale cuando bajan por su web (ya han visto la portada con sus nombres) o, si no
   // bajan, pasado un rato. La web vive en un iframe de la misma página: se escucha su scroll.
@@ -78,7 +91,7 @@ export function armPrompt(ms = 25000) {
 function maybePrompt() {
   const st = ctx.getState();
   if (prompted || !st?.wedding?.partial || $("#stage").hidden || !$("#edit-panel").hidden) return;
-  if (!$("#picker").hidden || !$("#keep").hidden || !$("#gate").hidden || !$("#share-pop").hidden || !$("#sections-panel").hidden) return;
+  if (!$("#picker").hidden || !$("#keep").hidden || !$("#gate").hidden || !$("#share-pop").hidden || !$("#sections-panel").hidden || !$("#keep-nudge").hidden) return;
   prompted = true;
   clearTimeout(promptTimer);
   $("#save-nudge").hidden = true;
@@ -195,6 +208,13 @@ function aim(what) {
   try { doc = frame.contentDocument; win = frame.contentWindow; } catch { return; }
   if (!doc?.body || !win) return;
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (what === "photo") {
+    // Su foto (las suyas van como data:), arriba de lo que se ve: en el móvil el panel tapa la mitad de abajo.
+    const shot = [...doc.querySelectorAll("img")].find((i) => (i.currentSrc || i.src).startsWith("data:") && i.getBoundingClientRect().height > 60);
+    if (!shot) return win.scrollTo({ top: 0, behavior: smooth });
+    const top = shot.getBoundingClientRect().top + win.scrollY - win.innerHeight * 0.06;
+    return win.scrollTo({ top: Math.max(0, top), behavior: smooth });
+  }
   if (what !== "details") return win.scrollTo({ top: 0, behavior: smooth });
   // Lo que acaban de escribir (el lugar, o el año de la fecha) donde salga más grande; si no, la
   // sección de detalles. Arriba de lo que se ve: en el móvil, el panel tapa la mitad de abajo.
@@ -217,15 +237,35 @@ function aim(what) {
   win.scrollTo({ top: Math.max(0, top), behavior: smooth });
 }
 
+// Fotos nuevas (replace: el número de la que cambian). Más pequeñas que en el paso a paso: en la
+// vista previa sobran 2000 px y en el iPhone cada foto grande pesa en memoria.
+async function addPhotos(files, from, replace = -1) {
+  from.value = "";
+  if (!files.length) return;
+  const box = $("#edit-photos");
+  box.classList.add("is-busy");
+  $("#edit-error").textContent = "";
+  for (const file of files) {
+    try {
+      const src = await shrink(file, 1600, 0.85);
+      if (replace >= 0 && replace < photos.length) photos[replace] = src; else photos.push(src);
+    } catch { $("#edit-error").textContent = `No se pudo leer «${file.name}». Probad con una foto JPG o PNG.`; }
+  }
+  box.classList.remove("is-busy");
+  renderPhotos();
+  await apply();
+  setTimeout(() => aim("photo"), 300); // cuando la plantilla ya la ha puesto
+}
+
 function renderPhotos() {
   const box = $("#edit-photos"), add = $("#e-photo-add");
   box.querySelectorAll(".photos__item").forEach((n) => n.remove());
   photos.forEach((src, i) => {
     const item = document.createElement("div");
     item.className = "photos__item";
-    item.innerHTML = `<img src="${src}" alt="Foto ${i + 1}">${i === 0 ? '<span class="first">Portada</span>' : ""}
-      <button type="button" aria-label="Quitar foto ${i + 1}">×</button>`;
-    item.querySelector("button").addEventListener("click", () => { photos.splice(i, 1); renderPhotos(); apply(); });
+    item.innerHTML = `<label class="photos__swap" for="e-photo-swap" data-swap="${i}" role="button" tabindex="0" aria-label="Cambiar foto ${i + 1}"><img src="${src}" alt=""><span>Cambiar</span></label>
+      ${i === 0 ? '<span class="first">Portada</span>' : ""}
+      <button type="button" class="photos__del" data-del="${i}" aria-label="Quitar foto ${i + 1}">×</button>`;
     box.insertBefore(item, add);
   });
   add.hidden = photos.length >= ctx.maxPhotos;

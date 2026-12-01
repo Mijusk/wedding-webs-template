@@ -34,6 +34,16 @@ function holdStill(frame) {
   } catch { /* otra página: se deja como está */ }
 }
 
+// El tiempo de espera cuenta solo con la página a la vista: con la pestaña de fondo (el navegador de
+// Instagram al volver a la app, el selector de fotos…) el móvil congela la carga, y al volver daba
+// por perdidas webs que estaban cargando bien.
+let shownMs = 0, shownSince = document.visibilityState === "visible" ? performance.now() : 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") shownSince = performance.now();
+  else if (shownSince) { shownMs += performance.now() - shownSince; shownSince = 0; }
+});
+const visibleMs = () => shownMs + (shownSince ? performance.now() - shownSince : 0);
+
 // Devuelve una promesa que se cumple cuando la plantilla ya tiene el config, o falla si no llega a cargar.
 export function showInFrame(frame, templateUrl, config) {
   configs.set(frame, config);
@@ -49,13 +59,32 @@ export function showInFrame(frame, templateUrl, config) {
   frame.src = target.href;
   clearTimeout(waiting.get(frame)?.timer); // si se pide otra antes de acabar, manda la última
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
+    const start = visibleMs();
+    const entry = { reject };
+    const check = () => {
+      const used = visibleMs() - start;
+      if (used < TIMEOUT_MS) { entry.timer = setTimeout(check, TIMEOUT_MS - used + 50); return; }
       waiting.delete(frame);
       frame.dataset.src = ""; // para que otro intento la vuelva a cargar
       reject(new Error(`La plantilla no ha cargado a tiempo: ${target.pathname}`));
-    }, TIMEOUT_MS);
-    waiting.set(frame, { timer, done: () => { clearTimeout(timer); waiting.delete(frame); resolve(); } });
+    };
+    entry.timer = setTimeout(check, TIMEOUT_MS);
+    entry.done = () => { clearTimeout(entry.timer); waiting.delete(frame); resolve(); };
+    waiting.set(frame, entry);
   });
+}
+
+// Vacía un iframe (libera la memoria de esa web). Si estaba cargando, su promesa falla con
+// AbortError, que no es un error de la web: se descargó a propósito.
+export function emptyFrame(frame) {
+  const entry = waiting.get(frame);
+  waiting.delete(frame);
+  if (entry) { clearTimeout(entry.timer); entry.reject(Object.assign(new Error("descargada"), { name: "AbortError" })); }
+  configs.delete(frame);
+  frame.dataset.src = "";
+  frame.dataset.ready = "";
+  // A una página en blanco (no basta con quitar el src: el iPhone se quedaba la web en memoria).
+  if (frame.getAttribute("src")) frame.src = "about:blank";
 }
 
 // Miniaturas: el iframe se pinta a tamaño real (data-base-width/height) y se escala al hueco.

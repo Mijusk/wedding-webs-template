@@ -110,6 +110,9 @@ nombres → juego de tres preguntas → móvil, con su web ya hecha detrás → 
    `prueba_compartida` (`via`: whatsapp, copiar, sistema). `aviso_compartir` (visto, si, no) es la
    burbuja de los 20 s. `prueba_abierta_compartida`: la pareja abre el enlace.
 7. `aviso_datos` y `datos_puestos`: fecha, lugar y fotos encima de la web.
+8. `estilo_cambiado` (`estilo`): cambian de estilo desde su web. `aviso_quedar` (`accion`: visto,
+   si, no; `tipo`: datos, estilos) es la tarjeta «¿Os la quedáis?» que sale al poner sus datos o
+   tras mirar cuatro estilos seguidos (como mucho dos veces por visita).
 
 El salto más grande entre un paso y el siguiente es el que hay que mejorar; el más vigilado es
 `movil_pedido` → `movil_dejado`. Las preguntas y qué estilos suma cada respuesta están en

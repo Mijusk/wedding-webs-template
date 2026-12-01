@@ -18,7 +18,7 @@ export function setupQuick({ style, url, withTheme, onStart }) {
     const couple = [x || base.event.couple[0], y || base.event.couple[1]];
     config.event.couple = couple;
     config.event.photoAlt = couple.join(" y ");
-    showInFrame(frame, url, config);
+    showInFrame(frame, url, config).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e));
     frame.title = `Vuestra web: ${couple.join(" y ")}`;
   };
   // En pantallas grandes el móvil queda por debajo del pliegue: con la primera letra, la página
