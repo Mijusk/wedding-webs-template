@@ -38,7 +38,7 @@ export default async function boda(ctx) {
   const [couples, plan, orders, proposals, requests, lead, leadNotes, client] = await Promise.all([
     db.select("couple_users", { select: "*", wedding_id: `eq.${id}`, order: "created_at" }),
     db.rpc("pareja_resumen", { p_wedding_id: id }).then((r) => r.features).catch(() => ({})),
-    db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
+    db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,approved_at,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
       wedding_id: `eq.${id}`, status: "not.in.(cancelado,reembolsado,borrador)", order: "created_at.desc" }),
     db.select("wedding_proposals", { select: "id,number,sent_at,approved_at,note", wedding_id: `eq.${id}`, order: "number.desc" }),
     db.select("change_requests", { select: "*", wedding_id: `eq.${id}`, order: "created_at.desc" }),
@@ -90,8 +90,12 @@ export default async function boda(ctx) {
   const atelierBriefs = requests.filter(isAtelierBrief);
   const otherRequests = requests.filter((r) => !isAtelierBrief(r));
   const waPhone = client?.phone || lead?.phone || "";
-  const remindMsg = latestProposal && trackUrl ? `¡Hola! ¿Habéis podido ver la propuesta ${latestProposal.number} de vuestra web? Si os encanta, aprobadla desde aquí; si no, pedidnos los cambios: ${trackUrl}` : "";
+  const remindMsg = latestProposal && trackUrl ? `¡Hola! ¿Habéis podido ver la propuesta ${latestProposal.number} de vuestra web? Si os encanta, decidnos «Me la quedo» desde aquí; si no, pedidnos los cambios: ${trackUrl}` : "";
   const clientHref = order?.client_id || w.client_id ? `#/clientes/${order?.client_id || w.client_id}` : null;
+  // Su enlace por WhatsApp, con lo que toca: pagar al final o subir sus fotos.
+  const linkMsg = !trackUrl ? "" : step.key === "pago"
+    ? `¡Hola! Vuestra web ya está como queríais. Para que la publiquemos, solo falta el pago: lo hacéis desde vuestra página, sin contraseña: ${trackUrl}`
+    : `¡Hola! Para terminar vuestra web nos faltan vuestras fotos. Las podéis subir desde vuestra página, también desde el móvil, y van directas a vuestra web: ${trackUrl}`;
   const stepButtons = {
     "ir-fotos": html`<button class="btn btn--primary" type="button" data-step-act="fotos">Ir a Fotos</button>`,
     "ver-cambios": html`<button class="btn ${step.key === "cambios" ? "btn--primary" : ""}" type="button" data-step-act="propuestas">Ver lo que piden</button>`,
@@ -99,7 +103,9 @@ export default async function boda(ctx) {
     publicar: html`<button class="btn btn--primary" type="button" data-step-act="publicar">Publicar</button>`,
     recordar: remindMsg ? html`<a class="btn" href="${waLink(waPhone, remindMsg) || `https://wa.me/?text=${encodeURIComponent(remindMsg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Recordárselo por WhatsApp</a>` : "",
     "abrir-web": html`<a class="btn" href="${publicUrl}" target="_blank" rel="noopener">Abrir su web</a>`,
-    "enlace-pago": clientHref ? html`<a class="btn btn--primary" href="${clientHref}">Ir a su pedido</a>` : "",
+    "enlace-pago": linkMsg ? html`<a class="btn btn--primary" href="${waLink(waPhone, linkMsg) || `https://wa.me/?text=${encodeURIComponent(linkMsg)}`}" target="_blank" rel="noopener">${raw(icons.whatsapp)} Mandarles su enlace</a>`
+      : clientHref ? html`<a class="btn btn--primary" href="${clientHref}">Ir a su pedido</a>` : "",
+    "apuntar-pago": clientHref ? html`<a class="btn" href="${clientHref}">Apuntar el pago en su ficha</a>` : "",
   };
   const open = { fotos: !photos.length, propuestas: pendingReq.length > 0 || Boolean(latestProposal?.approved_at && !published) };
 
