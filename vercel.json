@@ -12,6 +12,9 @@
     },
     "api/lead.js": {
       "includeFiles": "studio/studio.json"
+    },
+    "api/ver.js": {
+      "includeFiles": "studio/studio.json"
     }
   },
   "redirects": [
@@ -64,6 +67,10 @@
     {
       "source": "/seguimiento/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
       "destination": "/seguimiento/index.html"
+    },
+    {
+      "source": "/v/:d([A-Za-z0-9_-]{10,1200})",
+      "destination": "/api/ver?d=:d"
     },
     {
       "source": "/pagar/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",

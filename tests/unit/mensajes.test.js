@@ -46,3 +46,13 @@ test("pedir fotos y datos manda a su página, no por email ni WhatsApp", () => {
   assert.match(t, /https:\/\/x\.es\/seguimiento\/ABCD-1234/);
   assert.doesNotMatch(t, /email|Drive|WeTransfer/);
 });
+
+test("el primer contacto lleva su web cuando la hay, y si no pregunta qué les ha parecido", () => {
+  const lead = { partner_a: "Livia", partner_b: "Daniel", style: "feston" };
+  const con = fillMessage(msg("prueba"), lead, nm, { web: "https://x.es/v/abc" });
+  assert.match(con, /^¡Hola, Livia y Daniel!/);
+  assert.match(con, /web de boda que habéis probado con el estilo Festón, para que la miréis con calma.*:\nhttps:\/\/x\.es\/v\/abc\n\nSi os gusta/s);
+  const sin = fillMessage(msg("prueba"), lead, nm);
+  assert.match(sin, /¿Qué os ha parecido\? Si os gusta/);
+  assert.doesNotMatch(con + sin, /\{web\}|\{estilo\}|undefined/);
+});

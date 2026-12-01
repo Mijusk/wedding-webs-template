@@ -6,7 +6,8 @@ export const MENSAJES = [
     id: "prueba",
     label: "Primer contacto tras la prueba",
     subject: "Vuestra web de boda",
-    text: "¡Hola, {nombre}! Soy Luis, de WeddingWebs. He visto que habéis probado vuestra web de boda{estilo}. ¿Qué os ha parecido? Si os gusta, os la dejo lista con vuestros datos y fotos en 3 días, con las confirmaciones de los invitados incluidas.",
+    // {web}: su web con sus nombres (el enlace de «Compartir» del escaparate), si se puede hacer.
+    text: "¡Hola, {nombre}! Soy Luis, de WeddingWebs. {web}Si os gusta, os la dejo lista con vuestros datos y fotos en 3 días, con las confirmaciones de los invitados incluidas. Cualquier duda, me decís por aquí.",
   },
   {
     id: "reserva",
@@ -39,10 +40,14 @@ export function greetingNames(lead) {
 // nm = names() de catalogo.js, para escribir «Galería de arte» y «Completa» en vez de sus ids.
 // link = su página de seguimiento: ahí ven cómo va, piden cambios, suben fotos y datos, y pagan.
 // Al escribir a una reserva, el panel crea su pedido si no lo tiene, así el enlace siempre va dentro.
-export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "" } = {}) {
+// web = su web para el primer contacto (panel/js/enlace-prueba.js): para verla con calma y compartirla.
+export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "", web = "" } = {}) {
   const enlace = link ? `Aquí tenéis vuestro enlace, sin contraseña:\n${link}\n\n` : "Os mando vuestro enlace en un momento.\n\n";
+  const suWeb = web ? `Os dejo aquí la web de boda que habéis probado{estilo}, para que la miréis con calma (también se la podéis enseñar a quien queráis):\n${web}\n\n`
+    : "He visto que habéis probado vuestra web de boda{estilo}. ¿Qué os ha parecido? ";
   return m.text
     .replace("{nombre}", greetingNames(lead))
+    .replace("{web}", suWeb)
     .replace("{enlace}", enlace)
     .replace("{estilo}", lead.style ? ` con el estilo ${nm.style(lead.style)}` : "")
     .replace("{tarifa}", lead.tier ? ` (${nm.tier(lead.tier)})` : "");
