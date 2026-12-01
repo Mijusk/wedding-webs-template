@@ -273,3 +273,22 @@
 .welcome { display: grid; gap: 6px; padding: 16px 18px; font-size: 15px; color: var(--ink); }
 .welcome h2 { margin: 0; font-family: var(--display); font-size: 22px; color: var(--ok); }
 .welcome p { margin: 0; overflow-wrap: anywhere; }
+
+/* «Os falta»: fotos, programa y fecha que aún no han puesto */
+.todo { display: grid; gap: 8px; padding: 18px; border-radius: 16px; background: var(--surface); border: 2px solid var(--accent); }
+.todo h2 { margin: 0; font-family: var(--display); font-size: 22px; }
+.todo p { margin: 0; }
+.todo__list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.todo__item { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--paper); }
+.todo__mark { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; font-size: 13px; }
+.todo__item[data-done="true"] .todo__mark { background: var(--ok, #2e7d4f); border-color: var(--ok, #2e7d4f); color: #fff; }
+.todo__text { display: grid; line-height: 1.3; }
+.todo__text small { color: var(--muted); }
+.todo__item .btn { white-space: nowrap; }
+
+/* Cambios ya enviados: que se vea que han llegado */
+.sent { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: var(--ok-soft, #e7f3ec); color: var(--ink); }
+.sent__title { margin: 0; font-weight: 700; color: var(--ok, #2e7d4f); }
+.sent__list { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.sent__list small { color: var(--muted); }
+.sent p { margin: 0; }

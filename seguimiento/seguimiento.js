@@ -1,7 +1,7 @@
 // Página de seguimiento de un pedido: /seguimiento/K7M3-Q9TX (o /seguimiento/ y escribir el código).
 // Sin cuenta ni contraseña: el código es la llave. Habla solo con /api/pedido.
 import { html, raw, render, $, $$, toast, fmtDate, fmtDateLong, fmtMoney } from "/panel/js/ui.js";
-import { dataBlock, bindData, prepareData, withCoupleData } from "/seguimiento/datos.js";
+import { dataBlock, todoBlock, bindData, prepareData, withCoupleData } from "/seguimiento/datos.js";
 import { setupConsent, openCookieSettings, allowed, onConsentChange } from "/studio/app/consent.js";
 import { initRegistro, logEvent, hideWords, scanSections } from "/studio/app/registro.js";
 
@@ -182,8 +182,10 @@ function show(code, p, payments, poll) {
       ${waiting ? html`<p class="notice" role="status">${poll < 20 ? "Estamos confirmando el pago con el banco… (unos segundos)" : "El pago aún no nos ha llegado. Si en unos minutos no se actualiza, escribidnos."}</p>` : ""}
       ${pago === "cancelado" && !paid ? html`<p class="notice" role="status">No se ha completado el pago. Podéis intentarlo otra vez cuando queráis.</p>` : ""}
       ${closed ? html`<p class="notice">Este pedido está ${p.status === "reembolsado" ? "devuelto" : "cancelado"}. Si es un error, escribidnos.</p>` : ""}
+      ${stage !== "cerrado" && stage !== "publicada" ? todoBlock(p) : ""}
 
       ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
+      ${stage === "pagar" ? dataBlock(code, p) : ""}
       ${stage === "pagar" ? tierBlock(p, stage) : ""}
       ${stage === "publicada" ? html`<section class="keep keep--done" id="publicada"><h2>¡Vuestra web ya está en internet!</h2>
         <p>Ya podéis compartirla por WhatsApp o en la invitación.</p>
@@ -195,9 +197,8 @@ function show(code, p, payments, poll) {
       ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep" id="preparando"><h2>Estamos preparando vuestra web</h2>
         <p>${p.promised_delivery_at ? html`Os mandamos la primera versión como tarde el <b>${fmtDateLong(p.promised_delivery_at)}</b>.` : "Os avisamos en cuanto tengamos la primera versión."} Mientras, contadnos aquí lo que queráis.</p></section>
         ${changesBlock(p, paid, latest)}` : ""}
+      ${stage === "revisar" || stage === "aprobada" ? dataBlock(code, p) : ""}
       ${stage === "revisar" ? tierBlock(p, stage) : ""}
-
-      ${stage !== "cerrado" && stage !== "publicada" ? dataBlock(code, p) : ""}
 
       <div class="track__grid">
         ${historyBlock(code, p, latest, stage)}
@@ -386,8 +387,16 @@ function changesBlock(p, paid, latest, big = false) {
     : left > 0 ? `Sería la ronda ${rounds.used + 1} de ${rounds.included}${paid ? "" : " (antes de pagar también)"}.`
     : `Ya habéis usado las ${rounds.included} rondas de vuestra tarifa. Para más, escribidnos.`;
   const picked = ui.picked ? styleById(ui.picked) : null;
+  // Lo que ya nos han mandado para la próxima versión: que vean que ha llegado.
+  const sent = p.requests.filter((r) => r.status === "pendiente" && r.kind !== "consulta" && (latest ? r.proposal === latest.number : r.proposal == null));
+  const short = (t) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > 140 ? `${s.slice(0, 140)}…` : s; };
   return html`<section class="changes${big ? " changes--big" : ""}" id="cambios" aria-labelledby="req-t">
-    <h2 id="req-t">¿Qué queréis cambiar?</h2>
+    ${sent.length ? html`<div class="sent" role="status">
+      <p class="sent__title">${raw("&#10003;")} ${ui.justSent ? "¡Enviado! Lo tenemos" : "Recibido: lo tenemos"}</p>
+      <ul class="sent__list">${sent.map((r) => html`<li>«${short(r.message)}» <small>${fmtDate(r.created_at)}</small></li>`)}</ul>
+      <p class="small">${latest ? `Os mandamos la versión ${latest.number + 1} con ${sent.length === 1 ? "este cambio" : "estos cambios"}` : "Lo tenemos en cuenta para la primera versión"} y os avisamos. Si se os ocurre algo más, añadidlo aquí abajo.</p>
+    </div>` : ""}
+    <h2 id="req-t">${sent.length ? "¿Algo más?" : "¿Qué queréis cambiar?"}</h2>
     ${hint ? html`<p class="rounds">${hint}</p>` : ""}
     ${p.keep_as_is && canChange ? html`<p class="rounds">Con cambios de diseño, vuestra web es ${p.keep_as_is.from} (${fmtMoney(p.total_cents - p.paid_cents)}). Si os la quedáis sin cambios, ${p.keep_as_is.name}: ${fmtMoney(p.keep_as_is.total_cents)}. Corregir datos y erratas no cuenta como cambio.</p>` : ""}
     <form class="form stack" data-request novalidate style="gap:12px">
@@ -606,6 +615,12 @@ function bind(code, p, latest, payments) {
   $$("[data-share]").forEach((b) => b.addEventListener("click", () => share(p)));
   $$("[data-write]").forEach((b) => b.addEventListener("click", () => writeUs(code, p)));
   bindCopy();
+  // «Os falta»: lleva a cada tarjeta sin tocar la dirección (un #ancla recargaría la página).
+  $$("[data-goto]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    seg("seg_ir_a", { a: a.dataset.goto });
+    $(`#${a.dataset.goto}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
   bindData(code, p, { onPreview: () => refreshPreviews(code, p) });
 
   // La barra de «Me la quedo» sale cuando la tarjeta «¿Os encanta así?» no está a la vista.
@@ -741,8 +756,10 @@ function bind(code, p, latest, payments) {
       // Nunca lo que escriben: solo el tipo y lo largo que es.
       seg("seg_cambio_enviado", { tipo, letras: mensaje.length, con_estilo: Boolean(picked) });
       ui.picked = null;
-      toast("¡Recibido! Os avisamos con la próxima versión.");
-      start();
+      ui.justSent = true;
+      toast("¡Enviado! Ya lo tenemos.");
+      await start();
+      $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (ex) {
       btn.disabled = false; btn.textContent = "Enviar cambios";
       err.textContent = ex.code === "sin_rondas" ? "Ya habéis usado las rondas de cambios de vuestra tarifa. Escribidnos y lo vemos."
