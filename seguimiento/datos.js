@@ -71,6 +71,30 @@ function initDraft(code, p) {
 
 // ── Pintar ──
 
+// «Os falta»: arriba de su página, lo que aún no han puesto (fotos, programa, fecha límite), cada
+// cosa con un botón que les lleva a su sitio. Si ya está todo, no sale (lo dice cada tarjeta).
+export function todoBlock(p) {
+  if (!p.data?.editable) return "";
+  const d = p.data;
+  const photos = (p.photos || []).length;
+  const items = [
+    ["fotos", "Vuestras fotos", photos > 0, photos ? `${photos} subida${photos === 1 ? "" : "s"}` : "Aún lleva las de ejemplo", "Subir fotos"],
+    ...(supportsSchedule() ? [["programa", "El programa del día", Boolean(d.schedule_at), d.schedule_at ? "Guardado" : "Aún el de ejemplo", "Poner el programa"]] : []),
+    ["fecha", "Hasta cuándo pueden confirmar", Boolean(d.deadline_at), d.deadline_at && d.rsvp_deadline ? `Hasta el ${fmtDate(d.rsvp_deadline)}` : "Sin poner", "Poner la fecha"],
+  ];
+  const left = items.filter((x) => !x[2]).length;
+  if (!left) return "";
+  return html`<section class="todo" id="os-falta" aria-labelledby="todo-t">
+    <h2 id="todo-t">${left === 1 ? "Os falta 1 cosa para vuestra web" : `Os faltan ${left} cosas para vuestra web`}</h2>
+    <p class="small muted">Se hace en un momento desde el móvil y va directo a vuestra web.</p>
+    <ul class="todo__list">${items.map(([id, title, done, status, cta]) => html`<li class="todo__item" data-done="${String(done)}">
+      <span class="todo__mark" aria-hidden="true">${done ? raw("&#10003;") : ""}</span>
+      <span class="todo__text"><b>${title}</b><small>${status}</small></span>
+      ${done ? html`<span class="small data-card__ok">Hecho</span>` : html`<a class="btn btn--small${id === "fotos" ? " btn--primary" : ""}" href="#${id}" data-goto="${id}">${cta}</a>`}
+    </li>`)}</ul>
+  </section>`;
+}
+
 export function dataBlock(code, p) {
   if (!p.data?.editable) return "";
   initDraft(code, p);
