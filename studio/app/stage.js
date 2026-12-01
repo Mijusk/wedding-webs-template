@@ -206,6 +206,7 @@ async function applyStyle(id) {
   const ready = showInFrame($("#stage-frame"), ctx.studio.templates[style.template].url, state.config);
   await Promise.all([ready, sleep(ctx.studio.generator.switchMs)]);
   overlay.hidden = true;
+  ctx.onStyle?.(style);
 }
 
 // Barra de abajo: el nombre del estilo con flechas a los lados. En el móvil, deslizar el dedo

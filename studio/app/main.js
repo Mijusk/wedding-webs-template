@@ -72,11 +72,18 @@ async function start() {
     onAll: (state) => { track("ver_todas", { estilo: state.style.id }); pickWedding = state.wedding; openPicker(state.wedding, { now: state.style.id }); },
     onTry: (styleId) => openBuilder(styleId, { names: lastNames }),
     onKeep: () => { stopGlow(); openKeep(); },
-    onClose: () => { stopGlow(); hideNudge(); hidePrompt(); closeEdit(); },
+    onClose: () => { stopGlow(); hideNudge(); hideKeepNudge(); hidePrompt(); closeEdit(); },
     onGuest: () => track("probar_como_invitado", { estilo: stageState()?.style.id }),
     onShareOpen: (desde) => { hideNudge(); track("compartir_abierto", { estilo: stageState()?.style.id, desde }); },
     onShareMood: (tono) => track("compartir_tono", { tono }),
     onShare: (via) => track("prueba_compartida", { estilo: stageState()?.style.id, via }),
+    onStyle: (style) => {
+      track("estilo_cambiado", { estilo: style.id });
+      // Mirando estilo tras estilo sin decidirse: al cuarto, cuando se paran, «¿Os quedáis con este?».
+      styleChanges++;
+      clearTimeout(keepNudgeTimer);
+      if (styleChanges >= 4) keepNudgeTimer = setTimeout(() => showKeepNudge("estilos"), 3500);
+    },
   });
 
   // El móvil se pide siempre justo antes de ver su web (gate.js). Cada móvil es un contacto; si
@@ -145,6 +152,34 @@ async function start() {
     }, shareAfter);
   };
   $("#save-nudge-yes").addEventListener("click", () => { track("aviso_compartir", { accion: "si" }); openShare("aviso"); });
+
+  // «¿Os la quedáis?»: después de poner sus datos (ya ven SU web) o de mirar varios estilos. En el
+  // registro, quien reservaba pulsaba «Me la quedo» enseguida; quien no, seguía mirando estilos o
+  // poniendo fotos y se iba sin un siguiente paso claro. Como mucho dos veces por visita.
+  let keepNudges = 0, styleChanges = 0, keepNudgeTimer = 0, keepNudgeAuto = 0;
+  const hideKeepNudge = () => { clearTimeout(keepNudgeTimer); clearTimeout(keepNudgeAuto); $("#keep-nudge").hidden = true; };
+  const showKeepNudge = (tipo) => {
+    const st = stageState();
+    const busyNow = keepOpen() || gateOpen() || editOpen() || pickerOpen() || !$("#share-pop").hidden || !$("#data-prompt").hidden
+      || !$("#sections-panel").hidden || !$("#guest-panel").hidden || !$("#switching").hidden;
+    if ($("#stage").hidden || busyNow || !st?.wedding || keepNudges >= 2 || $("#stage-keep").classList.contains("is-done")) return;
+    keepNudges++;
+    if (tipo === "estilos") styleChanges = -2; // la próxima, solo si siguen mirando unos cuantos más
+    const [a, b] = st.wedding.couple;
+    $("#keep-nudge-title").textContent = tipo === "estilos" ? `¿Os quedáis con ${st.style.name}?` : `¡Así queda vuestra web, ${a} & ${b}!`;
+    hideNudge();
+    stopGlow();
+    $("#keep-nudge").hidden = false;
+    track("aviso_quedar", { accion: "visto", tipo });
+    clearTimeout(keepNudgeAuto);
+    keepNudgeAuto = setTimeout(() => { $("#keep-nudge").hidden = true; }, 20000);
+  };
+  $("#keep-nudge-yes").addEventListener("click", () => { track("aviso_quedar", { accion: "si" }); hideKeepNudge(); openKeep(); });
+  $("#keep-nudge-no").addEventListener("click", () => { track("aviso_quedar", { accion: "no" }); hideKeepNudge(); });
+  // Cualquier otro botón de su web (estilos, compartir, datos…) lo quita: no caben dos cosas a la vez.
+  $("#stage").addEventListener("click", (e) => {
+    if (!$("#keep-nudge").hidden && e.target.closest("button, a") && !e.target.closest("#keep-nudge")) hideKeepNudge();
+  }, true);
   $("#save-nudge-no").addEventListener("click", () => { track("aviso_compartir", { accion: "no" }); hideNudge(); });
 
   // «Probar» en tres toques: los nombres (builder.js) -> el estilo (picker.js) -> su web, con
@@ -223,6 +258,9 @@ async function start() {
       track("datos_puestos", { estilo: stageState()?.style.id, completos: wedding.partial ? "no" : "si", fotos: wedding.photos.length });
       setupPricing.prefill(saved ? { ...wedding, ...saved } : wedding);
       if (saved) saveTrial(saved, stageState()).catch(() => {});
+      // Que vean su web ya con sus datos un momento y, después, el siguiente paso.
+      clearTimeout(keepNudgeTimer);
+      keepNudgeTimer = setTimeout(() => showKeepNudge("datos"), 1600);
     },
   });
   // Tocar un dato de su web (nombres, fecha, lugar…) abre sus datos en ese campo; tocar varias veces

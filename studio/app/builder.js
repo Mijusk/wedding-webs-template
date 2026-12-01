@@ -249,7 +249,7 @@ export function closeBuilder() {
 
 // Reduce la foto (File o Blob) a 2000 px de lado mayor en JPEG de calidad alta: la pareja tiene
 // que ver sus fotos bien en la prueba. Cabe en un postMessage y no sale del navegador.
-export function shrink(file, maxSide = 2000) {
+export function shrink(file, maxSide = 2000, quality = 0.9) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -262,7 +262,7 @@ export function shrink(file, maxSide = 2000) {
       g.imageSmoothingQuality = "high";
       g.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.9));
+      resolve(c.toDataURL("image/jpeg", quality));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("imagen ilegible")); };
     img.src = url;

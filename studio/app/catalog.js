@@ -1,5 +1,5 @@
 import { esc } from "./util.js";
-import { showInFrame, fitScaled } from "./preview.js";
+import { showInFrame, fitScaled, emptyFrame } from "./preview.js";
 import { toConfig, withDefaults } from "./wedding.js";
 import { demoPhotoUrls, applyDemoPhotos } from "./demo.js";
 import { setupFilters, phraseOf, replayIn } from "./filters.js";
@@ -105,6 +105,7 @@ export function renderStyleCards(grid, { studio, styles, urlOf, withTheme }, { l
   grid.innerHTML = styles.map((s) => s.status === "available" ? `
     <article class="style-card" data-id="${esc(s.id)}">
       <div class="scaled" data-style="${esc(s.id)}">
+        <img class="scaled__poster" src="miniaturas/${esc(s.id)}.webp" alt="" width="390" height="560" loading="lazy" decoding="async">
         <iframe title="Ejemplo del estilo ${esc(s.name)}" tabindex="-1" aria-hidden="true"></iframe>
       </div>
       <div><h3>${esc(s.name)}</h3><p class="style-card__meta">Plantilla ${esc(studio.templates[s.template].name)}</p></div>
@@ -118,40 +119,50 @@ export function renderStyleCards(grid, { studio, styles, urlOf, withTheme }, { l
       <p class="style-card__desc">${esc(s.description)}</p>
     </article>`).join("");
 
-  // Cada ejemplo es una web entera: se carga solo cuando la tarjeta está cerca y visible.
+  // Cada ejemplo es una web entera: se carga solo cuando la tarjeta está cerca y visible. En el
+  // móvil, ni eso: la foto fija del estilo (studio/miniaturas) es ese mismo ejemplo y no gasta
+  // memoria (el navegador de Instagram del iPhone recargaba la página con tantas webs abiertas).
+  // «Ver en vivo» abre la web entera. Sin foto fija (un estilo nuevo), la web, como antes.
+  const small = matchMedia("(max-width: 600px)");
+  const poster = (box) => box.querySelector(".scaled__poster");
   const load = (box) => {
     if (box.dataset.loaded) return;
     box.dataset.loaded = "1";
     const style = styles.find((s) => s.id === box.dataset.style);
     withTheme(style)
       .then((config) => showInFrame(box.querySelector("iframe"), urlOf(style), config))
-      .catch((e) => { delete box.dataset.loaded; console.error("[WeddingWebs] ejemplo", style.id, e); });
+      .catch((e) => { delete box.dataset.loaded; if (e?.name !== "AbortError") console.error("[WeddingWebs] ejemplo", style.id, e); });
   };
   // En móvil, la web en su vista de móvil (390 px de ancho, casi a tamaño real y legible); en
   // pantallas grandes, la de escritorio. Si se cruza el límite, se cambia sin recargar.
   const boxes = [...grid.querySelectorAll(".scaled")];
-  const small = matchMedia("(max-width: 600px)");
+  boxes.forEach((box) => poster(box)?.addEventListener("error", (e) => {
+    e.target.remove();
+    if (small.matches) { io?.unobserve(box); io?.observe(box); } // ahora sí, la web
+  }, { once: true }));
   const size = () => boxes.forEach((box) => {
     [box.dataset.baseWidth, box.dataset.baseHeight] = small.matches ? [390, 520] : [1280, 960];
     fitScaled(box);
   });
   size();
-  small.addEventListener?.("change", size);
   filtersFor(grid, studio, styles, links);
-  if (!("IntersectionObserver" in window)) return boxes.forEach(load);
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { load(e.target); io.unobserve(e.target); }
-  }, { rootMargin: "250px 60%" }); // también la siguiente de la fila que se desliza (móvil)
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting || (small.matches && poster(e.target))) continue;
+      load(e.target);
+      io.unobserve(e.target);
+    }
+  }, { rootMargin: "250px 60%" }) : null; // también la siguiente de la fila que se desliza (móvil)
+  small.addEventListener?.("change", () => { size(); boxes.forEach((b) => { io?.unobserve(b); if (!b.dataset.loaded) io?.observe(b); }); });
+  if (!io) { if (!small.matches) boxes.forEach(load); return; }
   boxes.forEach((b) => io.observe(b));
   // Las que se esconden al filtrar se descargan (no se acumulan webs abiertas en el móvil) y se
   // vuelven a cargar si se enseñan otra vez.
   viewOf(grid).hide = (card) => {
     const box = card.querySelector(".scaled");
     const frame = box?.querySelector("iframe");
-    if (!frame?.dataset.ready) return;
-    frame.dataset.src = "";
-    frame.dataset.ready = "";
-    frame.removeAttribute("src");
+    if (!frame?.dataset.src) return;
+    emptyFrame(frame);
     delete box.dataset.loaded;
     io.observe(box);
   };

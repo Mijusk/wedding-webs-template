@@ -406,6 +406,13 @@
           <button class="btn btn--small btn--ghost" type="button" id="data-prompt-no">Ahora no</button>
         </div>
       </div>
+      <!-- Después de poner sus datos (o de mirar unos cuantos estilos): quedársela, a un toque (main.js) -->
+      <div class="keep-nudge" id="keep-nudge" role="status" hidden>
+        <p class="keep-nudge__title" id="keep-nudge-title">¡Así queda vuestra web!</p>
+        <p class="keep-nudge__text">¿Os la quedáis? Reservarla no cuesta nada y la terminamos con vosotros.</p>
+        <button class="btn keep-nudge__yes" type="button" id="keep-nudge-yes"><span aria-hidden="true">♥</span> Me la quedo · 0 € ahora</button>
+        <button class="linkbtn keep-nudge__later" type="button" id="keep-nudge-no">Seguir mirando</button>
+      </div>
     </div>
     <!-- Sus datos, encima de la web: cambian según escriben (app/edit.js) -->
     <aside class="edit-panel" id="edit-panel" aria-labelledby="edit-title" hidden>

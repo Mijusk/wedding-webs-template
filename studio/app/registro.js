@@ -126,10 +126,10 @@ function meta() {
 
 // ── Envío ─────────────────────────────────────────────────
 
-function push(kind, name, data, { page = location.pathname } = {}) {
+function push(kind, name, data, { page = location.pathname, t = Date.now(), l = layer() } = {}) {
   if (!on || sent + queue.length >= MAX_EVENTS_PAGE) return;
   const d = data && Object.keys(data).length ? data : undefined;
-  queue.push({ k: kind, n: name == null ? undefined : String(name).slice(0, 140), p: page, l: layer(), d, t: Date.now() });
+  queue.push({ k: kind, n: name == null ? undefined : String(name).slice(0, 140), p: page, l, d, t });
   saveVisit();
   if (queue.length >= 40) flush();
   else if (!timer) timer = setTimeout(() => flush(), 4000);
@@ -283,8 +283,11 @@ function watchLayers() {
   ids.forEach((id) => mo.observe(document.getElementById(id), { attributes: true, attributeFilter: ["hidden"] }));
 }
 
+// Ruido de los navegadores de dentro de las apps (Instagram, Facebook), no de nuestra web.
+const NOISE = /_AutofillCallbackHandler|webkit\.messageHandlers|^Script error\.?$/;
 let errors = 0;
 function logError(name, where) {
+  if (NOISE.test(String(name || ""))) return;
   if (++errors > 25) return;
   lastAction = `error: ${name}`;
   push("error", redact(String(name || "error")).slice(0, 200), where ? { donde: String(where).slice(0, 120) } : undefined);
@@ -343,7 +346,9 @@ function begin(late = false) {
   // Cuánto tarda en cargar (importa en el navegador de Instagram y Facebook, donde se abren los anuncios).
   const loaded = () => { const n = performance.getEntriesByType?.("navigation")?.[0]; if (n?.loadEventEnd) push("evento", "carga", { ms: Math.round(n.loadEventEnd) }); };
   if (!late) { if (document.readyState === "complete") setTimeout(loaded, 0); else addEventListener("load", () => setTimeout(loaded, 0), { once: true }); }
-  if (maxStep > 1) push("paso", "hasta_ahora", { paso: maxStep });
+  // Lo que hicieron antes de aceptar (escribir los nombres, el juego…), en su momento y en orden.
+  if (early.length) early.splice(0).forEach((e) => record(e.name, e.data, e.t, e.l));
+  else if (maxStep > 1) push("paso", "hasta_ahora", { paso: maxStep });
   flush();
 }
 
@@ -359,10 +364,19 @@ function stop() {
 // ── Para el resto del escaparate ──────────────────────────
 
 // Cada evento de analytics.track() pasa por aquí (también sin Umami): los pasos de «Probar» y el resto.
+// Antes de que acepten la analítica, solo en memoria (nada en el navegador ni enviado): si la
+// aceptan en esta misma página, se apuntan entonces; si no, se pierden al irse. Así el embudo no
+// se salta «Abre Probar» y «Pone los nombres» de quien acepta el aviso a mitad del juego.
+const early = [];
 export function logEvent(name, data) {
   const step = stepOf(name);
   if (step > maxStep) maxStep = step;
-  if (!on) return;
+  if (!on) { if (early.length < 60) early.push({ name, data, t: Date.now(), l: layer() }); return; }
+  record(name, data);
+}
+
+function record(name, data, t, l) {
+  const step = stepOf(name);
   const clean = {};
   for (const [k, v] of Object.entries(data || {})) {
     if (v == null || v === "") continue;
@@ -370,7 +384,7 @@ export function logEvent(name, data) {
     else clean[k] = redact(String(v)).slice(0, 80);
   }
   lastAction = name;
-  push(step ? "paso" : "evento", name, clean);
+  push(step ? "paso" : "evento", name, clean, { t: t || Date.now(), l: l || layer() });
 }
 
 let started = false;
