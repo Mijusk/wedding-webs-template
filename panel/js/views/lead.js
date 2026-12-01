@@ -46,7 +46,7 @@ export default async function lead(ctx) {
   const wedding = weddings[0] || null;
   const [client, orders, photoCount, proposals, info] = await Promise.all([
     l.client_id ? db.one("clients", { select: "id,display_name,phone", id: `eq.${l.client_id}` }).catch(() => null) : null,
-    l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,approved_at,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
+    l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,approved_at,page_opens,page_last_opened_at,page_tracked_from,created_at,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
     wedding ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wedding.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
     wedding ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wedding.id}`, order: "number.desc" }).catch(() => []) : [],
     sectionInfo().catch(() => ({})),

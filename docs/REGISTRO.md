@@ -41,6 +41,39 @@ Se borra solo lo que tenga más de 400 días.
 4. Abre la web en el móvil (en un navegador donde no hayas entrado al panel), acepta las cookies,
    prueba «Probar» y mira Panel › Registro › Hoy.
 
+
+## Su página de seguimiento (las parejas con pedido)
+
+Abajo del todo en Panel › Registro, apartado **«Su página de seguimiento»** (`/seguimiento/CÓDIGO`).
+Desde el 1/12/2026, migración `20261201000500_registro_seguimiento.sql`. Son dos cosas distintas:
+
+- **Cuándo la abren, de todas las parejas.** Es parte del servicio (saber si les ha llegado el
+  enlace), así que no depende del aviso de cookies. Lo apunta `/api/pedido` al abrir la página
+  (`api_tracking_open`): una vez cada 30 minutos como mucho, con el tipo de dispositivo. No cuentan
+  el equipo (un navegador donde se ha abierto el panel), los bots ni las vistas previas. Va unido a
+  su pedido: en su ficha de cliente («Han abierto su página 3 veces…»), en su historial (la primera
+  vez y luego una vez cada 6 horas como mucho), en el «Siguiente paso» («Aún no han abierto su
+  enlace») y en el Registro: **Quién la abre** y **Aún no la han abierto**.
+- **Qué tocan dentro, solo con la analítica aceptada.** Su página enseña el mismo aviso de cookies
+  que el escaparate y usa el mismo registro (`studio/app/registro.js`), con `area = 'seguimiento'`
+  para que no se mezcle con el escaparate. **Sin unirlo a su pedido**, como dice el aviso: el
+  servidor (`lib/registro.js › stripTracking`) quita su código de la dirección, el número del pedido
+  y el título (lleva sus nombres), y la página tapa sus nombres en los textos (`hideWords`). Sale:
+  **qué partes ven y cuáles tocan** (y las que nadie toca), lo que más pulsan, los clics sin efecto,
+  lo que hacen (`seg_estado`, `seg_ver`, `seg_cambio_enviado`, `seg_me_la_quedo`, `seg_tarifa`,
+  `seg_dicen_pagado`) y los errores. En un día concreto, cada visita paso a paso.
+
+Las partes de su página son los `id` de sus secciones (`su-web`, `me-la-quedo`, `cambios`, `tarifa`,
+`pago`, `datos`, `fotos`, `programa`, `fecha`, `recorrido`, `pedido`, `dudas`…), con su nombre en
+`lib/registro.js › SEG_ZONES`. Si añades una sección a su página, ponle `id` y añádela ahí (una
+prueba comprueba que existen). Sin la analítica aceptada no se cuenta nada en el registro (sus
+aperturas ya están en su pedido). El informe Markdown lleva este apartado sin nombres, con el número
+del pedido.
+
+Para encenderlo: pegar la migración en Supabase › SQL Editor › Run, y fusionar la PR. Si un día no
+se quiere el aviso de cookies en su página, `DETAIL = false` en `seguimiento/seguimiento.js`: sus
+aperturas se siguen apuntando.
+
 ## Enlaces de los anuncios
 
 Para ver cada anuncio por separado, en Meta › anuncio › «Parámetros de URL»:
@@ -62,7 +95,8 @@ Para un día concreto, entra en el día: el informe trae cada visita paso a paso
 | Lo que se apunta en la web | `studio/app/registro.js` (lo arrancan `main.js` y `plantillas.html`; los eventos llegan desde `analytics.js › track`) |
 | Pasos, orígenes, dispositivos e informes Markdown | `lib/registro.js` |
 | Recibir y guardar | `api/registro.js` → `api_registro` |
-| Tablas y resúmenes | `supabase/migrations/20261130000100_registro_visitas.sql` (`visit_sessions`, `visit_events`, `visit_counts_anon`, `registro_resumen`, `registro_dia`) |
+| Tablas y resúmenes | `supabase/migrations/20261130000100_registro_visitas.sql` (`visit_sessions`, `visit_events`, `visit_counts_anon`, `registro_resumen`, `registro_dia`) y `20261201000500_registro_seguimiento.sql` (área, `tracking_opens`, `api_tracking_open`, `registro_seguimiento`) |
+| Su página de seguimiento | `seguimiento/seguimiento.js › track()` (aviso de cookies, partes y eventos `seg_*`); aperturas en `api/pedido.js › get` |
 | Pantalla del panel | `panel/js/views/registro.js` |
 
 Si añades un evento nuevo a «Probar» que deba contar como paso, añádelo en `lib/registro.js ›

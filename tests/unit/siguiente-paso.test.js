@@ -3,7 +3,7 @@
 // → pagan desde su página → publicar.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextStep, currentOrder, roundsOf, paidOf } from "../../panel/js/siguiente.js";
+import { nextStep, currentOrder, roundsOf, paidOf, openedText } from "../../panel/js/siguiente.js";
 
 const plan = (revision_rounds, name = "Plan") => [{ product: { code: "x", name, revision_rounds } }];
 const order = (o = {}) => ({ id: "o1", number: "P-1", status: "pagado", total_cents: 13900, paid_cents: 13900, order_lines: plan(2), ...o });
@@ -98,4 +98,21 @@ test("ayudas: pedido vivo, rondas y pagado", () => {
   assert.equal(roundsOf(order({ order_lines: plan(null) })), null);
   assert.equal(roundsOf({ order_lines: [] }), undefined);
   assert.equal(paidOf({ payments: [{ status: "pagado", amount_cents: 5000, refunded_cents: 1000 }, { status: "fallido", amount_cents: 99 }] }), 4000);
+});
+
+test("si han abierto su página (lo apunta su pedido)", () => {
+  const made = "2026-12-01T10:00:00Z";
+  const fresh = (o = {}) => unpaid({ created_at: made, page_tracked_from: made, page_opens: 0, page_last_opened_at: null, ...o });
+  assert.match(nextStep({ client: {}, order: fresh() }).text, /Aún no han abierto su enlace/);
+  const seen = nextStep({ client: {}, order: fresh({ page_opens: 2, page_last_opened_at: "2026-12-01T15:20:00Z" }) });
+  assert.match(seen.text, /Han abierto su página 2 veces \(la última, 1 dic/);
+  assert.match(seen.text, /16:20/); // hora de Madrid
+  // Pedidos de antes de apuntarlo: sin aperturas no se dice nada.
+  assert.equal(openedText(fresh({ page_tracked_from: "2026-12-01T16:30:00Z" })), "");
+  // Sin los datos (base sin la migración): nada.
+  assert.equal(openedText(unpaid()), "");
+  // Con una versión mandada: si han entrado después.
+  const base = { client: {}, wedding: wedding(), proposals: [{ number: 1, sent_at: "2026-12-01T12:00:00Z" }] };
+  assert.match(nextStep({ ...base, order: fresh({ page_opens: 1, page_last_opened_at: "2026-12-01T13:00:00Z" }) }).text, /Ya han entrado en su página desde entonces/);
+  assert.match(nextStep({ ...base, order: fresh({ page_opens: 1, page_last_opened_at: "2026-12-01T11:00:00Z" }) }).text, /Aún no han entrado en su página desde entonces/);
 });

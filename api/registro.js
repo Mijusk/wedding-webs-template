@@ -7,7 +7,7 @@
 // un bot y si viene de una vista previa (VERCEL_ENV distinto de production: no se mezcla con lo real).
 import { rpc, isConfigured } from "./_lib/supabase.js";
 import { sendJson, readJson, clientIp, ipHash, HttpError } from "./_lib/http.js";
-import { deviceOf, isBot } from "../lib/registro.js";
+import { deviceOf, isBot, fromTracking, stripTracking } from "../lib/registro.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return sendJson(res, 405, { ok: false }, { Allow: "POST" });
@@ -26,6 +26,15 @@ export default async function handler(req, res) {
   }
   if (body.v !== 1 || (!body.anon && !body.sid)) return sendJson(res, 400, { ok: false });
 
+  // Su página de seguimiento: se guarda aparte del escaparate y sin su código (es la llave de su
+  // pedido) ni el título (lleva sus nombres). Sin la analítica aceptada no se cuenta aquí: sus
+  // aperturas ya las apunta /api/pedido en su pedido.
+  const area = fromTracking(body) ? "seguimiento" : "escaparate";
+  if (area === "seguimiento") {
+    if (body.anon) return sendJson(res, 202, { ok: true });
+    stripTracking(body);
+  }
+
   const ua = String(req.headers["user-agent"] || "");
   const width = Number(body.anon?.width) || Number(String(body.visit?.viewport || "").split("x")[0]) || 0;
   const meta = {
@@ -33,6 +42,7 @@ export default async function handler(req, res) {
     country: String(req.headers["x-vercel-ip-country"] || "").slice(0, 4) || undefined,
     bot: isBot(ua) || !ua,
     preview: process.env.VERCEL_ENV !== "production",
+    area,
   };
 
   try {
