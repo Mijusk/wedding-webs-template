@@ -93,8 +93,16 @@ async function start() {
   setupGate({
     getState: () => stageState(),
     onSave: async (contact, state) => { await saveTrial(contact, state); track("movil_dejado", { estilo: state.style.id }); },
-    onBack: () => { track("movil_volver"); closeStage(); openQuiz(lastNames || ["", ""]); },
+    // «Volver»: a todos los estilos con sus nombres (antes, a la pregunta 1 del juego: lo repetían).
+    onBack: () => {
+      const state = stageState();
+      track("movil_volver", { estilo: state?.style.id });
+      closeStage();
+      if (state) { pickWedding = state.wedding; openPicker(state.wedding, { now: state.style.id }); }
+      else openQuiz(lastNames || ["", ""]);
+    },
     onView: () => afterUnlock(),
+    onShare: () => { track("movil_compartir", { estilo: stageState()?.style.id }); openShare("tarjeta_movil"); },
   });
   setupKeep({
     studio,
@@ -153,18 +161,41 @@ async function start() {
   let lastNames = null;   // los últimos nombres que han puesto (para no volver a pedirlos)
   let pickWedding = null; // la boda con la que se pintan las tarjetas
   const withNames = (names) => ({ couple: names, date: "", time: "", venue: "", city: "", photos: [], partial: true });
-  // Su web, ya preparada: si aún no nos han dejado el móvil, detrás de la tarjeta que lo pide.
+  // Su web, ya preparada. Si aún no nos han dejado el móvil, la ven nítida unos segundos (FREE_VIEW,
+  // solo con la pestaña a la vista y sin «Me la quedo» abierto) y después sale la tarjeta que lo pide,
+  // ya sin saltársela. Decidido por Luis el 2/12/2026: antes la tarjeta salía de golpe y era donde
+  // más se iban. Solo una vez: si vuelven a otro estilo, la tarjeta sale enseguida.
+  const FREE_VIEW = 20;
+  let freeTimer = 0, peeked = false;
+  const stopFree = () => { clearInterval(freeTimer); freeTimer = 0; };
+  const askPhone = async (wedding, style, { after = false } = {}) => {
+    stopFree();
+    track("movil_pedido", { estilo: style.id, despues: after ? "si" : "no" });
+    const ok = await lockStage({ couple: wedding.couple, styleName: style.name, after });
+    if (ok && wedding.partial) armPrompt();
+  };
   const reveal = async (wedding, style) => {
     openStage();
+    stopFree();
     if (saved) {
       saveTrial(saved, { wedding, style }).catch(() => {});
       afterUnlock();
       if (wedding.partial) armPrompt();
       return;
     }
-    track("movil_pedido", { estilo: style.id });
-    const ok = await lockStage({ couple: wedding.couple, styleName: style.name });
-    if (ok && wedding.partial) armPrompt();
+    if (peeked) return askPhone(wedding, style, { after: true });
+    peeked = true;
+    track("web_vista_libre", { estilo: style.id });
+    afterUnlock({ shareAfter: 0 }); // «Me la quedo» brilla a los 5 s, como siempre
+    let seen = 0;
+    freeTimer = setInterval(() => {
+      if ($("#stage").hidden) return stopFree(); // la han cerrado: ya no
+      if (saved) return stopFree();              // reservaron con «Me la quedo»: ya lo tenemos
+      if (document.visibilityState !== "visible" || keepOpen()) return;
+      if (++seen < FREE_VIEW) return;
+      const now = stageState();
+      askPhone(now?.wedding || wedding, now?.style || style, { after: true });
+    }, 1000);
   };
   const showTrial = async (wedding, style, ready) => {
     setupPricing.prefill(saved ? { ...wedding, ...saved } : wedding);
@@ -282,7 +313,7 @@ async function start() {
   afterLoad(() => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e)));
 
   // Precios de la base de datos, cuando lleguen.
-  applyLivePrices(studio).then((changed) => { if (changed) { setupPricing.refresh(); addStructuredData(studio, { faq }); } });
+  applyLivePrices(studio).then((changed) => { if (changed) { setupPricing.refresh(); setupKeep.refresh?.(); addStructuredData(studio, { faq }); } });
 
   // Desde plantillas.html: ?probar=<estilo> abre el generador y ?ver=<estilo> el ejemplo.
   const params = new URLSearchParams(location.search);

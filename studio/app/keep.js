@@ -23,7 +23,7 @@ export function setupKeep(context) {
           <span class="keep-tier__name">${esc(t.name)}${t.id === recommended ? ' <em>La que más se elige</em>' : ""}</span>
           <small>${esc(t.summary)}</small>
         </span>
-        <span class="keep-tier__price">${esc(priceLabel(t.price, currency))}</span>
+        <span class="keep-tier__price">${esc(priceLabel(t.price, currency))}${t.launch ? '<small class="keep-tier__launch">Precio de lanzamiento</small>' : ""}</span>
       </label>`).join("");
     syncPay();
   };

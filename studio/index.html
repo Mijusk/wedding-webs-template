@@ -487,7 +487,7 @@
         <div class="gate__seal" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect x="6" y="14" width="52" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 18l26 19 26-19" fill="none" stroke="currentColor" stroke-width="2"/><path class="gate__heart" d="M32 46c-6-4.6-10-8-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-4 7.4-10 12z" fill="currentColor"/></svg></div>
         <p class="eyebrow" id="gate-kicker">Vuestra web</p>
         <h2 class="gate__title" id="gate-title">Vuestra web ya está hecha</h2>
-        <p class="gate__lead">¿A qué móvil os la mandamos? Os llega el enlace por WhatsApp para verla y enseñarla cuando queráis.</p>
+        <p class="gate__lead" id="gate-lead">¿A qué móvil os la mandamos? Os llega el enlace por WhatsApp para verla y enseñarla cuando queráis.</p>
         <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="field gate__field">
           <label for="b-phone">Vuestro móvil</label>
@@ -495,12 +495,14 @@
         </div>
         <label class="consent" for="b-consent">
           <input type="checkbox" id="b-consent" name="consent" value="si" required>
-          <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis (<a href="legal.html#privacidad" target="_blank">privacidad</a>).</span>
+          <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis.</span>
         </label>
+        <p class="gate__privacy"><a href="legal.html#privacidad" target="_blank">Privacidad</a></p>
         <p class="error" id="gate-error" role="alert"></p>
         <button class="btn btn--wide" type="submit" id="gate-submit">Ver nuestra web <span aria-hidden="true">→</span></button>
         <p class="gate__fine">Solo os escribimos sobre vuestra web. Nada de spam.</p>
-        <button class="linkbtn gate__back" type="button" id="gate-back">‹ Volver</button>
+        <button class="btn btn--ghost btn--wide gate__share" type="button" id="gate-share">💌 O mandádsela a vuestra pareja</button>
+        <button class="linkbtn gate__back" type="button" id="gate-back">‹ Ver otros estilos</button>
       </form>
     </div>
 
@@ -522,8 +524,9 @@
               </div>
               <label class="consent" for="k-consent">
                 <input type="checkbox" id="k-consent" name="consent" value="si">
-                <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis (<a href="legal.html#privacidad" target="_blank">privacidad</a>).</span>
+                <span>Acepto que me escribáis por WhatsApp o email sobre mi web. Solo usaremos estos datos para eso, y podéis pedirnos que los borremos cuando queráis.</span>
               </label>
+              <p class="gate__privacy"><a href="legal.html#privacidad" target="_blank">Privacidad</a></p>
             </div>
             <p class="error" id="keep-error" role="alert"></p>
             <button class="btn btn--wide" type="submit" id="keep-submit">Reservarla · 0 € ahora</button>
