@@ -112,8 +112,14 @@ export function setupPricing({ studio, templateUrl }) {
       form.hidden = true;
       // Su pedido ya está creado: a su página (ahí ven su web, piden cambios, suben fotos y pagan).
       if (seguimiento) {
-        $("#contact-thanks").innerHTML = `<h3>¡Reservada!</h3><p>Os llevamos a vuestra página… <a href="${esc(seguimiento)}?reservada=1">Ir ya</a></p>`;
+        $("#contact-thanks").innerHTML = `<h3>¡Reservada!</h3><p><span data-going>Os llevamos a vuestra página…</span> <a href="${esc(seguimiento)}?reservada=1">Ir ya</a></p>`;
         $("#contact-thanks").hidden = false;
+        // Las fotos que pusieron al probar, a su pedido (si no, en su página salían las de ejemplo).
+        if (chosen?.photos?.length) {
+          const { sendTrialPhotos } = await import("./trial-photos.js");
+          const going = $("#contact-thanks [data-going]");
+          await sendTrialPhotos(seguimiento, chosen.photos, { onStep: (i, n) => { going.textContent = `Subiendo vuestras fotos (${i} de ${n})…`; } });
+        }
         return goToTracking(seguimiento);
       }
       $("#contact-thanks").innerHTML = `
@@ -181,8 +187,8 @@ export function setupPricing({ studio, templateUrl }) {
   };
 
   // La web elegida en la vista previa
-  setupPricing.choose = ({ config, style }) => {
-    chosen = { config, style };
+  setupPricing.choose = ({ config, style, wedding }) => {
+    chosen = { config, style, photos: wedding?.photos || [] };
     const [a, b] = config.event.couple;
     const photo = new URL(config.event.photo, templateUrl(style)).href;
     $("#chosen").innerHTML = `<img src="${esc(photo)}" alt=""><p><strong>${esc(a)} & ${esc(b)}</strong>Estilo ${esc(style.name)}, con vuestros datos.</p>`;
