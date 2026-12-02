@@ -905,6 +905,25 @@ body.has-nudge { padding-bottom: 64px; }
 .gate .error, .keep .error { min-height: 0; }
 .gate__fine { font-size: 12.5px; color: var(--muted); }
 .gate__back { font-size: 13px; color: var(--muted); }
+.gate__share { margin-top: 2px; }
+/* «Mandádsela a vuestra pareja» desde la tarjeta del móvil: el panel de compartir, por encima. */
+.stage.is-locked .share-pop { z-index: 8; }
+@media (min-width: 761px) { .stage.is-locked .share-pop { position: fixed; } }
+.has-kb .gate .gate__share { display: none; }
+/* «Privacidad» fuera del texto de la casilla: tocar el texto marca la casilla, no abre otra página. */
+.gate__privacy { width: 100%; margin-top: -4px; text-align: left; font-size: 11.5px; }
+.gate__privacy a { color: var(--muted); }
+/* Con el teclado abierto (iPhone): la tarjeta, del alto de lo que se ve y encima del teclado
+   (--vv-h y --vv-top, de viewport.js), más compacta y con «Ver nuestra web» siempre a la vista. */
+@media (max-width: 760px) {
+  .has-kb .gate { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100dvh); place-items: end center; padding-bottom: 8px; }
+  .has-kb .gate__card { max-height: calc(var(--vv-h, 100dvh) - 16px); overflow-y: auto; overscroll-behavior: contain; gap: 6px; padding-top: 12px; }
+  .has-kb .gate :is(.gate__seal, #gate-kicker, .gate__lead, .gate__fine) { display: none; }
+  .has-kb .gate__title { font-size: 20px; }
+  .has-kb #gate-submit { position: sticky; bottom: 0; }
+}
+/* El aviso de cookies, fuera mientras escriben en el móvil (si no, con el teclado tapa la pantalla). */
+@media (max-width: 760px) { .is-typing .cookies { display: none; } }
 
 /* Avisos de arriba: «¡Guardada!», «Os la han mandado» */
 .stage-toast { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
@@ -949,6 +968,7 @@ body.has-nudge { padding-bottom: 64px; }
 .keep-tier__name em { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
 .keep-tier small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .keep-tier__price { font: 400 19px/1 var(--font-display); white-space: nowrap; }
+.keep-tier__launch { display: block; margin-top: 4px; font: 600 10.5px/1.2 var(--font-body); letter-spacing: .03em; color: var(--accent); text-align: right; }
 .keep__contact { display: grid; gap: 10px; }
 .keep__fine { font-size: 12.5px; color: var(--muted); text-align: center; }
 .keep__pay { justify-self: center; font-size: 13px; }

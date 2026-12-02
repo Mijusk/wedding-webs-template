@@ -102,8 +102,9 @@ nombres → juego de tres preguntas → móvil, con su web ya hecha detrás → 
 2. `paso_generador` con `paso: nombres`: han escrito los dos nombres.
 3. `juego_abierto`, `juego_respuesta` (`pregunta`, `opcion`) y `juego_resultado` (`estilo`,
    `respuestas`). Quien prefiere mirar: `estilos_abiertos` y `estilo_elegido` (cuadrícula).
-4. `prueba_generada` y `movil_pedido`: la tarjeta del móvil a la vista. `movil_dejado` y
-   `lead_prueba` si lo dejan; `movil_volver` si se echan atrás.
+4. `prueba_generada` y `web_vista_libre`: ven su web nítida 20 s (desde el 2/12/2026). Después,
+   `movil_pedido` (`despues: si`): la tarjeta del móvil a la vista. `movil_dejado` y `lead_prueba`
+   si lo dejan; `movil_volver` si se echan atrás (vuelven a la cuadrícula de estilos).
 5. Ya viendo su web: `me_la_quedo` (abren la hoja), `reserva_desde_web` y `reserva` (reservada,
    con `tarifa`); `pagar_ya` si eligen pagar con tarjeta.
 6. Compartir: `compartir_abierto` (`desde`: barra, aviso, reservada), `compartir_tono` y

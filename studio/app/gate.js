@@ -1,13 +1,13 @@
 import { $, esc, sleep } from "./util.js";
 
-// «Probar», último paso: su web ya está hecha y se ve detrás, desenfocada. Para verla, el móvil
-// (os mandamos el enlace por WhatsApp). Siempre, salvo en los ejemplos y en los enlaces que les
-// pasa su pareja. Se puede volver atrás, pero no ver la web sin dejarlo.
+// «Probar», último paso: la ven unos segundos (main.js > reveal) y después, para seguir viéndola, el
+// móvil (os mandamos el enlace por WhatsApp), con la web desenfocada detrás. Siempre, salvo en los
+// ejemplos y en los enlaces que les pasa su pareja. Se puede volver atrás, pero no seguir sin dejarlo.
 let ctx = null;
 let pending = null; // { resolve } mientras la tarjeta está a la vista
 
 export function setupGate(context) {
-  ctx = context; // { getState, onSave: async ({ phone }, state) => {}, onBack(), onView() }
+  ctx = context; // { getState, onSave: async ({ phone }, state) => {}, onBack(), onView(), onShare() }
   const form = $("#gate-form"), err = $("#gate-error"), btn = $("#gate-submit");
 
   form.addEventListener("submit", async (e) => {
@@ -30,6 +30,8 @@ export function setupGate(context) {
     }
   });
   form.addEventListener("input", () => { err.textContent = ""; });
+  // Sin dejar el móvil, se la pueden mandar a su pareja: su enlace se abre sin tarjeta (main.js).
+  $("#gate-share").addEventListener("click", () => ctx.onShare?.());
   $("#gate-back").addEventListener("click", () => {
     hide();
     pending?.resolve(false);
@@ -48,9 +50,15 @@ export function phoneProblem(phone) {
 
 // Abre la tarjeta encima de su web. Devuelve true cuando ya la pueden ver (dejaron el móvil) y
 // false si han vuelto atrás.
-export function lockStage({ couple, styleName }) {
+export function lockStage({ couple, styleName, after = false }) {
   const [a, b] = couple || [];
-  $("#gate-title").textContent = a && b ? `${a} & ${b}, vuestra web ya está hecha` : "Vuestra web ya está hecha";
+  // after: ya la han visto unos segundos (main.js > reveal); el título, como para guardarla.
+  $("#gate-title").textContent = after
+    ? (a && b ? `${a} & ${b}, ¿os la guardamos?` : "¿Os la guardamos?")
+    : (a && b ? `${a} & ${b}, vuestra web ya está hecha` : "Vuestra web ya está hecha");
+  $("#gate-lead").textContent = after
+    ? "Para seguir viéndola, decidnos a qué móvil os la mandamos. Os llega el enlace por WhatsApp para verla y enseñarla cuando queráis."
+    : "¿A qué móvil os la mandamos? Os llega el enlace por WhatsApp para verla y enseñarla cuando queráis.";
   $("#gate-kicker").textContent = styleName ? `Estilo ${styleName}` : "Vuestra web";
   $("#gate-error").textContent = "";
   $("#stage").classList.add("is-locked");

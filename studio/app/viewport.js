@@ -44,6 +44,11 @@ export function watchViewport() {
   addEventListener("focusin", later);
   // Al cerrar el teclado el foco se va antes de que la vista crezca: se mira otra vez después.
   addEventListener("focusout", () => { later(); setTimeout(later, 300); });
+  // Escribiendo en el móvil (también fuera de las capas, como los nombres de la portada): el aviso
+  // de cookies se aparta mientras tanto (studio.css > .is-typing .cookies).
+  const typingNow = () => root.classList.toggle("is-typing", matchMedia("(pointer: coarse)").matches && Boolean(document.activeElement?.matches?.(TEXT)));
+  addEventListener("focusin", typingNow);
+  addEventListener("focusout", () => setTimeout(typingNow, 0));
   refresh = sync;
   sync();
 }
