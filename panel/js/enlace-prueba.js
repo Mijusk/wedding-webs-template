@@ -2,10 +2,13 @@
 // escaparate (su web con sus nombres, fecha, lugar y estilo), pero con una tarjeta de WhatsApp con
 // sus nombres. Así el primer mensaje no es solo «¿qué os ha parecido?»: les llega su web para mirarla.
 //
-//   https://<web>/v/<datos>  ->  api/_lib/ver.js (dentro de api/boda.js) escribe la tarjeta (título e imagen) y lleva a /studio/#boda=<datos>
+//   https://<web>/v/<código>  ->  api/_lib/ver.js (dentro de api/boda.js) busca tarjetas/<código>.<datos>.jpg,
+//   escribe la tarjeta (título e imagen) y lleva a /studio/#boda=<datos>
 //
 // La imagen se dibuja aquí, con las fuentes y colores de su plantilla (lib/tarjeta.js, lo mismo que la
-// tarjeta de una web publicada), y se sube al cubo público con un nombre imposible de adivinar.
+// tarjeta de una web publicada), y se sube al cubo público. El código (10 letras y números al azar) es
+// lo único que va en el enlace, así queda corto; los datos viajan en el nombre del archivo. Si no se
+// puede dibujar, el enlace largo de antes (/v/<datos>), que funciona igual pero sin su tarjeta.
 import { storage, siteUrl } from "./supa.js";
 import { styles, baseConfig, livePreview, withSamplePhotos, toConfig } from "./catalogo.js";
 import { withDefaults } from "/studio/app/wedding.js";
@@ -16,6 +19,9 @@ const b64 = (obj) => {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
+// 10 letras y números al azar (62^10: imposible de adivinar a mano).
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const shortCode = () => [...crypto.getRandomValues(new Uint8Array(10))].map((n) => ABC[n % 62]).join("");
 const hhmm = (t) => (/^\d{2}:\d{2}/.test(t || "") ? t.slice(0, 5) : "");
 
 // Lo que va en el enlace (como shareUrl() del escaparate). null si no hay nombres o estilo.
@@ -44,8 +50,8 @@ export async function trialLink(l) {
   if (!cache.has(key)) {
     cache.set(key, (async () => {
       try {
-        const id = await drawAndUpload(l, data);
-        return `${siteUrl()}/v/${b64({ ...data, i: id })}`;
+        const code = await drawAndUpload(l, data);
+        return `${siteUrl()}/v/${code}`;
       } catch (e) {
         console.warn("No se ha podido dibujar su tarjeta", e);
         return `${siteUrl()}/v/${b64(data)}`;
@@ -77,9 +83,9 @@ async function drawAndUpload(l, data) {
     await Promise.all([look.display, look.names, look.body].map((f) => doc.fonts.load(`64px ${f}`).catch(() => {})));
     const photo = config.event.photo ? await loadImage(doc, new URL(config.event.photo, frame.contentWindow.location.href).href).catch(() => null) : null;
     const blob = await toBlob(drawShot(doc, config, look, photo), "image/jpeg");
-    const id = `${String(l.id).slice(0, 8)}-${crypto.randomUUID()}`;
-    await storage.upload(BUCKET, `tarjetas/${id}.jpg`, blob);
-    return id;
+    const code = shortCode();
+    await storage.upload(BUCKET, `tarjetas/${code}.${b64(data)}.jpg`, blob);
+    return code;
   } finally {
     prev.destroy();
     frame.remove();
