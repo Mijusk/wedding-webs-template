@@ -27,6 +27,8 @@ import { setupWhatsApp } from "./whatsapp.js";
 // base de datos y el config de cada plantilla llegan después, sin bloquear.
 startEntrance();
 watchViewport();
+// Llegan de un anuncio: una sola pantalla y sin el juego (el script de <head> pone html.from-ad).
+const fromAd = document.documentElement.classList.contains("from-ad");
 
 async function start() {
   initRegistro();
@@ -44,7 +46,7 @@ async function start() {
   // El HTML ya trae la marca y el titular; solo se tocan si studio.json dice otra cosa.
   if ($("#brand-name").textContent !== studio.brand.name) $("#brand-name").textContent = studio.brand.name;
   if ($("#foot-brand").textContent !== studio.brand.name) $("#foot-brand").textContent = studio.brand.name;
-  if ($("#brand-tagline").getAttribute("aria-label") !== studio.brand.tagline) $("#brand-tagline").textContent = studio.brand.tagline;
+  if (!fromAd && $("#brand-tagline").getAttribute("aria-label") !== studio.brand.tagline) $("#brand-tagline").textContent = studio.brand.tagline;
 
   // Estilos
   const templates = new Set(templateIds);
@@ -270,10 +272,20 @@ async function start() {
   const quick = setupQuick({
     style: available[0], url: urlOf(available[0]), withTheme,
     // Los nombres se escriben en la portada (también en el móvil); con los dos, directos al juego.
-    onStart: (names) => {
-      track("probar_abierto", { desde: "portada_nombres" });
+    onStart: async (names) => {
+      track("probar_abierto", { desde: fromAd ? "anuncio" : "portada_nombres" });
       track("paso_generador", { paso: "nombres", numero: 1 });
-      choose(names, "portada");
+      if (!fromAd) return choose(names, "portada");
+      // Desde un anuncio, sin el juego: directos a su web en el estilo del móvil de la portada
+      // (el que ya han visto cambiar con sus nombres). Cambian de estilo abajo, en la propia web.
+      lastNames = names;
+      pickWedding = withNames(names);
+      track("prueba_generada", { estilo: available[0].id, desde: "anuncio" });
+      const go = $("#quick .quick__go"), label = go.innerHTML;
+      go.disabled = true; go.textContent = "Creando vuestra web…";
+      try { await showTrial(pickWedding, available[0]); }
+      catch (e) { console.error("[WeddingWebs] vista previa:", e); choose(names, "portada"); }
+      finally { go.disabled = false; go.innerHTML = label; }
     },
   });
   // Botones «Probar con vuestra boda» de arriba y el fijo: a los nombres de la portada (si ya
