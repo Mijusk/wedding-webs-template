@@ -38,11 +38,19 @@
     const how = performance.getEntriesByType("navigation")[0]?.type;
     if (location.hash && how && how !== "navigate") history.replaceState(null, "", location.pathname + location.search);
   } catch { /* navegador antiguo */ }
+  // Quien llega de un anuncio (utm_medium=paid, fbclid o gclid; ?anuncio=1 para probar) va a una
+  // sola pantalla: sus nombres y su web en vivo, sin cortina (html.from-ad, ver main.js y
+  // entrance.css). Se recuerda en la pestaña para que recargar no cambie la página.
+  let fromAd = false;
+  try {
+    fromAd = /[?&](utm_medium=paid|fbclid=|gclid=|anuncio=1)/i.test(location.search) || sessionStorage.getItem("ww-ad") === "1";
+    if (fromAd) { sessionStorage.setItem("ww-ad", "1"); document.documentElement.classList.add("from-ad"); }
+  } catch { /* sin sessionStorage */ }
   // Antes de pintar nada: decide si hay entrada (primera visita y sin "reducir movimiento").
   try {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const seen = sessionStorage.getItem("ww-entrance");
-    document.documentElement.classList.add(calm ? "no-motion" : seen ? "is-entering" : "is-loading");
+    document.documentElement.classList.add(calm ? "no-motion" : seen || fromAd ? "is-entering" : "is-loading");
   } catch { document.documentElement.classList.add("is-entering"); }
   // Por si fallara el script de la entrada (al final de la página): nunca dejar la cortina puesta.
   // La entrada completa dura unos 3,3 s; el seguro salta a los 5 s.
@@ -550,6 +558,8 @@
     const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
     // Cada palabra del titular en su caja, para que suba desde detrás de su línea.
     const title = document.querySelector("[data-words]");
+    // Desde un anuncio, el título va al grano: lo que les prometía el anuncio.
+    if (title && root.classList.contains("from-ad")) title.textContent = "Vuestra web de boda, en 20 segundos.";
     if (title) {
       const words = title.textContent.trim().split(/\s+/);
       title.setAttribute("aria-label", words.join(" "));

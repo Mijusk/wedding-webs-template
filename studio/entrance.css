@@ -132,3 +132,20 @@ main:has(> .hero) { padding-top: 40px; grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) {
   .preloader, .preloader-veil { display: none !important; }
 }
+
+/* Desde un anuncio (html.from-ad, ver el script de <head>): una sola pantalla. El título corto,
+   sus nombres y, justo debajo, el móvil con su web cambiando mientras escriben. Sin la entradilla,
+   sin las fotos de alrededor y con el aviso de cookies más bajo. El resto de la página sigue abajo. */
+.from-ad main:has(> .hero) { padding-top: 18px; }
+.from-ad .hero { gap: 14px; padding-block: 0 20px; }
+.from-ad .hero__head { gap: 14px; }
+.from-ad :is(.hero__eyebrow, .hero__foot) { display: none; }
+.from-ad .hero__title { font-size: clamp(32px, 4.4vw, 64px); max-width: 15ch; }
+.from-ad .hero__gallery { padding-block: 4px 0; }
+.from-ad .hero__card { display: none; }
+@media (max-width: 760px) {
+  .from-ad .hero__phone.phone { width: min(232px, 62vw); }
+  .from-ad .cookies { gap: 8px; padding: 10px 12px; font-size: 11.5px; line-height: 1.3; }
+  .from-ad .cookies__title { display: none; }
+  .from-ad .cookies__btn { min-height: 34px; padding: 6px 8px; font-size: 13px; }
+}
