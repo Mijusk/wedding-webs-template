@@ -1,14 +1,17 @@
-// GET /v/<datos>  ·  el enlace de «su web» que Luis manda en el primer contacto (vercel.json lo
-// reescribe a /api/boda?ver=<datos>: va dentro de api/boda.js porque el plan gratis de Vercel
-// tiene un máximo de 12 funciones). <datos> es lo mismo que el #boda= del escaparate (nombres, fecha,
-// lugar y estilo, en base64url) y, si el panel la ha dibujado, la tarjeta con sus nombres (i).
+// GET /v/<código>  ·  el enlace de «su web» que Luis manda en el primer contacto (vercel.json lo
+// reescribe a /api/boda?ver=<código>: va dentro de api/boda.js porque el plan gratis de Vercel
+// tiene un máximo de 12 funciones).
+//   · Corto (10 letras y números): el panel sube su tarjeta como tarjetas/<código>.<datos>.jpg y
+//     aquí se busca por el código; <datos> es lo mismo que el #boda= del escaparate (nombres,
+//     fecha, lugar y estilo, en base64url). Sin tablas nuevas.
+//   · Largo (los primeros enlaces): /v/<datos>, con la tarjeta en «i» si la había.
 //
 // WhatsApp no ejecuta JavaScript: para que la vista previa salga con sus nombres, el título y la
 // imagen tienen que ir escritos en el HTML. La persona que lo abre va directa a su web en el escaparate.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { sendHtml, origin, esc } from "./http.js";
-import { isConfigured, publicObjectUrl } from "./supabase.js";
+import { isConfigured, publicObjectUrl, listObjects } from "./supabase.js";
 import { ROOT } from "./render.js";
 
 const BUCKET = "wedding-assets";
@@ -37,16 +40,33 @@ export function readData(d) {
       date: /^\d{4}-\d{2}-\d{2}$/.test(j.d) ? j.d : "",
       city: str(j.ci) || str(j.v),
       style: str(j.s, 40),
-      card: /^[a-z0-9-]{8,60}$/.test(j.i || "") ? j.i : null,
+      card: /^[a-z0-9-]{8,60}$/.test(j.i || "") ? `tarjetas/${j.i}.jpg` : null,
     };
   } catch { return null; }
 }
 
 const fmtDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+export const SHORT = /^[A-Za-z0-9]{10}$/;
+
+// El enlace corto: busca tarjetas/<código>.<datos>.jpg. Devuelve { d, card } o null.
+export async function findShort(code) {
+  if (!SHORT.test(code || "") || !isConfigured()) return null;
+  try {
+    const list = await listObjects(BUCKET, "tarjetas", `${code}.`);
+    const name = (Array.isArray(list) ? list : []).map((o) => o?.name || "").find((n) => n.startsWith(`${code}.`) && n.endsWith(".jpg"));
+    if (!name) return null;
+    return { d: name.slice(code.length + 1, -4), card: `tarjetas/${name}` };
+  } catch { return null; }
+}
+
 export async function serveTrialLink(req, res, raw) {
-  const d = String(raw || "").replace(/\/+$/, "");
-  const data = readData(d);
+  const code = String(raw || "").replace(/\/+$/, "");
+  let d = code, data = SHORT.test(code) ? null : readData(code);
+  if (!data) {
+    const short = await findShort(code);
+    if (short) { d = short.d; data = readData(d); if (data) data.card = short.card; }
+  }
   const site = origin(req);
   const target = data ? `/studio/#boda=${d}` : "/studio/";
   if (!data) return redirect(res, target);
@@ -56,7 +76,7 @@ export async function serveTrialLink(req, res, raw) {
   const title = `${a} & ${b} · vuestra web de boda`;
   const description = [data.date ? fmtDate(data.date) : "", data.city, style ? `Estilo ${style}` : ""].filter(Boolean).join(" · ")
     || "Vuestra web de boda, para mirarla con calma y enseñársela a quien queráis.";
-  const image = data.card && isConfigured() ? publicObjectUrl(BUCKET, `tarjetas/${data.card}.jpg`) : `${site}/studio/compartir.jpg`;
+  const image = data.card && isConfigured() ? publicObjectUrl(BUCKET, data.card) : `${site}/studio/compartir.jpg`;
 
   sendHtml(res, 200, `<!doctype html>
 <html lang="es"><head>
@@ -70,7 +90,7 @@ export async function serveTrialLink(req, res, raw) {
 <meta property="og:site_name" content="WeddingWebs">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(`${site}/v/${d}`)}">
+<meta property="og:url" content="${esc(`${site}/v/${code}`)}">
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
