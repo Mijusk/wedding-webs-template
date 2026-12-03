@@ -45,6 +45,11 @@
   try {
     fromAd = /[?&](utm_medium=paid|fbclid=|gclid=|anuncio=1)/i.test(location.search) || sessionStorage.getItem("ww-ad") === "1";
     if (fromAd) { sessionStorage.setItem("ww-ad", "1"); document.documentElement.classList.add("from-ad"); }
+    // La primera vez en la pestaña, ni siquiera los nombres: una entrada con «Lucía & Marcos» y
+    // dentro de su web en Editorial, con los datos para cambiar (html.ad-direct, ver main.js).
+    if (fromAd && !sessionStorage.getItem("ww-ad-intro") && !/[?&](probar|ver|prueba)=/.test(location.search) && !/^#boda=/.test(location.hash)) {
+      document.documentElement.classList.add("ad-direct");
+    }
   } catch { /* sin sessionStorage */ }
   // Antes de pintar nada: decide si hay entrada (primera visita y sin "reducir movimiento").
   try {
@@ -61,6 +66,8 @@
       document.querySelectorAll(".preloader, .preloader-veil").forEach((n) => n.remove());
     }
   }, 5000);
+  // La entrada del anuncio la quita main.js en cuanto su web está lista; si algo fallara, a los 10 s.
+  setTimeout(() => document.getElementById("ad-intro")?.remove(), 10000);
 </script>
 </head>
 <body>
@@ -93,6 +100,17 @@
   </div>
   <p class="preloader__note">Webs de boda</p>
   <p class="preloader__count"><span id="preloader-count">000</span></p>
+</div>
+<!-- Desde un anuncio (html.from-ad): una entrada corta con la pareja de ejemplo, «Lucía & Marcos»,
+     mientras detrás se prepara su web en Editorial. Al subir, están dentro, con sus datos para
+     cambiar (main.js > adDirect). Estilos en studio/entrance.css. -->
+<div class="ad-intro" id="ad-intro" aria-hidden="true">
+  <div class="ad-intro__center">
+    <p class="ad-intro__eyebrow">Vuestra web de boda</p>
+    <p class="ad-intro__names"><span class="w"><span>Lucía</span></span> <span class="w amp"><span>&amp;</span></span> <span class="w"><span>Marcos</span></span></p>
+    <span class="ad-intro__rule"><span></span></span>
+    <p class="ad-intro__note">Ahora, con vuestros nombres</p>
+  </div>
 </div>
 <header class="top">
   <div class="wrap top__inner">
