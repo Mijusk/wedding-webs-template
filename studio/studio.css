@@ -1055,3 +1055,8 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
 .tier__launch { font-weight: 600; font-size: 12px; line-height: 1.2; font-family: var(--font-body, inherit); letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); white-space: nowrap; }
 .tier__launch[hidden], .tiers__launch[hidden] { display: none; }
 .tiers__launch { margin: 0 auto 22px; max-width: 640px; text-align: center; padding: 10px 16px; border-radius: 999px; background: var(--accent-soft); font-weight: 600; font-size: 15px; }
+.style-card [data-try] { cursor: pointer; }
+/* Tocar fuera de la tarjeta del móvil (gate.js): la tarjeta se mueve un poco y el foco va al campo. */
+.gate__card.is-nudged { animation: gate-nudge .45s ease; }
+@keyframes gate-nudge { 20% { transform: translateX(-6px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .gate__card.is-nudged { animation: none; } }
