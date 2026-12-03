@@ -79,16 +79,28 @@ async function start() {
     onShareOpen: (desde) => { hideNudge(); track("compartir_abierto", { estilo: stageState()?.style.id, desde }); },
     onShareMood: (tono) => track("compartir_tono", { tono }),
     onShare: (via) => track("prueba_compartida", { estilo: stageState()?.style.id, via }),
+    // Con el móvil ya dejado, si pasan de estilo con las flechas, su fila se queda con el último que
+    // miran (cuando se paran unos segundos en él), para que el enlace del panel abra ese y no el primero.
+    onStyle: () => {
+      clearTimeout(styleTimer);
+      styleTimer = setTimeout(() => {
+        const now = stageState();
+        if (saved && now && now.style.id !== savedStyle && !$("#stage").hidden) saveTrial(saved, now).catch(() => {});
+      }, 6000);
+    },
   });
+  let styleTimer = 0;
 
   // El móvil se pide siempre justo antes de ver su web (gate.js). Cada móvil es un contacto; si
   // después editan los datos o cambian de estilo, se actualiza su fila sin volver a preguntar.
   let saved = null; // { phone } de la última vez que lo dejaron
+  let savedStyle = ""; // el estilo de su fila: el panel les manda su web con ese
   const saveTrial = async (contact, { wedding, style }) => {
     const { payload } = await saveLead(leadFromTrial({ ...wedding, ...contact }, style), studio.contact);
     const key = `studio-lead:${(contact.phone || contact.email).replace(/\s+/g, "").toLowerCase()}`;
     if (!session.get(key)) { session.set(key, "1"); conversion("lead", { estilo: style.id }, { eventId: payload.eventId }); }
     saved = contact;
+    savedStyle = style.id;
     $("#stage-kind").textContent = "Vuestra web · guardada ✓";
     setupPricing.prefill({ ...wedding, ...contact });
   };
