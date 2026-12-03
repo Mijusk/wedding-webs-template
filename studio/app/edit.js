@@ -99,7 +99,13 @@ export function openEdit(focus = "") {
   hidePrompt();
   prompted = true; // ya están en ello: el aviso no hace falta
   const f = $("#edit-form").elements;
-  f.nameA.value = w.couple[0]; f.nameB.value = w.couple[1];
+  // Con la pareja de ejemplo del anuncio (Lucía y Marcos), los nombres vacíos y los de ejemplo
+  // de fondo: escriben los suyos directamente, sin tener que borrar nada.
+  const sample = Boolean(w.sample);
+  f.nameA.value = sample ? "" : w.couple[0]; f.nameB.value = sample ? "" : w.couple[1];
+  f.nameA.placeholder = sample ? w.couple[0] : ""; f.nameB.placeholder = sample ? w.couple[1] : "";
+  $("#edit-form").classList.toggle("is-sample", sample);
+  $("#edit-title").textContent = sample ? "Poned vuestros nombres" : "Vuestros datos";
   f.date.value = w.date || ""; f.time.value = w.time || "18:00";
   f.venue.value = w.venue || ""; f.city.value = w.city || "";
   f.date.min = today(); f.date.max = inYears(4);
@@ -115,12 +121,13 @@ export function openEdit(focus = "") {
   $("#edit-panel").hidden = false;
   $("#stage").classList.add("is-editing");
   const field = FIELDS[focus] || (w.partial && !w.date ? "e-date" : "e-name-a");
-  // En el móvil, sin abrir el teclado de golpe salvo que hayan pedido un campo concreto.
-  if (focus || !matchMedia("(pointer: coarse)").matches) $(`#${field}`).focus({ preventScroll: true });
+  // En el móvil, sin abrir el teclado de golpe salvo que hayan pedido un campo concreto (al llegar
+  // del anuncio tampoco: primero que vean su web).
+  if ((focus && focus !== "sample") || !matchMedia("(pointer: coarse)").matches) $(`#${field}`).focus({ preventScroll: true });
   aim($(`#${field}`).dataset.aim);
 }
 let before = null;
-const FIELDS = { names: "e-name-a", nameA: "e-name-a", nameB: "e-name-b", date: "e-date", time: "e-time", venue: "e-venue", city: "e-city" };
+const FIELDS = { sample: "e-name-a", names: "e-name-a", nameA: "e-name-a", nameB: "e-name-b", date: "e-date", time: "e-time", venue: "e-venue", city: "e-city" };
 
 // Han tocado un dato en la web: con el panel cerrado se abre en ese campo; abierto, se pasa a él.
 export function editField(focus) {
@@ -163,6 +170,8 @@ function read() {
     venue: String(d.venue || "").trim(),
     city: String(d.city || "").trim(),
     photos: [...photos],
+    // Siguen con la pareja de ejemplo mientras no escriban ningún nombre.
+    sample: Boolean(w.sample) && !String(d.nameA).trim() && !String(d.nameB).trim(),
   };
   wedding.partial = !(wedding.date && wedding.time && wedding.venue);
   return { wedding, d, okDate };
@@ -177,7 +186,8 @@ async function apply() {
 async function done() {
   const { wedding, d, okDate } = read();
   const err = $("#edit-error");
-  if (!String(d.nameA).trim() || !String(d.nameB).trim()) { err.textContent = "Escribid los dos nombres."; return $(String(d.nameA).trim() ? "#e-name-b" : "#e-name-a").focus(); }
+  const keepSample = wedding.sample; // sin tocar los nombres de ejemplo: se quedan, sin error
+  if (!keepSample && (!String(d.nameA).trim() || !String(d.nameB).trim())) { err.textContent = "Escribid los dos nombres."; return $(String(d.nameA).trim() ? "#e-name-b" : "#e-name-a").focus(); }
   if (d.date && !okDate) {
     err.textContent = d.date < today() ? "La fecha de la boda ya ha pasado. Revisadla." : "Revisad la fecha: ¿seguro que es tan lejos?";
     return $("#e-date").focus();
@@ -195,7 +205,7 @@ function aim(what) {
   try { doc = frame.contentDocument; win = frame.contentWindow; } catch { return; }
   if (!doc?.body || !win) return;
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  if (what !== "details") return win.scrollTo({ top: 0, behavior: smooth });
+  if (what !== "details") return aimNames(doc, win, smooth);
   // Lo que acaban de escribir (el lugar, o el año de la fecha) donde salga más grande; si no, la
   // sección de detalles. Arriba de lo que se ve: en el móvil, el panel tapa la mitad de abajo.
   const cfg = ctx.getState()?.config;
@@ -229,4 +239,33 @@ function renderPhotos() {
     box.insertBefore(item, add);
   });
   add.hidden = photos.length >= ctx.maxPhotos;
+}
+
+// Los nombres: la web arriba del todo. En el móvil, con el panel como hoja abajo, si los nombres
+// grandes de la portada de su web quedan debajo de la hoja, la web sube lo justo para verlos
+// encima (así ven cambiar «Lucía & Marcos» por los suyos mientras escriben).
+function aimNames(doc, win, smooth) {
+  win.scrollTo({ top: 0, behavior: smooth });
+  if (!matchMedia("(max-width: 560px)").matches) return;
+  clearTimeout(aimNames.timer);
+  aimNames.timer = setTimeout(() => { // cuando la hoja ya ha subido
+    const panel = $("#edit-panel"), frame = $("#stage-frame");
+    if (panel.hidden) return;
+    const second = ctx.getState()?.config?.event?.couple?.[1];
+    if (!second) return;
+    let el = null, size = 0;
+    const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const p = n.parentElement;
+      if (!n.nodeValue.includes(second) || !p?.offsetHeight || p.closest("title, script")) continue;
+      const px = Number.parseFloat(win.getComputedStyle(p).fontSize) || 0;
+      if (px > size && p.getBoundingClientRect().top < win.innerHeight * 1.5) { size = px; el = p; }
+    }
+    if (!el) return;
+    const f = frame.getBoundingClientRect();
+    const k = f.height / win.innerHeight || 1; // por si la web va a escala
+    const room = (panel.getBoundingClientRect().top - f.top) / k - 14; // lo visible de la web, sobre la hoja
+    const over = el.getBoundingClientRect().bottom - room;
+    if (over > 0) win.scrollTo({ top: win.scrollY + over, behavior: smooth });
+  }, 480);
 }

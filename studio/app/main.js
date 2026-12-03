@@ -1,4 +1,4 @@
-import { $, esc, session, friendlyError, faqItems } from "./util.js";
+import { $, esc, session, friendlyError, faqItems, sleep } from "./util.js";
 import { fitScaled } from "./preview.js";
 import { loadStudio, makeCatalog, applyLivePrices, renderStyleCards, limitToTwoRows } from "./catalog.js";
 import { setupBuilder, openBuilder, closeBuilder } from "./builder.js";
@@ -29,10 +29,18 @@ startEntrance();
 watchViewport();
 // Llegan de un anuncio: una sola pantalla y sin el juego (el script de <head> pone html.from-ad).
 const fromAd = document.documentElement.classList.contains("from-ad");
+// La primera vez en la pestaña, directos a su web con la pareja de ejemplo (ver adDirect, más abajo).
+const adDirect = document.documentElement.classList.contains("ad-direct");
+// La pareja de ejemplo de quien llega de un anuncio. Decidido por Luis el 3/12/2026: «la gente es
+// tan vaga que no pone ni sus nombres»; entran ya en su web y los cambian ellos si quieren.
+const SAMPLE_COUPLE = ["Lucía", "Marcos"];
 
 async function start() {
+  if (!adDirect) $("#ad-intro")?.remove(); // solo la primera vez que llegan del anuncio
   initRegistro();
-  setupConsent();
+  // El aviso de cookies, un poco más tarde (3/12/2026, Luis): en la portada a los 6 s; al llegar del
+  // anuncio a su web, a los 12 s, cuando ya la han visto (la tarjeta del móvil sale a los ~22 s).
+  setupConsent({ delay: adDirect ? 12000 : 6000 });
   captureAttribution();
   const studio = await loadStudio();
   const catalog = makeCatalog(studio);
@@ -185,7 +193,7 @@ async function start() {
   const askPhone = async (wedding, style, { after = false } = {}) => {
     stopFree();
     track("movil_pedido", { estilo: style.id, despues: after ? "si" : "no" });
-    const ok = await lockStage({ couple: wedding.couple, styleName: style.name, after });
+    const ok = await lockStage({ couple: wedding.sample ? null : wedding.couple, styleName: style.name, after });
     if (ok && wedding.partial) armPrompt();
   };
   const reveal = async (wedding, style) => {
@@ -206,6 +214,7 @@ async function start() {
       if ($("#stage").hidden) return stopFree(); // la han cerrado: ya no
       if (saved) return stopFree();              // reservaron con «Me la quedo»: ya lo tenemos
       if (document.visibilityState !== "visible" || keepOpen()) return;
+      if ($("#edit-form").contains(document.activeElement)) return; // escribiendo sus datos: no se corta
       if (++seen < FREE_VIEW) return;
       const now = stageState();
       askPhone(now?.wedding || wedding, now?.style || style, { after: true });
@@ -357,10 +366,43 @@ async function start() {
       if (shared.wedding.partial) armPrompt(15000);
     }
     catch (e) { console.error("[WeddingWebs] enlace compartido:", e); }
-  } else if (params.has("probar")) openBuilder(pick(params.get("probar"))?.id || "");
+  } else if (adDirect) await enterFromAd();
+  else if (params.has("probar")) openBuilder(pick(params.get("probar"))?.id || "");
   else if (pick(params.get("ver"))) await showExample(pick(params.get("ver")));
   else if (params.has("prueba")) await openSavedTrial(params.get("prueba"), (id) => pick(id) || available[0]);
   if (params.has("probar") || params.has("ver") || params.has("prueba")) history.replaceState(null, "", location.pathname + location.hash);
+
+  // Desde un anuncio, la primera vez: la entrada con «Lucía & Marcos» (index.html > #ad-intro)
+  // mientras detrás se prepara su web en Editorial con esos nombres. Al subir la cortina están
+  // dentro, con «Vuestros datos» abierto y los nombres vacíos para escribir los suyos encima.
+  // A los 20 s, como siempre, la tarjeta que pide el móvil (reveal).
+  async function enterFromAd() {
+    const intro = $("#ad-intro");
+    const style = available[0];
+    const wedding = { ...withNames(SAMPLE_COUPLE), sample: true };
+    pickWedding = wedding;
+    track("probar_abierto", { desde: "anuncio_directo" });
+    track("prueba_generada", { estilo: style.id, desde: "anuncio_directo" });
+    const shown = sleep(Math.max(0, 2400 - performance.now())); // la entrada se ve entera
+    let ok = true;
+    try {
+      setupPricing.prefill(wedding);
+      await Promise.race([prepareStage(wedding, style), sleep(9000).then(() => { throw new Error("la web del anuncio tarda más de 9 s"); })]);
+    } catch (e) { ok = false; console.error("[WeddingWebs] entrada del anuncio:", e); }
+    await shown;
+    try { sessionStorage.setItem("ww-ad-intro", "1"); } catch { /* sin almacenamiento */ }
+    if (ok) await reveal(wedding, style);
+    // Sube la cortina; su web, debajo, repite su propia entrada (nombres que suben, foto).
+    const calm = document.documentElement.classList.contains("no-motion");
+    intro?.classList.add("is-leaving");
+    document.documentElement.classList.remove("ad-direct");
+    setTimeout(() => intro?.remove(), calm ? 350 : 1000);
+    if (!ok) return;
+    const st = stageState();
+    if (st) updateWedding(st.wedding).catch(() => {});
+    await sleep(calm ? 300 : 1500);
+    if (!$("#stage").hidden && !gateOpen() && !keepOpen()) { track("datos_abiertos", { desde: "anuncio_directo" }); openEdit("sample"); }
+  }
 }
 
 // Testimonios (studio.json > testimonials): solo los que tienen nombre y texto. Sin ninguno, no sale.
@@ -433,7 +475,8 @@ function leadFromTrial(w, style, consentId = "b-consent") {
     type: "prueba",
     email: w.email || undefined,
     phone: w.phone || undefined,
-    name: w.couple.join(" y "),
+    // Si no cambiaron la pareja de ejemplo del anuncio, que se vea en su fila.
+    name: w.sample ? `${w.couple.join(" y ")} (ejemplo: no pusieron sus nombres)` : w.couple.join(" y "),
     nameA: w.couple[0],
     nameB: w.couple[1],
     // Solo con los nombres puestos, sin fecha ni lugar: los de ejemplo no se guardan.
@@ -454,7 +497,9 @@ function trackCookieBanner() {
   const body = document.body;
   const ro = new ResizeObserver(([e]) => {
     const r = e.target.getBoundingClientRect();
-    body.style.setProperty("--cookies-h", `${Math.ceil(r.height + 24)}px`);
+    // Lo que ocupa desde abajo: su alto, su margen y un respiro (en el móvil va pegado abajo: sin hueco).
+    const below = Number.parseFloat(getComputedStyle(e.target).bottom) || 0;
+    body.style.setProperty("--cookies-h", `${Math.ceil(r.height + below + (below > 0 ? 8 : 0))}px`);
     body.style.setProperty("--cookies-w", `${Math.ceil(r.width + 24)}px`);
   });
   let watched = null;
