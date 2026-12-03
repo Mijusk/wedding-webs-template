@@ -73,6 +73,9 @@ export async function signedUploadUrl(bucket, path) {
   if (!data?.url) throw new SupabaseError("Storage no ha dado la URL de subida.", 502, data);
   return `${config().url}/storage/v1${data.url}`;
 }
+// Archivos de un cubo cuyo nombre empieza por <search> dentro de <prefix> (como supabase-js list()).
+export const listObjects = (bucket, prefix, search, limit = 5) =>
+  request(`/storage/v1/object/list/${bucket}`, { method: "POST", body: { prefix, search, limit, offset: 0 } });
 export const publicObjectUrl = (bucket, path) => `${config().url}/storage/v1/object/public/${bucket}/${path}`;
 // Borra con la lista de rutas en el cuerpo (como supabase-js): un DELETE sin cuerpo pero con
 // Content-Type JSON lo rechaza Storage («Body cannot be empty…») y la foto se quedaba en el cubo.
