@@ -30,6 +30,15 @@ export function setupGate(context) {
     }
   });
   form.addEventListener("input", () => { err.textContent = ""; });
+  // Tocar la web desenfocada de detrás no hacía nada (el registro lo marcaba como clic sin efecto):
+  // ahora lleva al campo del móvil, con un pequeño aviso en la tarjeta.
+  $("#gate").addEventListener("click", (e) => {
+    if (e.target !== e.currentTarget) return;
+    form.classList.remove("is-nudged");
+    void form.offsetWidth;
+    form.classList.add("is-nudged");
+    $("#b-phone").focus();
+  });
   // Sin dejar el móvil, se la pueden mandar a su pareja: su enlace se abre sin tarjeta (main.js).
   $("#gate-share").addEventListener("click", () => ctx.onShare?.());
   $("#gate-back").addEventListener("click", () => {

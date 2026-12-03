@@ -458,7 +458,12 @@ body.has-nudge { padding-bottom: 64px; }
 .quick__row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), 0 18px 40px -18px var(--shadow); }
 .quick__name { flex: 1 1 0; min-width: 0; width: 0; border: 0; background: none; color: var(--ink); text-align: center;
   font: 400 24px/1.2 var(--font-display); padding: 8px 4px; outline: none; }
-.quick__name::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.quick__name::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); font: 400 17px/1.2 var(--font-body); }
+/* Que se vea que son campos para escribir (Silvia creía que «Lucía» y «Martín» eran fijos): una
+   raya debajo de cada nombre, que se pinta del color de la marca al escribir. */
+.quick__name { background: linear-gradient(currentColor, currentColor) center calc(100% - 4px) / 70% 1px no-repeat; color: var(--ink); }
+.quick__name:placeholder-shown { background-image: linear-gradient(var(--line-strong, #c9c2c6), var(--line-strong, #c9c2c6)); }
+.quick__name:focus { background-image: linear-gradient(var(--accent), var(--accent)); }
 .quick__amp { flex: none; font: 400 26px/1 var(--font-display); color: var(--accent); }
 .quick__go { flex: none; padding: 15px 22px; }
 .quick__alt { font-size: 14px; color: var(--muted); }
@@ -999,9 +1004,9 @@ body.has-nudge { padding-bottom: 64px; }
 @media (max-width: 560px) { .keep:has(#keep-contact:not([hidden])) .keep-tier small { display: none; } }
 /* Aviso de cookies más bajito en el móvil: tapaba media portada (mismos botones y textos). */
 @media (max-width: 560px) {
-  .cookies { gap: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.45; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .cookies__title { font-size: 14px; }
-  .cookies__btn { min-height: 38px; font-size: 13px; padding: 7px 8px; }
+  .cookies { gap: 8px; padding: 10px 12px; font-size: 11.5px; line-height: 1.3; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .cookies__title { display: none; } /* 2/12/2026: igual que al llegar de un anuncio; aún tapaba el móvil de la portada */
+  .cookies__btn { min-height: 34px; font-size: 13px; padding: 6px 8px; }
 }
 /* Portada: si falta un nombre al pulsar, la caja tiembla un poco y el texto de encima lo dice */
 .quick.is-missing .quick__row { animation: quick-shake .45s cubic-bezier(.36, .07, .19, .97); border-color: var(--accent); }
@@ -1050,3 +1055,8 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
 .tier__launch { font-weight: 600; font-size: 12px; line-height: 1.2; font-family: var(--font-body, inherit); letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); white-space: nowrap; }
 .tier__launch[hidden], .tiers__launch[hidden] { display: none; }
 .tiers__launch { margin: 0 auto 22px; max-width: 640px; text-align: center; padding: 10px 16px; border-radius: 999px; background: var(--accent-soft); font-weight: 600; font-size: 15px; }
+.style-card [data-try] { cursor: pointer; }
+/* Tocar fuera de la tarjeta del móvil (gate.js): la tarjeta se mueve un poco y el foco va al campo. */
+.gate__card.is-nudged { animation: gate-nudge .45s ease; }
+@keyframes gate-nudge { 20% { transform: translateX(-6px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .gate__card.is-nudged { animation: none; } }

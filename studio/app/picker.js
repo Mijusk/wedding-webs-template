@@ -16,7 +16,7 @@ let opener = null;
 let filters = null;    // los botones de tipo (app/filters.js)
 const queue = [];
 let loading = 0;
-const MAX_LOADING = 3;
+const MAX_LOADING = 2; // en el navegador de Instagram, más a la vez hacía que no llegara ninguna
 
 export function setupPicker(context) {
   ctx = context; // { studio, configFor, onPick(style, { position }), onClose() }

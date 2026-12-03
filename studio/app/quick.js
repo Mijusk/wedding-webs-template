@@ -18,7 +18,7 @@ export function setupQuick({ style, url, withTheme, onStart }) {
     const couple = [x || base.event.couple[0], y || base.event.couple[1]];
     config.event.couple = couple;
     config.event.photoAlt = couple.join(" y ");
-    showInFrame(frame, url, config);
+    showInFrame(frame, url, config).catch(() => {}); // si tarda, la carga sigue y se pinta al llegar
     frame.title = `Vuestra web: ${couple.join(" y ")}`;
   };
   // En pantallas grandes el móvil queda por debajo del pliegue: con la primera letra, la página
@@ -31,6 +31,21 @@ export function setupQuick({ style, url, withTheme, onStart }) {
     const need = phone.top + phone.height * 0.82 - innerHeight;
     if (need > 0) scrollBy({ top: Math.min(need, box.top - 90), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
+  // En el móvil, con el teclado abierto no se ve el móvil de la portada. Cuando lo cierran (sale el
+  // foco de los nombres y no pasa al otro) con algún nombre puesto, la página baja una vez hasta su
+  // web con sus nombres, sin tapar el botón.
+  let shownPhone = false;
+  const revealPhone = () => {
+    if (shownPhone || matchMedia("(min-width: 701px)").matches || !(a.value.trim() || b.value.trim())) return;
+    if (form.contains(document.activeElement)) return;
+    shownPhone = true;
+    const phone = frame.closest(".phone").getBoundingClientRect(), go = form.querySelector(".quick__go").getBoundingClientRect();
+    const cookies = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cookies-h")) || 0; // aviso sin contestar
+    const need = phone.bottom - 8 - (innerHeight - cookies);
+    if (need > 0) scrollBy({ top: Math.min(need, go.top - 66), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  [a, b].forEach((i) => i.addEventListener("blur", () => setTimeout(revealPhone, 350)));
+  form.addEventListener("submit", () => { shownPhone = true; }); // han pulsado «Crear nuestra web»: nada de bajar
   const later = () => { reveal(); clearTimeout(timer); timer = setTimeout(() => paint().catch(() => {}), 450); }; // en cuanto hacen una pausa, no a cada letra
   a.addEventListener("input", later);
   b.addEventListener("input", later);

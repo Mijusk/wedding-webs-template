@@ -1,5 +1,5 @@
 import { esc } from "./util.js";
-import { showInFrame, fitScaled } from "./preview.js";
+import { showInFrame, fitScaled, firstPaint } from "./preview.js";
 import { toConfig, withDefaults } from "./wedding.js";
 import { demoPhotoUrls, applyDemoPhotos } from "./demo.js";
 import { setupFilters, phraseOf, replayIn } from "./filters.js";
@@ -107,28 +107,43 @@ export function renderStyleCards(grid, { studio, styles, urlOf, withTheme }, { l
         <button class="btn btn--small btn--ghost" type="button" data-demo="${esc(s.id)}">Ver en vivo</button>`;
   grid.innerHTML = styles.map((s) => s.status === "available" ? `
     <article class="style-card" data-id="${esc(s.id)}">
-      <div class="scaled" data-style="${esc(s.id)}">
+      <div class="scaled" data-style="${esc(s.id)}"${links ? "" : ` data-try="${esc(s.id)}" role="button" aria-label="Probar ${esc(s.name)} con vuestra boda"`}>
         <iframe title="Ejemplo del estilo ${esc(s.name)}" tabindex="-1" aria-hidden="true"></iframe>
       </div>
-      <div><h3>${esc(s.name)}</h3><p class="style-card__meta">Plantilla ${esc(studio.templates[s.template].name)}</p></div>
+      <div${links ? "" : ` data-try="${esc(s.id)}"`}><h3>${esc(s.name)}</h3><p class="style-card__meta">Plantilla ${esc(studio.templates[s.template].name)}</p></div>
       <p class="style-card__desc">${esc(s.description)}</p>
       <div class="style-card__actions">${actions(s)}
       </div>
     </article>` : `
     <article class="style-card style-card--soon" data-id="${esc(s.id)}">
       <div class="soon-box">Próximamente</div>
-      <div><h3>${esc(s.name)}</h3><p class="style-card__meta"><span class="tag">Nueva plantilla</span></p></div>
+      <div${links ? "" : ` data-try="${esc(s.id)}"`}><h3>${esc(s.name)}</h3><p class="style-card__meta"><span class="tag">Nueva plantilla</span></p></div>
       <p class="style-card__desc">${esc(s.description)}</p>
     </article>`).join("");
 
-  // Cada ejemplo es una web entera: se carga solo cuando la tarjeta está cerca y visible.
+  // Cada ejemplo es una web entera: se carga solo cuando la tarjeta está cerca y visible, después
+  // de la web del móvil de la portada y de dos en dos (en el navegador de Instagram, muchas a la
+  // vez hacían que ninguna llegara a tiempo).
+  const queue = [];
+  let busy = 0;
+  const pump = () => {
+    while (busy < 2 && queue.length) {
+      const box = queue.shift();
+      if (!box.dataset.loaded || box.dataset.loaded === "done") continue;
+      busy++;
+      const style = styles.find((s) => s.id === box.dataset.style);
+      withTheme(style)
+        .then((config) => showInFrame(box.querySelector("iframe"), urlOf(style), config))
+        .then(() => { box.dataset.loaded = "done"; })
+        .catch((e) => { delete box.dataset.loaded; console.error("[WeddingWebs] ejemplo", style.id, e); })
+        .finally(() => { busy--; pump(); });
+    }
+  };
   const load = (box) => {
     if (box.dataset.loaded) return;
     box.dataset.loaded = "1";
-    const style = styles.find((s) => s.id === box.dataset.style);
-    withTheme(style)
-      .then((config) => showInFrame(box.querySelector("iframe"), urlOf(style), config))
-      .catch((e) => { delete box.dataset.loaded; console.error("[WeddingWebs] ejemplo", style.id, e); });
+    queue.push(box);
+    firstPaint.then(pump);
   };
   // En móvil, la web en su vista de móvil (390 px de ancho, casi a tamaño real y legible); en
   // pantallas grandes, la de escritorio. Si se cruza el límite, se cambia sin recargar.

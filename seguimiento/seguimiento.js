@@ -225,8 +225,8 @@ function show(code, p, payments, poll) {
       </div>
     </div></main>
 
-    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar" id="barra-me-la-quedo"><span class="keep-bar__text">${p.payable ? html`¿Os encanta así? <b>${fmtMoney(keepPrice(p))}</b>` : "¿Os encanta así?"}</span>
-      <button class="btn btn--primary" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button></div>` : ""}`);
+    ${stage === "revisar" && hasPreview(p) ? html`<div class="keep-bar" id="barra-me-la-quedo"><span class="keep-bar__text">${!p.payable ? "¿Os encanta así?" : p.keep_as_is ? html`¿Tal cual, sin cambios? <b>${fmtMoney(keepPrice(p))}</b>` : html`¿Os encanta así? <b>${fmtMoney(keepPrice(p))}</b>`}</span>
+      <button class="btn btn--primary" type="button" data-keep>${raw(ICON.heart)} ${p.keep_as_is ? "Me la quedo así" : "Me la quedo"}</button></div>` : ""}`);
 
   mountPreviews(code, p);
   bind(code, p, latest, payments);
@@ -357,6 +357,7 @@ function reviewBlock(code, p, paid, latest) {
       ${isAlt ? html`<p class="viewer__alt"><span>Así quedaría en <b>${styleById(ui.view.slice(7))?.name}</b> ${p.photos?.length ? "con vuestros datos y vuestras fotos." : "con vuestros datos (las fotos son de ejemplo)."}</span>
         <span class="btn-row"><button class="btn btn--small btn--primary" type="button" data-pick="${ui.view.slice(7)}">Quiero este estilo</button>
         <button class="btn btn--small" type="button" data-view="${views[0]}">Volver a la mía</button></span></p>` : ""}
+      ${sampleNote(p)}
       <div class="viewer__stage" data-device="${ui.device}"><div class="viewer__frame"><iframe title="Vuestra web" data-frame></iframe></div></div>
       ${options.length > 1 ? html`<div class="styles-strip" aria-label="Verla en otro estilo"><span class="small muted">¿Y en otro estilo?</span>
         <div class="styles-strip__list">${options.map((s) => html`<button type="button" class="chip" data-view="${style?.id === s.id ? views[0] : `estilo:${s.id}`}"
@@ -376,6 +377,18 @@ function reviewBlock(code, p, paid, latest) {
       </section>
     </aside>
   </div>`;
+}
+
+// Antes de la primera versión, si no nos han dado fecha o lugar, su web los lleva de ejemplo
+// («12 de junio», «Aranjuez»…). Que no crean que es suyo: se dice y se piden ahí mismo, como
+// corrección de datos (no gasta ronda). Simulación de 30 parejas, 2/12/2026.
+function sampleNote(p) {
+  if (p.proposals.length) return "";
+  const noDate = !p.wedding_date, noVenue = !p.couple?.venue;
+  if (!noDate && !noVenue) return "";
+  const what = noDate && noVenue ? "La fecha y el lugar que veis son" : noDate ? "La fecha que veis es" : "El lugar que veis es";
+  return html`<p class="viewer__alt viewer__sample" role="note"><span>${what} <b>de ejemplo</b>. Contadnos ${noDate && noVenue ? "los vuestros" : "el vuestro"} y lo ponemos: no cuenta como cambio.</span>
+    <span class="btn-row"><button class="btn btn--small btn--primary" type="button" data-sample="${noDate && noVenue ? "ambos" : noDate ? "fecha" : "lugar"}">Poner ${noDate && noVenue ? "fecha y lugar" : noDate ? "nuestra fecha" : "nuestro lugar"}</button></span></p>`;
 }
 
 function changesBlock(p, paid, latest, big = false) {
@@ -676,6 +689,15 @@ function bind(code, p, latest, payments) {
     $("#req-msg").value = draft;
     $("#cambios").scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(() => $("#req-msg").focus({ preventScroll: true }), 300);
+  });
+  $("[data-sample]")?.addEventListener("click", (e) => {
+    const k = e.currentTarget.dataset.sample;
+    seg("seg_datos_ejemplo", { falta: k });
+    const msg = $("#req-msg"), fix = $('#cambios input[name="tipo"][value="correccion"]');
+    if (fix) fix.checked = true;
+    if (msg && !msg.value.trim()) msg.value = k === "ambos" ? "Nuestra fecha es el … y nos casamos en … (lugar y pueblo o ciudad)." : k === "fecha" ? "Nuestra fecha es el … a las …" : "Nos casamos en … (lugar y pueblo o ciudad).";
+    $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => { msg?.focus({ preventScroll: true }); const at = msg?.value.indexOf("…"); if (at >= 0) msg.setSelectionRange(at, at + 1); }, 300);
   });
   $("[data-unpick]")?.addEventListener("click", () => {
     const draft = $("#req-msg")?.value || "";

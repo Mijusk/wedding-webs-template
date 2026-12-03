@@ -1,6 +1,7 @@
 import { $, esc, priceLabel } from "./util.js";
 import { phoneProblem } from "./gate.js";
 import { goToTracking } from "./leads.js";
+import { sendTrialPhotos } from "./trial-photos.js";
 
 // «Me la quedo»: se reserva ahí mismo, encima de su web. Eligen tarifa (la recomendada, marcada), y
 // el móvil solo si aún no lo tenemos (enlace de su pareja). No se paga nada aún: al reservar se crea su
@@ -53,8 +54,14 @@ export function setupKeep(context) {
     const tier = tierOf();
     btn.disabled = true; btn.textContent = "Reservando…";
     try {
-      const page = await ctx.onReserve(contact, tier, ctx.getState());
-      reserved = { phone: contact.phone, tier, page };
+      const state = ctx.getState();
+      const page = await ctx.onReserve(contact, tier, state);
+      // Las fotos que pusieron al probar, a su pedido (si no, en su página salían las de ejemplo).
+      let photos = 0;
+      if (page && state.wedding?.photos?.length) {
+        photos = await sendTrialPhotos(page, state.wedding.photos, { onStep: (i, n) => { btn.textContent = `Subiendo vuestras fotos (${i} de ${n})…`; } });
+      }
+      reserved = { phone: contact.phone, tier, page, photos };
       thanks();
       if (page) return goToTracking(page);
     } catch {
@@ -101,7 +108,7 @@ function thanks() {
     box.innerHTML = `
       <div class="keep__ring" aria-hidden="true">♥</div>
       <h2>¡Reservada!</h2>
-      <p>Os llevamos a vuestra página: ahí veis vuestra web, ${reserved.tier.rounds === 0 ? "subís vuestras fotos y pagáis cuando queráis" : "nos contáis qué cambiar y subís vuestras fotos. Pagáis al final"}.</p>
+      <p>Os llevamos a vuestra página: ahí veis vuestra web, ${reserved.tier.rounds === 0 ? `${reserved.photos ? "ya lleva vuestras fotos" : "subís vuestras fotos"} y pagáis cuando queráis` : `nos contáis qué cambiar${reserved.photos ? " (ya lleva vuestras fotos)" : " y subís vuestras fotos"}. Pagáis al final`}.</p>
       <div class="keep__thanks-actions">
         <a class="btn btn--wide" href="${esc(reserved.page)}?reservada=1">Ir a vuestra página</a>
       </div>`;
