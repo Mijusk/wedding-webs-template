@@ -8,7 +8,7 @@
 //   · Publicidad: recordar de qué anuncio llegaron (primer toque, «ww-attribution») y, si está
 //     encendido en studio.json > ads, el píxel de Meta y la etiqueta de Google Ads.
 //
-// Primera capa con tres botones del mismo peso (Rechazar todo, Configurar, Aceptar todo). En
+// Primera capa con tres botones del mismo peso (Rechazar, Configurar, Aceptar). En
 // «Configurar» los interruptores salen apagados: las casillas premarcadas no valen como
 // consentimiento (RGPD, considerando 32; guía de cookies de la AEPD, apartado 3.1.2.2).
 //
@@ -37,8 +37,9 @@ export const CATEGORIES = [
   },
 ];
 
-export const BANNER_TEXT = "Usamos tecnologías propias y de terceros para contar visitas (analítica) y para saber qué anuncio os trajo (publicidad). "
-  + "Solo las activamos si nos dais permiso. Podéis cambiarlo cuando queráis en «Configurar cookies», al pie de cada página.";
+// Corto a propósito (3/12/2026, Luis: «queda feo, que ocupe menos»): en el móvil, dos líneas. Lo
+// que hace cada categoría está en «Configurar» y en legal.html#cookies (segunda capa, AEPD).
+export const BANNER_TEXT = "Cookies propias y de terceros para contar visitas y saber qué anuncio os trajo, solo si nos dais permiso.";
 
 // Texto completo que se guarda como constancia: la primera capa y lo que dice cada categoría.
 export const CONSENT_TEXT = [BANNER_TEXT, ...CATEGORIES.map((c) => `${c.name}: ${c.text}`)].join(" | ");
@@ -90,11 +91,11 @@ function banner() {
   el.setAttribute("aria-labelledby", "cookies-title");
   el.innerHTML = `
     <h2 class="cookies__title" id="cookies-title">Cookies</h2>
-    <p>${BANNER_TEXT} <a href="legal.html#cookies">Más información</a></p>
+    <p class="cookies__text">${BANNER_TEXT} <a href="legal.html#cookies">Más info</a></p>
     <div class="cookies__actions">
-      <button class="cookies__btn" type="button" data-choice="rechazar">Rechazar todo</button>
+      <button class="cookies__btn" type="button" data-choice="rechazar">Rechazar</button>
       <button class="cookies__btn" type="button" data-choice="configurar">Configurar</button>
-      <button class="cookies__btn" type="button" data-choice="aceptar">Aceptar todo</button>
+      <button class="cookies__btn" type="button" data-choice="aceptar">Aceptar</button>
     </div>`;
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-choice]");
@@ -179,7 +180,10 @@ export function showConsentBanner() {
 // Altura del aviso en --cookies-h, para que no tape el final de la página ni de las capas (móvil).
 function watchHeight(el) {
   const root = document.documentElement;
-  const set = () => root.style.setProperty("--cookies-h", el.isConnected ? `${el.offsetHeight + 16}px` : "0px");
+  const set = () => {
+    const below = el.isConnected ? Number.parseFloat(getComputedStyle(el).bottom) || 0 : 0;
+    root.style.setProperty("--cookies-h", el.isConnected ? `${Math.ceil(el.offsetHeight + below)}px` : "0px");
+  };
   set();
   if (typeof ResizeObserver === "function") {
     const ro = new ResizeObserver(() => { set(); if (!el.isConnected) ro.disconnect(); });
@@ -190,10 +194,14 @@ function watchHeight(el) {
 }
 
 // Se llama al cargar cada página del escaparate. [data-cookies] (en el pie) abre la configuración.
-export function setupConsent() {
+// delay: el aviso sale pasados esos ms (en la portada, cuando ya han visto algo; nada se activa
+// mientras tanto: sin respuesta no hay analítica ni publicidad).
+export function setupConsent({ delay = 0 } = {}) {
   document.querySelectorAll("[data-cookies]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     openCookieSettings();
   }));
-  if (!read()) showConsentBanner();
+  if (read()) return;
+  if (delay > 0) setTimeout(() => { if (!read() && !document.querySelector(".cookies")) showConsentBanner(); }, delay);
+  else showConsentBanner();
 }
