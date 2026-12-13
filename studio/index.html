@@ -374,6 +374,7 @@
         <button type="button" id="view-desktop" aria-pressed="true">Escritorio</button>
         <button type="button" id="view-mobile" aria-pressed="false">Móvil</button>
       </div>
+      <button class="btn btn--small btn--ghost stage-dudas" type="button" id="stage-dudas">Dudas</button>
       <button class="btn btn--small btn--ghost" type="button" id="stage-edit">Editar datos</button>
       <button class="btn btn--small stage-keep" type="button" id="stage-keep"><span aria-hidden="true">♥</span> Me la quedo</button>
       <button class="btn btn--small" type="button" id="stage-try" hidden>Probar con vuestra boda</button>
@@ -471,6 +472,40 @@
       <button class="close" type="button" id="save-nudge-no" aria-label="Ahora no">×</button>
     </div>
     <p class="stage-toast" id="stage-toast" role="status" hidden></p>
+    <!-- Justo después de dejar el móvil (app/after.js): qué pasa ahora y «¿Para cuándo es la boda?». -->
+    <section class="after" id="after" aria-labelledby="after-saved" hidden>
+      <button class="close" type="button" id="after-close" aria-label="Cerrar">×</button>
+      <p class="after__saved" id="after-saved"></p>
+      <div class="after__who">
+        <img class="after__photo" id="after-photo" src="" alt="" width="48" height="48" hidden>
+        <p id="after-text"></p>
+      </div>
+      <div class="after__when" id="after-when">
+        <p class="after__q" id="after-when-title">¿Para cuándo es la boda?</p>
+        <div class="after__chips" id="after-chips" role="group" aria-labelledby="after-when-title"></div>
+        <p class="after__thanks" id="after-thanks" role="status"></p>
+      </div>
+      <p class="after__links">
+        <button class="linkbtn" type="button" id="after-skip">Saltar</button>
+        <a class="linkbtn" id="after-write" href="#" target="_blank" rel="noopener">Escribir yo a Luis</a>
+        <button class="linkbtn" type="button" id="after-dudas">Dudas</button>
+      </p>
+    </section>
+    <!-- «Dudas» (app/after.js): 5 preguntas, quién está detrás y los datos legales. studio.json > dudas. -->
+    <div class="dudas" id="dudas" role="dialog" aria-modal="true" aria-labelledby="dudas-title" hidden>
+      <div class="dudas__card">
+        <button class="close" type="button" id="dudas-close" aria-label="Cerrar">×</button>
+        <p class="eyebrow">Dudas</p>
+        <h2 class="dudas__title" id="dudas-title">Lo que nos suelen preguntar</h2>
+        <div class="dudas__list" id="dudas-list"></div>
+        <div class="dudas__who">
+          <img class="after__photo" id="dudas-photo" src="" alt="" width="56" height="56" hidden>
+          <div><p class="dudas__name" id="dudas-who-name"></p><p id="dudas-who-text"></p></div>
+        </div>
+        <a class="btn btn--wide" id="dudas-write" href="#" target="_blank" rel="noopener">Preguntar a Luis por WhatsApp</a>
+        <p class="dudas__trust"><span id="dudas-trust"></span> · <a href="legal.html" target="_blank">Datos legales</a></p>
+      </div>
+    </div>
     <div class="share-pop" id="share-pop" role="dialog" aria-labelledby="share-title" hidden>
       <p class="share-pop__title" id="share-title">Mandádsela a vuestra pareja</p>
       <p class="share-pop__note">¿Cómo se lo decís? Tocad uno (o escribid lo vuestro):</p>

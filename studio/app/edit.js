@@ -79,6 +79,7 @@ function maybePrompt() {
   const st = ctx.getState();
   if (prompted || !st?.wedding?.partial || $("#stage").hidden || !$("#edit-panel").hidden) return;
   if (!$("#picker").hidden || !$("#keep").hidden || !$("#gate").hidden || !$("#share-pop").hidden || !$("#sections-panel").hidden) return;
+  if (!$("#after").hidden || !$("#dudas").hidden) return; // una capa a la vez (after.js)
   prompted = true;
   clearTimeout(promptTimer);
   $("#save-nudge").hidden = true;

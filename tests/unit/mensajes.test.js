@@ -16,12 +16,6 @@ test("la reserva dice «Completa», no «con-cambios»", () => {
   assert.doesNotMatch(text, /con-cambios/);
 });
 
-test("la prueba dice «Galería de arte», no «galeria»", () => {
-  const text = fillMessage(msg("prueba"), { names: "Danny y Yaritza", style: "galeria" }, nm);
-  assert.match(text, /con el estilo Galería de arte/);
-  assert.match(text, /^¡Hola, Danny y Yaritza!/);
-});
-
 test("las tres tarifas tienen nombre público en studio.json", () => {
   assert.deepEqual(["tal-cual", "con-cambios", "a-medida"].map(nm.tier), ["Esencial", "Completa", "Atelier"]);
 });
@@ -47,12 +41,27 @@ test("pedir fotos y datos manda a su página, no por email ni WhatsApp", () => {
   assert.doesNotMatch(t, /email|Drive|WeTransfer/);
 });
 
-test("el primer contacto lleva su web cuando la hay, y si no pregunta qué les ha parecido", () => {
+test("el primer contacto lleva su web y una sola pregunta según lo que sabemos", () => {
   const lead = { partner_a: "Livia", partner_b: "Daniel", style: "feston" };
   const con = fillMessage(msg("prueba"), lead, nm, { web: "https://x.es/v/abc" });
-  assert.match(con, /^¡Hola, Livia y Daniel!/);
-  assert.match(con, /web de boda que habéis probado con el estilo Festón, para que la miréis con calma.*:\nhttps:\/\/x\.es\/v\/abc\n\nSi os gusta/s);
+  assert.match(con, /^¡Hola, Livia y Daniel! Soy Luis, de WeddingWebs\. Aquí tenéis la web que acabáis de probar: https:\/\/x\.es\/v\/abc\n\n/);
+  assert.match(con, /en 3 días\. ¿Para cuándo es la boda\?$/);
+  assert.equal((con.match(/\?/g) || []).length, 1);
   const sin = fillMessage(msg("prueba"), lead, nm);
-  assert.match(sin, /¿Qué os ha parecido\? Si os gusta/);
-  assert.doesNotMatch(con + sin, /\{web\}|\{estilo\}|undefined/);
+  assert.match(sin, /He visto que acabáis de probar vuestra web de boda\./);
+  const mes = fillMessage(msg("prueba"), { ...lead, wedding_when: "2027-09" }, nm, { web: "w" });
+  assert.match(mes, /¡Septiembre de 2027, qué bien! .* ¿Dónde lo celebráis\?$/);
+  const fecha = fillMessage(msg("prueba"), { ...lead, wedding_date: "2027-06-12", venue: "Finca X" }, nm);
+  assert.match(fecha, /¡Junio de 2027, qué bien!.*¿Qué es lo que más os ha gustado\?$/s);
+  const nose = fillMessage(msg("prueba"), { ...lead, wedding_when: "no_sabemos" }, nm);
+  assert.match(nose, /Sin prisa con la fecha\. ¿Qué es lo que más os ha gustado\?$/);
+  assert.doesNotMatch(con + sin + mes + fecha + nose, /\{|undefined|—/);
+});
+
+test("seguimientos de día 1 y día 4: una pregunta cada uno, sin precios inventados", () => {
+  for (const id of ["dia1", "dia4"]) {
+    const t = fillMessage(msg(id), { names: "Ana y Leo" }, nm);
+    assert.equal((t.match(/\?/g) || []).length, 1, id);
+    assert.doesNotMatch(t, /\d+ ?€/);
+  }
 });

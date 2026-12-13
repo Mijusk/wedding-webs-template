@@ -1269,6 +1269,47 @@
     "message": "¡Hola! He visto vuestras webs de boda y me gustaría que me pasarais más información 😊",
     "reply": "Os contestamos en el mismo día"
   },
+  "afterContact": {
+    "_nota": "Hoja que sale justo después de dejar el móvil (app/after.js). {phone} = su móvil; en writeMessage, {a} y {b} = sus nombres. day: de 9 a 23 h (hora de Madrid); night: el resto. Si no puedes contestar en minutos de forma estable, cambia «en unos minutos» por «en un rato».",
+    "saved": "¡Guardada! Os la mando al {phone}",
+    "day": "Soy Luis. Os escribo yo mismo por WhatsApp en unos minutos.",
+    "night": "Ahora es tarde, así que os escribo mañana a partir de las 9:00. Mientras, la web es vuestra: tocad lo que queráis.",
+    "question": "¿Para cuándo es la boda?",
+    "later": "Más adelante",
+    "unknown": "Aún no lo sabemos",
+    "thanks": "¡Apuntado! Gracias.",
+    "writeMessage": "¡Hola, Luis! Somos {a} y {b}, acabamos de probar nuestra web."
+  },
+  "dudas": {
+    "_nota": "Botón «Dudas» de la vista de su web (app/after.js): para quien llega del anuncio y no ve la portada. Huecos: {prices} (precios de ahora, con el de lanzamiento si quedan plazas), {deliveryDays}, {guaranteeDays}. needs: \"guarantee\" = solo si la garantía está activa. trust: la línea de abajo (sin NIF todavía: no inventar datos).",
+    "title": "Lo que nos suelen preguntar",
+    "items": [
+      {
+        "q": "¿Cuándo y cómo se paga?",
+        "a": "Al final, cuando veáis vuestra web terminada y os guste. Por Bizum o transferencia, en un solo pago."
+      },
+      {
+        "q": "¿Y si no nos convence?",
+        "a": "Tenéis {guaranteeDays} días desde que os enseño la primera versión para pedirme que os devuelva el dinero, entero.",
+        "needs": "guarantee"
+      },
+      {
+        "q": "¿Cuánto tarda?",
+        "a": "{deliveryDays} días laborables desde que me mandáis vuestros datos y fotos."
+      },
+      {
+        "q": "¿Cuánto cuesta?",
+        "a": "{prices}. Pago único, IVA incluido, sin cuotas."
+      },
+      {
+        "q": "¿Qué tenemos que hacer nosotros?",
+        "a": "Contarme vuestros datos (fecha, sitio, horarios) y mandarme vuestras fotos. Del resto me encargo yo."
+      }
+    ],
+    "who": "Hago cada web yo mismo y os atiendo yo, por WhatsApp.",
+    "writeMessage": "¡Hola, Luis! Tengo una duda sobre las webs de boda:",
+    "trust": "Sin pagar nada por adelantado: pagáis al final, cuando os guste. Vuestros datos solo se usan para vuestra web."
+  },
   "demoPhotos": {
     "folder": "demo/",
     "files": [
