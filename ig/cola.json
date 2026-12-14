@@ -1,59 +1,222 @@
 {
-  "nota": "Cola de publicaciones de Instagram. Make la lee cada día a las 19:00 y publica, en este orden, las que tengan la fecha de hoy.",
+  "nota": "Cola de publicaciones de Instagram. Make la lee cada día a las 19:00 y publica las que tengan la fecha de hoy. tipo «foto»: imagen 1080×1350 (módulo Create a photo post). tipo «reel»: vídeo 9:16 en ig/reels/ (módulo Create a reel post).",
   "publicaciones": [
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-06.jpg",
-      "texto": "Estilo Editorial Negro: vuestra boda como portada de revista. Blanco y negro, letra grande y vuestra mejor foto.\n#webdeboda #bodaelegante #novias2027 #bodas2027"
+      "texto": "Estilo Editorial Negro: vuestra boda como portada de revista. Blanco y negro, letra grande y vuestra mejor foto.\n#webdeboda #bodaelegante #novias2027 #bodas2027",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-05.jpg",
-      "texto": "Cómo funciona: escribís vuestros nombres, elegís estilo y la veis montada al momento. Si os gusta, la reserváis. Si no, no pasa nada 🤍\nProbadla en el enlace de la bio.\n#webdeboda #invitaciondigital #organizacionboda"
+      "texto": "Cómo funciona: escribís vuestros nombres, elegís estilo y la veis montada al momento. Si os gusta, la reserváis. Si no, no pasa nada 🤍\nProbadla en el enlace de la bio.\n#webdeboda #invitaciondigital #organizacionboda",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-04.jpg",
-      "texto": "Estilo Carta de amor: al abrir la web, vuestra carta a los invitados se escribe sola, letra a letra. La escribís vosotros.\n#webdeboda #bodaromantica #novias2027 #bodas2027"
+      "texto": "Estilo Carta de amor: al abrir la web, vuestra carta a los invitados se escribe sola, letra a letra. La escribís vosotros.\n#webdeboda #bodaromantica #novias2027 #bodas2027",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-03.jpg",
-      "texto": "¿A qué hora es la ceremonia? ¿Hay autobús? ¿Dónde era la finca? 🙃\nUna web con horario, mapa, alojamiento y confirmación de asistencia, y la misma respuesta para todos.\nEtiqueta a quien está respondiendo WhatsApps de la boda ahora mismo 😅\n#webdeboda #bodas2027 #organizacionboda #prometidos"
+      "texto": "¿A qué hora es la ceremonia? ¿Hay autobús? ¿Dónde era la finca? 🙃\nUna web con horario, mapa, alojamiento y confirmación de asistencia, y la misma respuesta para todos.\nEtiqueta a quien está respondiendo WhatsApps de la boda ahora mismo 😅\n#webdeboda #bodas2027 #organizacionboda #prometidos",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-02.jpg",
-      "texto": "Estilo Noche estrellada: el cielo real de la noche de vuestra boda, con las constelaciones y la luna de esa fecha y ese lugar ✨\n#webdeboda #bodadenoche #novias2027 #bodas2027"
+      "texto": "Estilo Noche estrellada: el cielo real de la noche de vuestra boda, con las constelaciones y la luna de esa fecha y ese lugar ✨\n#webdeboda #bodadenoche #novias2027 #bodas2027",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-25",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-01.jpg",
-      "texto": "Vuestra web de boda, con vuestros nombres, en segundos. Probadla gratis antes de decidir nada.\n👉 weddingwebstudio.es (enlace en la bio)\n#webdeboda #invitaciondigital #bodas2027 #novias2027 #prometidos"
+      "texto": "Vuestra web de boda, con vuestros nombres, en segundos. Probadla gratis antes de decidir nada.\n👉 weddingwebstudio.es (enlace en la bio)\n#webdeboda #invitaciondigital #bodas2027 #novias2027 #prometidos",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-26",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-07.jpg",
-      "texto": "La lista de invitados ya no vive en un Excel que solo entiende uno. Confirman desde el móvil y vosotros lo veis al momento en vuestro panel. Y si hace falta, lo descargáis en Excel.\n#confirmaciondeasistencia #rsvp #organizacionboda #bodas2027"
+      "texto": "La lista de invitados ya no vive en un Excel que solo entiende uno. Confirman desde el móvil y vosotros lo veis al momento en vuestro panel. Y si hace falta, lo descargáis en Excel.\n#confirmaciondeasistencia #rsvp #organizacionboda #bodas2027",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-11-28",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-08.jpg",
-      "texto": "Más de 40 estilos: botánica con láminas de herbario, villa italiana con rama de olivo, azulejo con limones… ¿Cuál sería la vuestra? Contadnos en comentarios 👇\n#webdeboda #bodas2027 #bodasconestilo #novias2027"
+      "texto": "Más de 40 estilos: botánica con láminas de herbario, villa italiana con rama de olivo, azulejo con limones… ¿Cuál sería la vuestra? Contadnos en comentarios 👇\n#webdeboda #bodas2027 #bodasconestilo #novias2027",
+      "tipo": "foto"
     },
     {
       "fecha": "2026-12-05",
       "hora": "19:00",
       "imagen": "https://www.weddingwebstudio.es/ig/post-09.jpg",
-      "texto": "Precio cerrado y sin cuotas. Esencial 79 €, Completa 139 €, Atelier desde 249 €.\nAntes de pagar nada, la probáis gratis con vuestros nombres. Enlace en la bio 💌\n#webdeboda #bodas2027 #invitaciondigital #organizacionboda"
+      "texto": "Precio cerrado y sin cuotas. Esencial 79 €, Completa 139 €, Atelier desde 249 €.\nAntes de pagar nada, la probáis gratis con vuestros nombres. Enlace en la bio 💌\n#webdeboda #bodas2027 #invitaciondigital #organizacionboda",
+      "tipo": "foto"
+    },
+    {
+      "fecha": "2026-12-14",
+      "hora": "19:00",
+      "tipo": "foto",
+      "imagen": "https://www.weddingwebstudio.es/ig/post-10.jpg",
+      "texto": "Estilo Regencia: un camafeo con borde de perlas, lazo de seda y vuestros nombres a pluma. Elegancia de época, muy romántica 🤍\nProbadla con vuestros nombres: enlace en la bio.\n#webdeboda #bodaelegante #novias2027 #bodas2027"
+    },
+    {
+      "fecha": "2026-12-15",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/002-pov-tia-rosa.mp4",
+      "texto": "POV: la tía Rosa pregunta por quinta vez a qué hora es la boda 😅 Con la web de boda lo tiene todo a mano: la hora, el sitio y confirma ella sola. ¿Quién es la tía Rosa de vuestra familia? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #organizarboda #novias2027"
+    },
+    {
+      "fecha": "2026-12-16",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/005-abuela-pili-abre-la-web.mp4",
+      "texto": "La abuela Pili (84) contra la web de la boda: cuatro intentos para abrir el enlace… y luego confirma sola, canción incluida 🎵 Si la abuela Pili puede, vuestros invitados también 👵💌 ¿Qué canción pediría vuestra abuela? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #confirmacionboda #abuelas"
+    },
+    {
+      "fecha": "2026-12-17",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/015-se-abre-sola-el-cielo.mp4",
+      "texto": "Esta web de boda se abre sola y dibuja el cielo de vuestra noche ✨ Las estrellas y constelaciones reales de esa fecha, en dorado. ¿Os casáis de noche? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #bodadenoche #invitaciondigital #novias2027"
+    },
+    {
+      "fecha": "2026-12-18",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/003-cual-elegiriais.mp4",
+      "texto": "Solo podéis elegir una: el regalo, las puertas o el cuento. ¿1, 2 o 3? Decidlo en los comentarios 👇 La más votada se enfrenta a otra en el próximo vídeo. (Y si no os convence ninguna, hay 44 más.)\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #invitacionesdeboda #invitaciondigital #webdeboda #novias2027"
+    },
+    {
+      "fecha": "2026-12-19",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/006-red-flags-del-invitado.mp4",
+      "texto": "Todos tenéis un invitado así 🚩 El que pregunta el dress code a las 2:47 y el que confirma con un audio de 4 minutos. Green flag: mandarles la web de la boda, con el código de vestimenta y la confirmación en un toque. Menos red flags, más boda. ¿Cuál es la red flag de vuestros invitados? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #redflags #invitados #webdeboda #organizarboda"
+    },
+    {
+      "fecha": "2026-12-20",
+      "hora": "19:00",
+      "tipo": "foto",
+      "imagen": "https://www.weddingwebstudio.es/ig/post-11.jpg",
+      "texto": "Estilo Seda: vuestra foto envuelta como un regalo, con una cinta de raso que se anuda en un lazo al abrir la web 🎀\nProbadla con vuestros nombres: enlace en la bio.\n#webdeboda #bodaromantica #novias2027 #bodas2027"
+    },
+    {
+      "fecha": "2026-12-21",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/004-diario-prometidos-dia-1.mp4",
+      "texto": "Prometidos ayer y mamá ya tiene 212 invitados 😅 Diario de recién prometidos, día 1: la tía Rosa ya pregunta la hora (¡sin fecha!). Día 2: la web, y empieza la cuenta atrás. Continuará en el día 7 💍 ¿Cuántos invitados tenía la lista de vuestra madre? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#recienprometidos #prometidos #boda2027 #webdeboda #organizarboda"
+    },
+    {
+      "fecha": "2026-12-22",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/016-asi-la-ven-cartografia.mp4",
+      "texto": "Así ven vuestros invitados la web de vuestra boda 🧭 Una carta náutica con la fecha, el lugar, la ruta del día y la confirmación en un toque. ¿La mandaríais así? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #organizarboda #novias2027"
+    },
+    {
+      "fecha": "2026-12-23",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/008-tia-rosa-donde-aparco.mp4",
+      "texto": "La tía Rosa ha vuelto 🚗 Esta vez no pregunta la hora: lleva 6 vueltas a la rotonda buscando dónde aparcar. En la web de la boda está el sitio, el mapa y dónde dejar el coche. ¿Quién es el que siempre llega tarde en vuestra familia? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitados #organizarboda #bodaespaña"
+    },
+    {
+      "fecha": "2026-12-24",
+      "hora": "19:00",
+      "tipo": "foto",
+      "imagen": "https://www.weddingwebstudio.es/ig/post-12.jpg",
+      "texto": "¿Pedida en Navidad? 💍 Enhorabuena. Preparaos para el «¿y para cuándo?», el «¿dónde va a ser?» y el «apúntamelo, que se me olvida».\nFecha, sitio, horario y confirmación, todo en una web con vuestros nombres. Probadla gratis: enlace en la bio 🎄\n#prometidos #pedidademano #bodas2027 #webdeboda #navidad"
+    },
+    {
+      "fecha": "2026-12-25",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/017-se-abre-sola-kintsugi.mp4",
+      "texto": "Esta web de boda se abre sola: un círculo de pincel, una grieta de oro y un sello rojo con vuestras iniciales 🖌️ Calma japonesa para una boda tranquila. ¿Os gusta? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #bodaminimalista #novias2027"
+    },
+    {
+      "fecha": "2026-12-26",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/009-torneo-ronda-2.mp4",
+      "texto": "Ronda 2 del torneo de webs de boda: las que se mueven ✨ La grulla de papel que se pliega, las velas que se encienden o la flor que se dibuja sola. Solo podéis elegir una: ¿1, 2 o 3? 👇 La que más votos tenga pasa a la final.\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #invitacionesdeboda #novias2027"
+    },
+    {
+      "fecha": "2026-12-27",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/010-diario-dia-7-regalo.mp4",
+      "texto": "Día 7 de prometidos y ya van 31 «¿qué os regalo?» 🎁 Y tu madre, la pobre, no sabe si pasar el IBAN por el grupo de la familia. Para eso está la web: el regalo, explicado una vez y para todos. ¿A vosotros cuántas veces os lo han preguntado? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #prometidos #regalodeboda #organizarboda"
+    },
+    {
+      "fecha": "2026-12-28",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/018-asi-la-ven-villa.mp4",
+      "texto": "Así ven vuestros invitados la web de vuestra boda en una finca 🫒 La fecha, la hora, el programa del día y la confirmación en un toque. ¿Boda de día o de noche? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #bodaenfinca #invitaciondigital #organizarboda"
+    },
+    {
+      "fecha": "2026-12-29",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/011-escribid-vuestros-nombres.mp4",
+      "texto": "Escribís vuestros nombres, contestáis 3 preguntas y sale vuestra web de boda con vuestros nombres ✨ Sin registros ni pagos para verla. Esto es la web tal cual, sin trucos: ¿qué estilo os saldría a vosotros? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #organizarboda #prometidos"
+    },
+    {
+      "fecha": "2026-12-30",
+      "hora": "19:00",
+      "tipo": "foto",
+      "imagen": "https://www.weddingwebstudio.es/ig/post-13.jpg",
+      "texto": "Estilo Bordado: vuestras iniciales bordadas en un bastidor de madera, flores a punto de margarita sobre lino y pespuntes. Artesanal y delicada 🧵\nProbadla con vuestros nombres: enlace en la bio.\n#webdeboda #bodarustica #novias2027 #bodas2027"
+    },
+    {
+      "fecha": "2026-12-31",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/019-se-abre-sola-papel-vegetal.mp4",
+      "texto": "Esta web de boda se abre sola: una hoja de papel vegetal con vuestros nombres que se levanta al bajar 🤍 Moderna y muy fina. ¿Os gusta? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #invitaciondigital #bodamoderna #novias2027"
+    },
+    {
+      "fecha": "2027-01-01",
+      "hora": "19:00",
+      "tipo": "foto",
+      "imagen": "https://www.weddingwebstudio.es/ig/post-14.jpg",
+      "texto": "Feliz 2027, el año de vuestra boda 🥂 Lo difícil ya está hecho. Ahora, lo fácil: una web con la fecha, el sitio, el horario y la confirmación de asistencia para todos los invitados.\nProbadla gratis con vuestros nombres: enlace en la bio.\n#bodas2027 #novias2027 #prometidos #webdeboda"
+    },
+    {
+      "fecha": "2027-01-02",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/007-lo-que-puede-salir-mal.mp4",
+      "texto": "Esto puede salir mal en vuestra boda ☔ La lluvia no se puede evitar. Que la tía Rosa acabe en otra boda, sí: le mandáis la web con el sitio y el mapa, y llega la primera 💃 La lluvia, no. Lo demás, en la web. ¿Qué salió mal en la última boda a la que fuisteis? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #organizarboda #invitados #webdeboda #bodas"
+    },
+    {
+      "fecha": "2027-01-03",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/020-asi-la-ven-costa.mp4",
+      "texto": "Así ven vuestros invitados la web de vuestra boda junto al mar 🌊 La fecha, el sitio, el plan del día y la confirmación en un toque. ¿Boda de playa o de campo? 👇\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #webdeboda #bodaenlaplaya #invitaciondigital #organizarboda"
+    },
+    {
+      "fecha": "2027-01-04",
+      "hora": "19:00",
+      "tipo": "reel",
+      "video": "https://www.weddingwebstudio.es/ig/reels/001-tu-senal-invitaciones-papel.mp4",
+      "texto": "Antes de imprimir las invitaciones de boda, mirad esto 💌 El sobre de toda la vida, pero en el móvil: lo abren, ven la fecha y confirman asistencia ahí mismo. ¿Papel o enlace? Mándaselo a tu pareja.\nProbad la vuestra gratis, con vuestros nombres: enlace en la bio 💌\n#boda2027 #invitacionesdeboda #invitaciondigital #webdeboda #organizarboda"
     }
   ]
 }
