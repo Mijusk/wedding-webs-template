@@ -5,10 +5,16 @@
 //   EMAIL_FROM       remitente verificado, p. ej. "WeddingWebs <hola@tudominio.es>"
 //   NOTIFY_EMAIL     a quién avisar de leads nuevos (Luis)
 //   TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID   aviso instantáneo al móvil por Telegram (opcional)
+//
+// Aviso de una pareja nueva: Telegram (lo inmediato, con sonido; de 23 a 9 h no suena, a las 8:00 llega
+// el resumen de /api/cron) y email (siempre, de respaldo). Los dos llevan «Escribir por WhatsApp»:
+// abre WhatsApp con el primer mensaje ya escrito (lib/primer-mensaje.js); Luis solo pulsa enviar.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { insert } from "./supabase.js";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { insert, config } from "./supabase.js";
 import { ROOT } from "./render.js";
+import { whenLabel, isNight } from "../../lib/primer-mensaje.js";
 
 const MAX_WAIT_MS = 2000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,14 +68,19 @@ export async function sendEmail({ to, subject, text, html, template, leadId, cli
   return { ok: status === "enviado", status, error };
 }
 
-export async function telegram(text) {
+// buttons: [{ text, url }] debajo del mensaje (p. ej. «Escribir por WhatsApp»). silent: sin sonido.
+export async function telegram(text, { buttons = [], silent = false } = {}) {
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chat) return false;
+  const urls = buttons.filter((b) => /^https:\/\//.test(b.url || ""));
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
+      body: JSON.stringify({
+        chat_id: chat, text, disable_web_page_preview: true, disable_notification: silent,
+        ...(urls.length ? { reply_markup: { inline_keyboard: urls.map((b) => [{ text: b.text, url: b.url }]) } } : {}),
+      }),
       signal: AbortSignal.timeout(4000),
     });
     return res.ok;
@@ -104,28 +115,74 @@ async function publicNames() {
   return catalogNames;
 }
 
-// Aviso de lead nuevo o reserva, en menos de un minuto.
-export async function notifyLead({ lead, payload, panelUrl }) {
+// «Escribir por WhatsApp» del aviso: /api/lead?escribir=<lead>&t=<firma>. La firma evita que otro
+// abra la ficha de una pareja cambiando el número.
+function writeKey() {
+  return createHash("sha256").update(`escribir:${process.env.UNSUBSCRIBE_SECRET || config().serviceKey || ""}`).digest();
+}
+const writeSig = (id) => createHmac("sha256", writeKey()).update(String(id)).digest("base64url").slice(0, 22);
+export const writeUrl = (site, leadId) => `${site}/api/lead?escribir=${encodeURIComponent(leadId)}&t=${writeSig(leadId)}`;
+export function writeLinkOk(id, t) {
+  if (!/^[0-9a-f-]{36}$/i.test(id || "")) return false;
+  const expected = Buffer.from(writeSig(id));
+  const got = Buffer.from(String(t || ""));
+  return got.length === expected.length && timingSafeEqual(got, expected);
+}
+
+const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// El email del aviso: una línea, un botón grande y lo demás debajo.
+function alertHtml({ first, button, buttonUrl, lines, panelUrl }) {
+  const btn = (href, text, bg) => `<a href="${escHtml(href)}" style="display:inline-block;background:${bg};color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:14px 26px;font-size:17px">${escHtml(text)}</a>`;
+  return `<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#f7f4f1;font:16px/1.5 system-ui,-apple-system,sans-serif;color:#1f1a24">
+<div style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:24px">
+<p style="margin:0 0 16px;font-size:18px"><strong>${escHtml(first)}</strong></p>
+${buttonUrl ? `<p style="margin:0 0 20px">${btn(buttonUrl, button, "#1f8f4e")}</p>` : ""}
+<p style="margin:0 0 16px;color:#5b5363">${lines.map(escHtml).join("<br>")}</p>
+<p style="margin:0"><a href="${escHtml(panelUrl)}" style="color:#7d2a4b">Ver su ficha en el panel</a></p>
+</div></body></html>`;
+}
+
+// Aviso de lead nuevo o reserva, en menos de un minuto. site: el origen de la web (para el botón).
+export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
   const names = lead.names || payload.name || payload.email || payload.phone;
   const nm = await publicNames();
   const tierName = nm.tier[payload.tier] || payload.tier;
   const styleName = nm.style[payload.style] || payload.style;
-  const subject = lead.type === "reserva"
+  const reserva = lead.type === "reserva";
+  const when = payload.weddingDate ? `el ${fecha(payload.weddingDate)}` : whenLabel(payload.weddingWhen);
+  const subject = reserva
     ? `Reserva: ${names}${payload.tier ? ` (${tierName})` : ""}`
-    : `Nueva prueba: ${names}${payload.weddingDate ? `, boda el ${fecha(payload.weddingDate)}` : ""}`;
-  const details = [
-    subject,
-    payload.phone && `Móvil: ${payload.phone} (WhatsApp: https://wa.me/${waNumber(payload.phone)})`,
+    : `Escribe ya a ${names}${when ? ` (boda ${when})` : ""}`;
+  const write = payload.phone && lead.lead_id && site ? writeUrl(site, lead.lead_id) : "";
+  const first = reserva
+    ? `${names} han reservado${payload.tier ? ` la ${tierName}` : ""}. Escríbeles ya:`
+    : `${names} acaban de dejar su móvil. Escríbeles ya: pulsa y envía.`;
+  const hora = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(new Date());
+  const lines = [
+    [when && `Boda: ${when}`, payload.style && `Estilo: ${styleName}`, hora].filter(Boolean).join(" · "),
+    payload.phone && `Móvil: ${payload.phone}`,
     payload.email && `Email: ${payload.email}`,
     payload.venue && `Lugar: ${payload.venue}`,
-    payload.style && `Estilo: ${styleName}`,
     payload.message && `Mensaje: ${payload.message}`,
   ].filter(Boolean);
-  const text = `${details.join("\n")}\n\nFicha en el panel: ${panelUrl}`;
+  const plainWa = payload.phone ? `https://wa.me/${waNumber(payload.phone)}` : "";
+  const text = [
+    [first, write && `Escribir por WhatsApp (mensaje ya escrito): ${write}`],
+    lines,
+    [plainWa && `WhatsApp sin mensaje: ${plainWa}`, `Ficha en el panel: ${panelUrl}`],
+  ].map((block) => block.filter(Boolean).join("\n")).join("\n\n");
+  const html = alertHtml({ first, button: "Escribir por WhatsApp", buttonUrl: write || plainWa, lines, panelUrl });
   const to = process.env.NOTIFY_EMAIL;
+  // De 23 a 9 h, Telegram sin sonido (el resumen de las 8:00 lo recuerda); las reservas siempre suenan.
+  const silent = !reserva && isNight();
   const [mail, tg] = await Promise.all([
-    to ? sendEmail({ to, subject, text, template: "aviso_lead", leadId: lead.lead_id }) : Promise.resolve(null),
-    telegram(text),
+    to ? sendEmail({ to, subject, text, html, template: "aviso_lead", leadId: lead.lead_id }) : Promise.resolve(null),
+    telegram([first, ...lines].join("\n"), {
+      silent,
+      buttons: [write || plainWa ? { text: "💬 Escribir por WhatsApp", url: write || plainWa } : null,
+        { text: "Ver en el panel", url: panelUrl }].filter(Boolean),
+    }),
   ]);
   return { email: mail?.status || "sin_configurar", telegram: tg };
 }

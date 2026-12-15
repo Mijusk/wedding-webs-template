@@ -5,18 +5,23 @@
 // GET  /api/lead?prueba=<clave>        la web que probó un lead (para el enlace de su email de bienvenida)
 // GET  /api/lead?baja=<…>&t=<firma>    página para darse de baja de los emails comerciales
 // POST /api/lead?baja=<…>&t=<firma>    la baja (botón de esa página o «darse de baja» del programa de correo)
+// GET  /api/lead?escribir=<lead>&t=<firma>   el botón «Escribir por WhatsApp» del aviso a Luis: abre WhatsApp
+//                                            con el primer mensaje ya escrito (lib/primer-mensaje.js)
+// POST /api/lead?escribir=<lead>&t=<firma>   lo manda esa página al abrir WhatsApp: el lead pasa a contactado
 import { rpc, isConfigured } from "./_lib/supabase.js";
 import { sendJson, sendHtml, readJson, queryOf, clientIp, ipHash, origin, forwardToSheet, HttpError, esc } from "./_lib/http.js";
-import { notifyLead } from "./_lib/avisos.js";
+import { notifyLead, writeLinkOk, waNumber } from "./_lib/avisos.js";
+import { firstMessage, trialWebData, validWhen } from "../lib/primer-mensaje.js";
 import { runEvent, unsubscribeEmail } from "./_lib/automatizaciones.js";
 import { sendMetaEvent } from "./_lib/meta.js";
 
 const FIELDS = ["type", "email", "name", "nameA", "nameB", "weddingDate", "venue", "city", "style", "photos", "tier",
-  "phone", "message", "wedding", "sections", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt"];
+  "phone", "message", "wedding", "sections", "weddingWhen", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt"];
 
 export default async function handler(req, res) {
   const q = queryOf(req);
   if (q.has("baja")) return baja(req, res, q);
+  if (q.has("escribir")) return escribir(req, res, q);
   if (req.method === "GET" && q.has("prueba")) return prueba(req, res, q.get("prueba"));
   if (req.method !== "POST") return sendJson(res, 405, { ok: false, error: "metodo" }, { Allow: "POST" });
 
@@ -50,6 +55,11 @@ export default async function handler(req, res) {
       p: payload, p_ip: ipRaw || null, p_user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
     });
     if (!r?.ok) return sendJson(res, 400, { ok: false, error: r?.error || "error" });
+    // «¿Para cuándo es la boda?» (studio/app/after.js): llega en un segundo envío, justo después del móvil.
+    if (validWhen(payload.weddingWhen)) {
+      await rpc("api_lead_when", { p_lead_id: r.lead_id, p_when: payload.weddingWhen })
+        .catch((e) => console.error("para cuándo", e.message)); // sin la migración del 13/12, se sigue
+    }
 
     const tasks = [forwardToSheet(sheet, body)];
     // Elección del aviso de cookies: constancia en consents, como el consentimiento comercial.
@@ -68,7 +78,7 @@ export default async function handler(req, res) {
     }
     // Aviso a Luis: lead nuevo o reserva (una pareja que repite la prueba no vuelve a avisar).
     if (r.is_new || r.type === "reserva") {
-      tasks.push(notifyLead({ lead: r, payload, panelUrl: `${origin(req)}/panel/#/leads/${r.lead_id}` })
+      tasks.push(notifyLead({ lead: r, payload, site: origin(req), panelUrl: `${origin(req)}/panel/#/leads/${r.lead_id}` })
         .catch((e) => console.error("aviso", e.message)));
     }
     // Bienvenida con su web guardada (si está activa en Panel › Automatizaciones).
@@ -151,4 +161,35 @@ async function baja(req, res, q) {
   }
   return page("¿Dejamos de escribiros?", `No recibiréis más emails comerciales en <b>${esc(email)}</b>.`,
     `<form method="post"><button style="font:inherit;font-weight:600;background:#7d2a4b;color:#fff;border:0;border-radius:999px;padding:12px 24px;cursor:pointer">Sí, darme de baja</button></form>`);
+}
+
+// «Escribir por WhatsApp» del aviso a Luis. Con GET solo se prepara el mensaje (los antivirus del correo
+// abren los enlaces y no deben marcar a nadie como contactado); la página lo marca con POST al abrir WhatsApp.
+async function escribir(req, res, q) {
+  const id = q.get("escribir"), t = q.get("t");
+  const page = (status, title, body, extra = "") => sendHtml(res, status, `<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${esc(title)}</title></head>
+<body style="margin:0;background:#f7f4f1;font:17px/1.6 system-ui,-apple-system,sans-serif;color:#1f1a24;display:grid;place-items:center;min-height:90vh;padding:24px">
+<main style="max-width:420px;text-align:center"><h1 style="font-weight:600;font-size:24px">${esc(title)}</h1>${body}</main>${extra}</body></html>`,
+  { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" });
+  if (!writeLinkOk(id, t)) return page(400, "Este enlace no funciona", "<p>Abre la ficha desde el panel.</p>");
+  if (!isConfigured()) return page(503, "Ahora mismo no puedo", "<p>Abre la ficha desde el panel.</p>");
+  const panel = `${origin(req)}/panel/#/leads/${encodeURIComponent(id)}`;
+  try {
+    const mark = req.method === "POST";
+    const l = await rpc("api_lead_write", { p_lead_id: id, p_mark: mark });
+    if (mark) return sendJson(res, 200, { ok: Boolean(l) });
+    if (!l) return page(404, "No encuentro a esta pareja", `<p><a href="${esc(panel)}">Abrir el panel</a></p>`);
+    const data = trialWebData(l);
+    const web = data ? `${origin(req)}/v/${Buffer.from(JSON.stringify(data)).toString("base64url")}` : "";
+    const wa = `https://wa.me/${waNumber(l.phone)}?text=${encodeURIComponent(firstMessage(l, web))}`;
+    const self = `/api/lead?escribir=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`;
+    // Se marca y se va a WhatsApp; si el navegador no salta solo, el botón.
+    return page(200, "Abriendo WhatsApp…", `<p><a href="${esc(wa)}" id="wa" style="display:inline-block;background:#1f8f4e;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:14px 26px">Abrir WhatsApp</a></p><p style="font-size:15px"><a href="${esc(panel)}" style="color:#7d2a4b">Ver su ficha en el panel</a></p>`,
+      `<script>(function(){var u=${JSON.stringify(self)};try{navigator.sendBeacon?navigator.sendBeacon(u):fetch(u,{method:"POST",keepalive:true});}catch(e){}document.getElementById("wa").addEventListener("click",function(){try{navigator.sendBeacon(u);}catch(e){}});setTimeout(function(){location.replace(${JSON.stringify(wa)});},150);})();</script>`);
+  } catch (e) {
+    console.error("escribir", e.message);
+    if (req.method === "POST") return sendJson(res, 503, { ok: false });
+    return page(503, "Ahora mismo no puedo", `<p>Ábrela desde el panel: <a href="${esc(panel)}">su ficha</a>.</p>`);
+  }
 }

@@ -306,17 +306,24 @@ async function contact(kind, l, staff, reload, link = "") {
     onOpen: (form) => {
       // Su web (con su tarjeta de WhatsApp) tarda un par de segundos en prepararse: el texto se
       // rellena ya y el enlace entra en cuanto está, si no has tocado el texto.
-      let web = "", edited = false;
+      let web = "", edited = false, launch = null, prices = {};
       const hint = form.querySelector("#m-text + .hint");
       const fill = () => {
         const m = MENSAJES.find((x) => x.id === form.tpl.value);
-        form.text.value = fillMessage(m, l, nm, { link, web });
+        form.text.value = fillMessage(m, l, nm, { link, web, launch, prices });
         if (form.subject) form.subject.value = m.subject;
         edited = false;
       };
       form.text.addEventListener("input", () => { edited = true; });
       form.tpl.addEventListener("change", fill);
       fill();
+      // Precio de lanzamiento de ahora (plazas y fecha), para «Recordar la promoción».
+      fetch("/api/productos").then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!d) return;
+        launch = d.lanzamiento || null;
+        prices = Object.fromEntries((d.products || []).map((p) => [p.code, p.price_cents / 100]));
+        if (!edited && form.isConnected && form.tpl.value === "promo") fill();
+      }).catch(() => {});
       if (trialData(l)) {
         if (hint) hint.textContent = "Preparando el enlace a su web…";
         trialLink(l).then((u) => {

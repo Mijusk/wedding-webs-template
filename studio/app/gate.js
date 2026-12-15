@@ -1,4 +1,4 @@
-import { $, esc, sleep } from "./util.js";
+import { $, sleep } from "./util.js";
 
 // «Probar», último paso: la ven unos segundos (main.js > reveal) y después, para seguir viéndola, el
 // móvil (os mandamos el enlace por WhatsApp), con la web desenfocada detrás. Siempre, salvo en los
@@ -22,7 +22,7 @@ export function setupGate(context) {
     btn.disabled = true; btn.textContent = "Guardando…";
     try {
       await ctx.onSave({ phone }, ctx.getState());
-      await unlock(phone);
+      await unlock();
     } catch {
       err.textContent = "No hemos podido guardarla. Revisad la conexión y volved a intentarlo.";
     } finally {
@@ -85,7 +85,7 @@ function hide() {
   $("#stage").classList.remove("is-locked");
 }
 
-async function unlock(phone) {
+async function unlock() {
   const stage = $("#stage");
   stage.classList.add("is-unlocking");
   $("#gate").classList.add("is-leaving");
@@ -95,7 +95,7 @@ async function unlock(phone) {
   stage.classList.remove("is-locked");
   await sleep(900);
   stage.classList.remove("is-unlocking");
-  toast(`<strong>¡Guardada!</strong> Os llega el enlace al ${esc(phone)}`);
+  // «¡Guardada! Os la mando al…» lo dice ya la hoja de después (after.js, desde ctx.onView).
   pending?.resolve(true);
   pending = null;
   ctx.onView?.();

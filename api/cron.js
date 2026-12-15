@@ -1,13 +1,15 @@
 // /api/cron  ·  lo llama Vercel Cron cada mañana (vercel.json > crons) y hace:
 //   · el resumen de respuestas de cada pareja (diario, o semanal los lunes);
-//   · las automatizaciones que toquen (emails, tareas y retención de datos; Panel › Automatizaciones).
+//   · las automatizaciones que toquen (emails, tareas y retención de datos; Panel › Automatizaciones);
+//   · el aviso «Buenos días» a Luis con las parejas de anoche que aún esperan su primer WhatsApp.
 // ?tarea=resumen o ?tarea=automatizaciones para hacer solo una parte.
 //
 // Protegido con CRON_SECRET: Vercel lo envía solo como "Authorization: Bearer <CRON_SECRET>".
 // El panel también puede lanzar las automatizaciones («Revisar ahora»), con la sesión de un administrador.
 import { rpc, rpcAs, isConfigured } from "./_lib/supabase.js";
 import { sendJson, origin } from "./_lib/http.js";
-import { sendEmail } from "./_lib/avisos.js";
+import { sendEmail, telegram, writeUrl } from "./_lib/avisos.js";
+import { whenLabel } from "../lib/primer-mensaje.js";
 import { digestEmail } from "./_lib/emails.js";
 import { callerToken } from "./_lib/acceso.js";
 import { runDue } from "./_lib/automatizaciones.js";
@@ -36,6 +38,7 @@ export default async function handler(req, res) {
   }
   const out = { ok: true };
   if (tarea !== "automatizaciones") out.resumen = await digests(req);
+  if (tarea === "todo") out.esperando = await waitingLeads(req);
   if (tarea !== "resumen") {
     try { out.automatizaciones = await runDue(origin(req)); }
     catch (e) { console.error("automatizaciones", e.message); out.automatizaciones = { error: e.message }; }
@@ -66,4 +69,29 @@ async function sendDigests(req) {
     else fallidos++;
   }
   return { pendientes: due.length, enviados, simulados, fallidos };
+}
+
+// Las parejas que dejaron su móvil desde ayer a las 19:00 (hora de Madrid, más o menos) y siguen sin su
+// primer WhatsApp: un aviso a Luis con un botón por pareja. Sin ninguna, nada.
+async function waitingLeads(req) {
+  try {
+    const since = new Date(Date.now() - 14 * 3600 * 1000).toISOString();
+    const list = await rpc("api_leads_waiting", { p_since: since });
+    if (!Array.isArray(list) || !list.length) return { parejas: 0 };
+    const site = origin(req);
+    const title = list.length === 1 ? "Buenos días. Una pareja de anoche espera tu mensaje:" : `Buenos días. ${list.length} parejas de anoche esperan tu mensaje:`;
+    const lines = list.map((l) => `${l.names || l.phone}${l.wedding_when ? ` (boda ${whenLabel(l.wedding_when)})` : ""}`);
+    const tg = await telegram([title, ...lines].join("\n"), {
+      buttons: list.slice(0, 8).map((l) => ({ text: `💬 ${l.names || l.phone}`, url: writeUrl(site, l.id) })),
+    });
+    const to = process.env.NOTIFY_EMAIL;
+    const mail = to ? await sendEmail({
+      to, template: "aviso_luis", subject: title.replace(":", ""),
+      text: [title, "", ...list.map((l, i) => `${lines[i]}\nEscribir por WhatsApp: ${writeUrl(site, l.id)}`)].join("\n"),
+    }) : null;
+    return { parejas: list.length, telegram: tg, email: mail?.status || "sin_configurar" };
+  } catch (e) {
+    console.error("esperando", e.message); // sin la migración del 13/12 todavía: no pasa nada
+    return { error: e.message };
+  }
 }

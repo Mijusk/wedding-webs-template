@@ -10,6 +10,7 @@ import { setupQuick } from "./quick.js";
 import { setupQuiz, openQuiz, closeQuiz, quizOpen } from "./quiz.js";
 import { setupGate, lockStage, gateOpen, toast } from "./gate.js";
 import { setupKeep, openKeep, closeKeep, keepOpen } from "./keep.js";
+import { setupAfter, openAfter, afterOpen, dudasOpen } from "./after.js";
 import { setupPricing, withoutPhotos } from "./pricing.js";
 import { saveLead } from "./leads.js";
 import { startEntrance, revealOnScroll, scrollToHash } from "./entrance.js";
@@ -115,8 +116,35 @@ async function start() {
       if (state) { pickWedding = state.wedding; openPicker(state.wedding, { now: state.style.id }); }
       else openQuiz(lastNames || ["", ""]);
     },
-    onView: () => afterUnlock(),
+    // Justo después: «qué pasa ahora» y «¿Para cuándo es la boda?» (after.js). Una capa a la vez: los
+    // avisos de siempre (Me la quedo, compartir, vuestros datos) esperan a que la cierren.
+    onView: () => {
+      stopGlow(); // el brillo de «Me la quedo» de la vista libre: vuelve al cerrar la hoja
+      const state = stageState();
+      openAfter({
+        phone: saved?.phone || "", couple: state?.wedding?.couple,
+        done: () => {
+          afterUnlock({ glowAfter: 25000, shareAfter: 60000 });
+          if (stageState()?.wedding?.partial) armPrompt(30000);
+        },
+      });
+    },
     onShare: () => { track("movil_compartir", { estilo: stageState()?.style.id }); openShare("tarjeta_movil"); },
+  });
+  const waNumber = String(studio.whatsapp?.number || "").replace(/\D/g, "");
+  setupAfter({
+    studio,
+    track: (name, data) => {
+      track(name, data);
+      if (data?.accion === "escribir") conversion("contacto", { canal: "whatsapp", desde: name });
+    },
+    // Su respuesta a «¿Para cuándo es la boda?»: se guarda en su fila (y llega al panel y al mensaje de Luis).
+    onWhen: async (when) => {
+      const state = stageState();
+      if (!saved || !state) return;
+      await saveTrial({ ...saved, when }, state);
+    },
+    writeUrl: (text) => (waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}` : ""),
   });
   setupKeep({
     studio,
@@ -150,17 +178,17 @@ async function start() {
   let glowTimer = 0, tipTimer = 0, nudgeTimer = 0, nudged = false;
   const stopGlow = () => { clearTimeout(glowTimer); clearTimeout(tipTimer); $("#stage-keep").classList.remove("is-glowing"); $("#keep-tip").hidden = true; };
   const hideNudge = () => { clearTimeout(nudgeTimer); $("#save-nudge").hidden = true; };
-  const afterUnlock = ({ shareAfter = 20000 } = {}) => {
+  const afterUnlock = ({ shareAfter = 20000, glowAfter = 5000 } = {}) => {
     stopGlow();
     glowTimer = setTimeout(() => {
-      if ($("#stage").hidden || $("#stage-keep").classList.contains("is-done") || keepOpen()) return;
+      if ($("#stage").hidden || $("#stage-keep").classList.contains("is-done") || keepOpen() || afterOpen() || dudasOpen()) return;
       $("#stage-keep").classList.add("is-glowing");
       $("#keep-tip").hidden = false;
       tipTimer = setTimeout(() => { $("#keep-tip").hidden = true; }, 5200);
-    }, 5000);
+    }, glowAfter);
     clearTimeout(nudgeTimer);
     if (!nudged && shareAfter) nudgeTimer = setTimeout(() => {
-      const busyNow = keepOpen() || gateOpen() || !$("#share-pop").hidden || !$("#edit-panel").hidden || !$("#data-prompt").hidden;
+      const busyNow = keepOpen() || gateOpen() || afterOpen() || dudasOpen() || !$("#share-pop").hidden || !$("#edit-panel").hidden || !$("#data-prompt").hidden;
       if ($("#stage").hidden || busyNow || !stageState()?.wedding) return;
       nudged = true;
       $("#save-nudge").hidden = false;
@@ -185,8 +213,8 @@ async function start() {
   const askPhone = async (wedding, style, { after = false } = {}) => {
     stopFree();
     track("movil_pedido", { estilo: style.id, despues: after ? "si" : "no" });
-    const ok = await lockStage({ couple: wedding.couple, styleName: style.name, after });
-    if (ok && wedding.partial) armPrompt();
+    // Si la dejan ver, after.js arma el aviso de «vuestros datos» al cerrar su hoja.
+    await lockStage({ couple: wedding.couple, styleName: style.name, after });
   };
   const reveal = async (wedding, style) => {
     openStage();
@@ -438,6 +466,8 @@ function leadFromTrial(w, style, consentId = "b-consent") {
     nameB: w.couple[1],
     // Solo con los nombres puestos, sin fecha ni lugar: los de ejemplo no se guardan.
     weddingDate: w.date ? `${w.date} ${w.time}` : undefined,
+    // «¿Para cuándo es la boda?» de after.js: "2027-09", "mas_adelante" o "no_sabemos".
+    weddingWhen: w.when || undefined,
     venue: [w.venue, w.city].filter(Boolean).join(", ") || undefined,
     city: w.city || undefined,
     style: style.id,
