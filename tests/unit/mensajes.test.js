@@ -72,10 +72,15 @@ test("recordar la promoción: precios de lanzamiento reales, fecha, plazas, su w
   const t = fillMessage(msg("promo"), lead, nm, { launch, prices: { "tal-cual": 59, "con-cambios": 99 }, web: "https://x.es/v/abc" });
   assert.match(t, /^¡Hola, Ana y Leo! Soy Luis, de WeddingWebs/);
   assert.match(t, /con el estilo Festón\./);
-  assert.match(t, /la Esencial por 59 € y la Completa por 99 €, hasta el 31 de diciembre y quedan 7 plazas\./);
+  assert.match(t, /tenemos precio de Navidad: la Esencial por 59 € y la Completa por 99 €, hasta el 31 de diciembre y quedan 7 plazas\./);
+  assert.doesNotMatch(t, /lanzamiento|primeras parejas/);
+  const reyes = fillMessage(msg("promo"), lead, nm, { launch: { ...launch, hasta: "2027-01-06T23:59:59+01:00" }, prices: { "tal-cual": 59, "con-cambios": 99 } });
+  assert.match(reyes, /precio de Navidad/);
+  const enero = fillMessage(msg("promo"), lead, nm, { launch: { ...launch, hasta: "2027-01-31T23:59:59+01:00" }, prices: { "tal-cual": 59, "con-cambios": 99 } });
+  assert.match(enero, /tenemos un precio especial: .*hasta el 31 de enero/);
   assert.match(t, /Aquí la tenéis otra vez: https:\/\/x\.es\/v\/abc/);
   assert.match(t, /¿Os la preparo\?$/);
   assert.doesNotMatch(t, /79|139|antes|undefined|\{/);
   const off = fillMessage(msg("promo"), lead, nm, { launch: { active: false }, prices: { "tal-cual": 79, "con-cambios": 139 } });
-  assert.match(off, /\[OJO: el precio de lanzamiento no está activo/);
+  assert.match(off, /\[OJO: el precio de Navidad .* no está activo/);
 });
