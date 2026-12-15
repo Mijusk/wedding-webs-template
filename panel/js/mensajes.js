@@ -2,7 +2,7 @@
 // Se pueden retocar antes de enviar; si cambias el texto de base, cámbialo aquí.
 // El primer contacto y los seguimientos de día 1 y día 4 están en lib/primer-mensaje.js (los usa
 // también el aviso a Luis, con su botón «Escribir por WhatsApp»).
-import { firstMessage, FOLLOW_UPS } from "../../lib/primer-mensaje.js";
+import { firstMessage, promoMessage, FOLLOW_UPS } from "../../lib/primer-mensaje.js";
 
 export const MENSAJES = [
   {
@@ -20,6 +20,8 @@ export const MENSAJES = [
   },
   { id: "dia1", label: "Seguimiento día 1 (si no contestan)", subject: "¿Habéis podido verla?", text: FOLLOW_UPS.dia1 },
   { id: "dia4", label: "Seguimiento día 4 (el último)", subject: "Vuestra web de boda", text: FOLLOW_UPS.dia4 },
+  // Para los que probaron y no contestaron: les recuerda el precio de lanzamiento (lo escribe promoMessage).
+  { id: "promo", label: "Recordar la promoción (no contestaron)", subject: "Precio de lanzamiento para vuestra web", text: "" },
   { id: "despedida", label: "Si dicen que lo dejan", subject: "Mucha suerte", text: FOLLOW_UPS.despedida },
   {
     id: "seguimiento",
@@ -47,8 +49,10 @@ export function greetingNames(lead) {
 // link = su página de seguimiento: ahí ven cómo va, piden cambios, suben fotos y datos, y pagan.
 // Al escribir a una reserva, el panel crea su pedido si no lo tiene, así el enlace siempre va dentro.
 // web = su web para el primer contacto (panel/js/enlace-prueba.js): va dentro de firstMessage.
-export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "", web = "" } = {}) {
+// launch y prices: el precio de lanzamiento de ahora (/api/productos), para «Recordar la promoción».
+export function fillMessage(m, lead, nm = { style: (x) => x, tier: (x) => x }, { link = "", web = "", launch = null, prices = {} } = {}) {
   if (m.id === "prueba") return firstMessage(lead, web);
+  if (m.id === "promo") return promoMessage(lead, { launch, prices, web, styleName: lead.style ? nm.style(lead.style) : "" });
   const enlace = link ? `Aquí tenéis vuestro enlace, sin contraseña:\n${link}\n\n` : "Os mando vuestro enlace en un momento.\n\n";
   return m.text
     .replace("{nombre}", greetingNames(lead))

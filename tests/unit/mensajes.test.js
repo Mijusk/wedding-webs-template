@@ -65,3 +65,17 @@ test("seguimientos de día 1 y día 4: una pregunta cada uno, sin precios invent
     assert.doesNotMatch(t, /\d+ ?€/);
   }
 });
+
+test("recordar la promoción: precios de lanzamiento reales, fecha, plazas, su web y una pregunta", () => {
+  const lead = { partner_a: "Ana", partner_b: "Leo", style: "feston" };
+  const launch = { active: true, left: 7, hasta: "2026-12-31T23:59:59+01:00" };
+  const t = fillMessage(msg("promo"), lead, nm, { launch, prices: { "tal-cual": 59, "con-cambios": 99 }, web: "https://x.es/v/abc" });
+  assert.match(t, /^¡Hola, Ana y Leo! Soy Luis, de WeddingWebs/);
+  assert.match(t, /con el estilo Festón\./);
+  assert.match(t, /la Esencial por 59 € y la Completa por 99 €, hasta el 31 de diciembre y quedan 7 plazas\./);
+  assert.match(t, /Aquí la tenéis otra vez: https:\/\/x\.es\/v\/abc/);
+  assert.match(t, /¿Os la preparo\?$/);
+  assert.doesNotMatch(t, /79|139|antes|undefined|\{/);
+  const off = fillMessage(msg("promo"), lead, nm, { launch: { active: false }, prices: { "tal-cual": 79, "con-cambios": 139 } });
+  assert.match(off, /\[OJO: el precio de lanzamiento no está activo/);
+});
