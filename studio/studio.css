@@ -1104,3 +1104,4 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
   .dudas { place-items: end center; padding: 8px; }
   .dudas__card { max-height: 88%; }
 }
+.share-ico { flex: none; margin-top: -2px; }
