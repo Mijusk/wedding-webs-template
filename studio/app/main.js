@@ -221,6 +221,8 @@ async function start() {
   const askPhone = async (wedding, style, { after = false } = {}) => {
     stopFree();
     track("movil_pedido", { estilo: style.id, despues: after ? "si" : "no" });
+    // Su hoja de datos (la del anuncio se abre sola) taparía el botón de la tarjeta del móvil.
+    if (editOpen()) { document.activeElement?.blur?.(); closeEdit(); }
     // Si la dejan ver, after.js arma el aviso de «vuestros datos» al cerrar su hoja.
     await lockStage({ couple: wedding.sample ? null : wedding.couple, styleName: style.name, after });
   };
