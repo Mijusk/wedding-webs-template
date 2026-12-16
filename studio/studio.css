@@ -1104,3 +1104,59 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
   .dudas { place-items: end center; padding: 8px; }
   .dudas__card { max-height: 88%; }
 }
+
+/* ── «¿Y una web gratis?» (app/main.js > renderComparison): tabla de dos columnas antes de las tarifas ── */
+.versus__table { display: grid; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.versus__row { display: grid; grid-template-columns: minmax(150px, .9fr) 1fr 1.25fr; align-items: stretch; border-top: 1px solid var(--line); }
+.versus__row > span { padding: 14px 18px; font-size: 15.5px; line-height: 1.4; }
+.versus__row--head { border-top: 0; }
+.versus__row--head > span { padding-block: 12px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.versus__row--head .versus__ours { color: var(--accent); }
+.versus__label { font-weight: 600; }
+.versus__free { color: var(--muted); }
+.versus__ours { background: var(--accent-soft); color: var(--ink); }
+.versus__row:not(.versus__row--head) .versus__ours::before { content: "✓"; display: inline-block; margin-right: 8px; color: var(--accent); font-weight: 700; }
+.versus__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
+.versus__note { color: var(--muted); font-size: 15px; }
+@media (max-width: 700px) {
+  /* En el móvil, cada fila es una tarjeta: la pregunta arriba y las dos respuestas lado a lado. */
+  .versus__table { border: 0; background: none; gap: 10px; overflow: visible; }
+  .versus__row--head { display: none; }
+  .versus__row { grid-template-columns: 1fr 1.15fr; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .versus__label { grid-column: 1 / -1; padding: 12px 14px 4px !important; font-size: 15px !important; }
+  .versus__row > span.versus__free, .versus__row > span.versus__ours { padding: 8px 14px 12px; font-size: 14px; }
+  .versus__free::before { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 3px; }
+  .versus__free::before { content: attr(data-col); color: var(--muted); }
+  .versus__row:not(.versus__row--head) .versus__ours::before { content: attr(data-col); display: block; margin: 0 0 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .versus__foot .btn { width: 100%; }
+}
+
+/* ── Una boda real (studio.json > realWedding) ── */
+.real { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; }
+.real__phone { margin: 0; width: 240px; border: 9px solid var(--ink); border-radius: 36px; overflow: hidden; box-shadow: 0 30px 60px var(--shadow); }
+.real__phone img { display: block; width: 100%; height: auto; }
+.real__text { display: grid; gap: 14px; justify-items: start; }
+.real__body p { margin: 0 0 10px; color: var(--muted); }
+.real__quote { margin: 0; padding-left: 16px; border-left: 3px solid var(--accent); font: 400 21px/1.35 var(--font-display); }
+@media (max-width: 700px) { .real { grid-template-columns: 1fr; gap: 24px; justify-items: center; } .real__phone { width: 200px; } }
+
+/* ── Extras al reservar (app/extras.js): formulario de tarifas y hoja de «Me la quedo» ── */
+.extras { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.extras__title { padding: 0; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.extras__hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.extras__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.extra { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s; }
+.extra:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+.extra input { accent-color: var(--accent); width: 17px; height: 17px; margin: 0; }
+.extra__body { display: grid; gap: 1px; min-width: 0; }
+.extra__name { font-weight: 600; font-size: 14px; line-height: 1.25; }
+.extra small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.extra__price { font-weight: 600; font-size: 14px; color: var(--accent); white-space: nowrap; }
+.extras--keep .extra small { display: none; }
+.extras--keep .extra { padding: 9px 10px; gap: 8px; }
+.extras--keep .extra__name { font-size: 13.5px; }
+.keep__total { margin: 0; text-align: center; font-size: 15px; }
+.keep__total span { color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) {
+  .contact .extras__list { grid-template-columns: 1fr; }
+}

@@ -186,6 +186,7 @@ function show(code, p, payments, poll) {
 
       ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
       ${stage === "pagar" ? exampleBlock(p) : ""}
+      ${stage === "pagar" ? extrasBlock(p) : ""}
       ${stage === "pagar" ? dataBlock(code, p) : ""}
       ${stage === "pagar" ? tierBlock(p, stage) : ""}
       ${stage === "publicada" ? html`<section class="keep keep--done" id="publicada"><h2>¡Vuestra web ya está en internet!</h2>
@@ -200,6 +201,7 @@ function show(code, p, payments, poll) {
         ${changesBlock(p, paid, latest)}` : ""}
       ${stage === "revisar" || stage === "aprobada" ? dataBlock(code, p) : ""}
       ${stage === "revisar" ? exampleBlock(p) : ""}
+      ${stage === "revisar" ? extrasBlock(p) : ""}
       ${stage === "revisar" ? tierBlock(p, stage) : ""}
 
       <div class="track__grid">
@@ -509,6 +511,29 @@ function exampleBlock(p, side = false) {
   </section>`;
 }
 
+// «Precio de Navidad» hasta Reyes; después, «Precio especial» (Luis, 15-16/12/2026).
+function launchTag(now = new Date()) {
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7) ? "Precio de Navidad" : "Precio especial";
+}
+
+// Extras (invitación con QR, dominio propio, segundo idioma, entrega en 24 h): hasta que pagan, los
+// añaden o quitan aquí. El precio lo pone el servidor (tabla products). Pagado, no sale.
+function extrasBlock(p) {
+  const x = p.extras;
+  const options = x?.options || [];
+  if (!x?.editable || !options.length) return "";
+  const eur = (c) => (c % 100 ? fmtMoney(c) : `${c / 100} €`);
+  const on = options.filter((o) => o.on).length;
+  return html`<section class="extras" id="extras" aria-labelledby="extras-t">
+    <h2 id="extras-t">${on ? "Vuestros extras" : "¿Algún extra?"}</h2>
+    <p class="small muted">Opcionales. Se suman a lo que pagáis al final, y podéis quitarlos hasta entonces.</p>
+    <div class="extras__list">${options.map((o) => html`<label class="extra">
+      <input type="checkbox" data-extra="${o.code}" ${o.on ? "checked" : ""}>
+      <span class="extra__body"><b>${o.name}</b>${o.description ? html`<small>${o.description}</small>` : ""}</span>
+      <span class="extra__price">+${eur(o.price_cents)}</span></label>`)}</div>
+  </section>`;
+}
+
 function tierBlock(p, stage) {
   const t = p.tarifas;
   const options = t?.options || [];
@@ -525,7 +550,7 @@ function tierBlock(p, stage) {
       <span>No, queremos cambios: pasar a la ${back.name}</span><small>${tierPrice(back)} · ${roundsText(back.rounds).toLowerCase()}</small></button>` : ""}
     <div class="tiers__grid">${options.map((o) => html`<article class="tier${o.current ? " tier--current" : ""}">
       <h3>${o.name}${o.current ? html` <span class="tier__mine">La vuestra</span>` : ""}</h3>
-      <p class="tier__price">${tierPrice(o)}${o.launch ? html` <span class="launch-tag">Precio de lanzamiento</span>` : ""}</p>
+      <p class="tier__price">${tierPrice(o)}${o.launch ? html` <span class="launch-tag">${launchTag()}</span>` : ""}</p>
       <p class="tier__rounds">${roundsText(o.rounds)}</p>
       ${(o.includes || []).length ? html`<ul class="tier__list">${o.includes.slice(0, 3).map((x) => html`<li>${x}</li>`)}</ul>` : ""}
       ${o.current ? "" : o.blocked ? html`<p class="small muted">${why(o)}</p>`
@@ -541,7 +566,7 @@ function payBlock(code, p, payments, due, approved) {
   return html`<section class="pay" id="pago" aria-labelledby="pay-t">
     <div class="pay__head">
       <h2 id="pay-t">¡Es vuestra! Solo falta el pago</h2>
-      <p class="pay-box__amount">${fmtMoney(due)}${p.lanzamiento?.launch ? html` <span class="launch-tag">Precio de lanzamiento</span>` : ""}</p>
+      <p class="pay-box__amount">${fmtMoney(due)}${p.lanzamiento?.launch ? html` <span class="launch-tag">${launchTag()}</span>` : ""}</p>
       <p class="small muted">Cuando nos llegue, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos la factura.</p>
     </div>
     <div class="pay__ways">
@@ -759,6 +784,24 @@ function bind(code, p, latest, payments) {
       toast("No se ha podido guardar. Probad otra vez.", { error: true });
     }
   });
+  // Extras: se guarda al marcar o quitar cada uno (el pedido queda con los que estén marcados).
+  $$("[data-extra]").forEach((box) => box.addEventListener("change", async () => {
+    const all = $$("[data-extra]");
+    all.forEach((b) => { b.disabled = true; });
+    const codes = all.filter((b) => b.checked).map((b) => b.dataset.extra);
+    try {
+      const r = await api({ accion: "extras", c: code, extras: codes });
+      seg("seg_extras", { extra: box.dataset.extra, si: box.checked });
+      toast(`${box.checked ? "Añadido" : "Quitado"}. Ahora son ${fmtMoney(r.total_cents)}.`);
+      await start();
+      $("#extras")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (ex) {
+      box.checked = !box.checked;
+      all.forEach((b) => { b.disabled = false; });
+      toast(ex.code === "pagado" ? "Vuestro pedido ya está pagado: para añadir algo, escribidnos."
+        : ex.code === "demasiadas" ? "Demasiados intentos. Esperad unos minutos." : "No se ha podido guardar. Probad otra vez.", { error: true });
+    }
+  }));
   $("[data-back-review]")?.addEventListener("click", () => { ui.mode = "revisar"; show(code, p, payments, 0); $("#cambios")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
 
   // Cambiar de tarifa: Esencial, Completa o Atelier. A una con cambios, si ya dijeron «Me la quedo», vuelven a revisar.

@@ -1,4 +1,4 @@
-import { $, esc, session, friendlyError, faqItems } from "./util.js";
+import { $, esc, session, friendlyError, faqItems, fill } from "./util.js";
 import { fitScaled } from "./preview.js";
 import { loadStudio, makeCatalog, applyLivePrices, renderStyleCards, limitToTwoRows } from "./catalog.js";
 import { setupBuilder, openBuilder, closeBuilder } from "./builder.js";
@@ -12,6 +12,7 @@ import { setupGate, lockStage, gateOpen, toast } from "./gate.js";
 import { setupKeep, openKeep, closeKeep, keepOpen } from "./keep.js";
 import { setupAfter, openAfter, afterOpen, dudasOpen } from "./after.js";
 import { setupPricing, withoutPhotos } from "./pricing.js";
+import { extrasTotal } from "./extras.js";
 import { saveLead } from "./leads.js";
 import { startEntrance, revealOnScroll, scrollToHash } from "./entrance.js";
 import { watchViewport } from "./viewport.js";
@@ -158,16 +159,16 @@ async function start() {
       setupPricing.choose(state);
       document.querySelector(`#tiers [data-pick="${CSS.escape(tierId)}"]`)?.click();
     },
-    onReserve: async (contact, tier, { wedding, style, config }) => {
+    onReserve: async (contact, tier, { wedding, style, config }, extras = []) => {
       const [a, b] = wedding.couple;
       const { payload, seguimiento } = await saveLead({
         ...leadFromTrial({ ...wedding, ...contact }, style, saved ? "b-consent" : "k-consent"),
-        type: "reserva", tier: tier.id, wedding: withoutPhotos(config),
+        type: "reserva", tier: tier.id, wedding: withoutPhotos(config), ...(extras.length ? { extras } : {}),
         message: `Reservada desde «Me la quedo» (${tier.name}, estilo ${style.name}).`,
         name: `${a} y ${b}`,
       }, studio.contact);
-      conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] }, { eventId: payload.eventId });
-      track("reserva_desde_web", { tarifa: tier.id, estilo: style.id });
+      conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] + extrasTotal(studio, extras) }, { eventId: payload.eventId });
+      track("reserva_desde_web", { tarifa: tier.id, estilo: style.id, extras: extras.join(",") || "ninguno" });
       saved ||= contact;
       return seguimiento; // su página (si está la base de datos): keep.js les lleva allí
     },
@@ -352,6 +353,8 @@ async function start() {
 
   trackCookieBanner();
   renderAbout(studio.about);
+  renderRealWedding(studio.realWedding);
+  renderComparison(studio, () => startFromTop("frente_a_gratis"));
   renderTestimonials(studio.testimonials);
   renderFaq(faq);
   setupNudge(startFromTop);
@@ -411,6 +414,57 @@ function renderFaq(items) {
     <details class="faq__item"><summary>${esc(i.q)}</summary><p>${esc(i.a)}</p></details>`).join("");
   $("#preguntas").hidden = false;
   $("#faq-list").addEventListener("toggle", (e) => { if (e.target.open) track("faq_abierta", { pregunta: e.target.querySelector("summary").textContent.slice(0, 60) }); }, true);
+}
+
+// «¿Y una web gratis?» (studio.json > comparison): tabla de dos columnas, justo antes de las tarifas.
+// En el móvil cada fila es una tarjeta con las dos respuestas lado a lado (studio.css > .versus).
+function renderComparison(studio, onCta) {
+  const c = studio.comparison;
+  const el = $("#frente-a-gratis");
+  const rows = (c?.rows || []).filter((r) => r.label && r.ours && (r.needs !== "guarantee" || studio.guarantee?.enabled));
+  if (!rows.length) return;
+  const f = (t) => esc(fill(t, studio.legal));
+  const set = (key, value) => { const n = el.querySelector(`[data-versus="${key}"]`); if (n) { n.textContent = value || ""; n.hidden = !value; } };
+  ["eyebrow", "title", "intro", "cta", "note"].forEach((k) => set(k, c[k]));
+  const [free, ours] = c.columns || ["Web gratis", "WeddingWebs"];
+  el.querySelector(".versus__table").innerHTML = `
+    <div class="versus__row versus__row--head" role="row"><span role="columnheader"><span class="hp">Qué</span></span><span role="columnheader">${esc(free)}</span><span role="columnheader" class="versus__ours">${esc(ours)}</span></div>
+    ${rows.map((r) => `<div class="versus__row" role="row">
+      <span class="versus__label" role="rowheader">${f(r.label)}</span>
+      <span class="versus__free" role="cell" data-col="${esc(free)}">${f(r.free || "—")}</span>
+      <span class="versus__ours" role="cell" data-col="${esc(ours)}">${f(r.ours)}</span>
+    </div>`).join("")}`;
+  el.querySelector('[data-versus="cta"]')?.addEventListener("click", onCta);
+  el.hidden = false;
+  revealOnScroll(".versus__row");
+  // ¿Lo leen? Una vez por visita, cuando la tabla se ve entera.
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { track("frente_a_gratis", { accion: "visto" }); io.disconnect(); }
+    }, { threshold: 0.6 });
+    io.observe(el.querySelector(".versus__table"));
+  }
+}
+
+// Una boda real como ejemplo (studio.json > realWedding). Solo con enabled: true, que Luis pone
+// cuando la pareja ha dado su permiso por escrito. Sin imagen ni texto, no sale.
+function renderRealWedding(r) {
+  const el = $("#boda-real");
+  if (!r?.enabled || !r.title || !(r.image || r.text?.length)) return;
+  const set = (key, value) => { const n = el.querySelector(`[data-real="${key}"]`); if (n) n.textContent = value || ""; };
+  ["eyebrow", "title"].forEach((k) => set(k, r[k]));
+  el.querySelector('[data-real="text"]').innerHTML = (r.text || []).map((p) => `<p>${esc(p)}</p>`).join("");
+  if (r.quote) { set("quote", r.quote); el.querySelector(".real__quote").hidden = false; }
+  if (r.image) {
+    const fig = el.querySelector(".real__phone");
+    const img = fig.querySelector("img");
+    img.src = r.image; img.alt = r.imageAlt || "";
+    fig.hidden = false;
+  }
+  const a = el.querySelector('[data-real="link"]');
+  if (r.link) { a.href = r.link; a.textContent = r.linkText || "Ver su web"; a.hidden = false; a.addEventListener("click", () => track("boda_real", { accion: "abrir" })); }
+  el.hidden = false;
+  revealOnScroll(".real");
 }
 
 // «Quiénes somos» (studio.json > about). Sin datos, la sección no sale.
