@@ -165,6 +165,7 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
     payload.email && `Email: ${payload.email}`,
     payload.venue && `Lugar: ${payload.venue}`,
     payload.message && `Mensaje: ${payload.message}`,
+    payload.partner && `Les recomienda: ${payload.partner}`,
   ].filter(Boolean);
   const plainWa = payload.phone ? `https://wa.me/${waNumber(payload.phone)}` : "";
   const text = [

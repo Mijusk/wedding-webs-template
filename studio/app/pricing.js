@@ -3,6 +3,7 @@ import { saveLead, goToTracking } from "./leads.js";
 import { attribution } from "./attribution.js";
 import { conversion } from "./ads.js";
 import { validNif } from "../../lib/nif.js";
+import { getRef, setRef, wireRefField } from "./referral.js";
 
 const writeUs = (studio) => `escribidnos a ${studio.legal?.email || CONTACT_EMAIL}`;
 let chosen = null; // { config, style } de la web generada, si la hay
@@ -54,6 +55,7 @@ export function setupPricing({ studio, templateUrl }) {
       ? 'Pagáis con tarjeta o Bizum en la página segura de Stripe. Al terminar veréis vuestro pedido con un código, sin contraseña, y os llega la factura por email. Ver <a href="legal.html#condiciones" target="_blank">condiciones</a>.'
       : FINE_RESERVE;
   };
+  wireRefField($("#c-ref"), $("#c-ref-hint"));
   $("#c-invoice").addEventListener("change", (e) => { $("#c-billing").hidden = !e.target.checked; });
   let picked = false; // hasta que eligen una, ninguna tarjeta sale marcada
   const markTier = () => {
@@ -153,6 +155,8 @@ export function setupPricing({ studio, templateUrl }) {
       startNow: true, startNowText: $("#c-start-text").textContent.replace(/\s+/g, " ").trim(),
       attribution: attribution(), page: location.pathname,
     };
+    if (d.ref) setRef(d.ref);
+    body.ref = getRef() || undefined; // código de un profesional: su descuento entra antes de pagar
     btn.disabled = true; btn.textContent = "Preparando el pago…";
     try {
       const res = await fetch("/api/pedido", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });

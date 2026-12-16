@@ -14,9 +14,10 @@ import { notifyLead, writeLinkOk, waNumber } from "./_lib/avisos.js";
 import { firstMessage, trialWebData, validWhen } from "../lib/primer-mensaje.js";
 import { runEvent, unsubscribeEmail } from "./_lib/automatizaciones.js";
 import { sendMetaEvent } from "./_lib/meta.js";
+import { validRef } from "./_lib/profesionales.js";
 
 const FIELDS = ["type", "email", "name", "nameA", "nameB", "weddingDate", "venue", "city", "style", "photos", "tier",
-  "phone", "message", "wedding", "sections", "weddingWhen", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt"];
+  "phone", "message", "wedding", "sections", "weddingWhen", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt", "ref"];
 
 export default async function handler(req, res) {
   const q = queryOf(req);
@@ -55,6 +56,13 @@ export default async function handler(req, res) {
       p: payload, p_ip: ipRaw || null, p_user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
     });
     if (!r?.ok) return sendJson(res, 400, { ok: false, error: r?.error || "error" });
+    // Código de un profesional (enlace ?ref= o escrito al reservar): a su contacto, antes de crear el
+    // pedido, para que el pedido nazca con su descuento. Sin la migración del 16/12, se sigue.
+    if (validRef(payload.ref)) {
+      const p = await rpc("api_partner_attach", { p_code: payload.ref, p_lead_id: r.lead_id })
+        .catch((e) => { console.error("código profesional", e.message); return null; });
+      payload.partner = p?.ok ? `${p.name || p.code} (código ${p.code})` : `código «${payload.ref}» (no existe)`;
+    }
     // «¿Para cuándo es la boda?» (studio/app/after.js): llega en un segundo envío, justo después del móvil.
     if (validWhen(payload.weddingWhen)) {
       await rpc("api_lead_when", { p_lead_id: r.lead_id, p_when: payload.weddingWhen })

@@ -1104,3 +1104,19 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
   .dudas { place-items: end center; padding: 8px; }
   .dudas__card { max-height: 88%; }
 }
+
+/* Código de un profesional (referral.js): barra de arriba y campo al reservar */
+.ref-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 44px 9px 16px; position: relative;
+  background: var(--accent-soft); color: var(--ink); font-size: 14.5px; line-height: 1.4; text-align: center; }
+.ref-bar b { color: var(--accent); font-weight: 600; }
+.ref-bar__close { position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; border: 0; background: none;
+  font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.ref-hint { font-size: 13px; color: var(--accent); min-height: 0; margin-top: 4px; }
+.ref-hint:empty { display: none; }
+.ref-hint.is-bad { color: var(--error); }
+.keep__ref { text-align: left; font-size: 13.5px; }
+.keep__ref summary { cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.keep__ref summary::-webkit-details-marker { display: none; }
+.keep__ref[open] summary { margin-bottom: 8px; }
+.keep__ref input { text-transform: uppercase; }
+#c-ref { text-transform: uppercase; }

@@ -301,3 +301,8 @@
 .example__check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
 .example__what summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14.5px; }
 .example__what ul { margin: 8px 0 6px; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.45; }
+
+/* Código de un profesional antes de pagar */
+.ref-form { margin-top: 12px; display: grid; gap: 6px; }
+.ref-form__row { display: flex; gap: 8px; }
+.ref-form__row input { flex: 1; min-width: 0; text-transform: uppercase; font: inherit; padding: 8px 10px; border: 1px solid var(--line, #ddd6d6); border-radius: 8px; }

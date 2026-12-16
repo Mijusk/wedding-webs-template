@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tarjetas con QR · WeddingWebs</title>
+<link rel="icon" href="/studio/icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/studio/fonts/fonts.css">
+<style>
+  /* Tarjetas para imprimir en A4: 10 tarjetas de visita (85 × 55 mm) con el QR del profesional.
+     /profesionales/tarjeta.html?ref=CODIGO&n=Nombre   ·   sin ref: tarjeta genérica de WeddingWebs.
+     &formato=mesa: una tarjeta grande (A6 doblada) para dejar en la mesa de la oficina. */
+  :root { --ink: #1f1a24; --muted: #675f6d; --accent: #7d2a4b; --soft: #f1e3e8; --bg: #f6f4f1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hanken Grotesk", system-ui, sans-serif; color: var(--ink); background: #e9e5e1; }
+  .bar { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 12px; background: #fff; border-bottom: 1px solid #ddd; font-size: 14px; }
+  .bar button, .bar a { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 9px 18px; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
+  .bar a { background: #fff; color: var(--ink); border: 1px solid #ccc; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; padding: 11mm 15mm; display: grid; grid-template-columns: repeat(2, 85mm); grid-auto-rows: 55mm; gap: 0; justify-content: center; align-content: start; }
+  .card { border: .2mm dashed #cfc8c8; padding: 5mm 5mm 4.5mm 6mm; display: grid; grid-template-columns: 1fr 27mm; gap: 3.5mm; align-items: center; overflow: hidden; background: var(--bg); }
+  .brand { font-family: "Gloock", Georgia, serif; font-size: 13pt; line-height: 1; }
+  .brand small { font-family: "Hanken Grotesk", sans-serif; font-size: 6.5pt; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-left: 1.5mm; }
+  .title { font-family: "Gloock", Georgia, serif; font-size: 12.5pt; line-height: 1.12; margin: 2.6mm 0 1.8mm; }
+  .text { font-size: 7.2pt; line-height: 1.35; color: var(--muted); margin: 0; }
+  .perk { margin-top: 2.2mm; display: inline-block; font-size: 7.4pt; font-weight: 700; color: var(--accent); background: var(--soft); border-radius: 99px; padding: .8mm 2.4mm; }
+  .qr { width: 27mm; height: 27mm; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .code { font-size: 6.4pt; text-align: center; letter-spacing: .06em; color: var(--muted); margin-top: 1mm; }
+  .from { font-size: 6.6pt; color: var(--muted); margin-top: 1.6mm; }
+  /* Formato mesa: A6 apaisado, para doblar y dejar de pie */
+  .sheet--mesa { grid-template-columns: 148mm; grid-auto-rows: 105mm; padding-top: 20mm; }
+  .sheet--mesa .card { grid-template-columns: 1fr 48mm; padding: 10mm 10mm 10mm 12mm; gap: 8mm; }
+  .sheet--mesa .brand { font-size: 20pt; }
+  .sheet--mesa .title { font-size: 22pt; margin: 5mm 0 3mm; }
+  .sheet--mesa .text { font-size: 11pt; }
+  .sheet--mesa .perk { font-size: 11pt; padding: 1.5mm 4mm; margin-top: 4mm; }
+  .sheet--mesa .qr { width: 48mm; height: 48mm; }
+  .sheet--mesa .code { font-size: 9pt; }
+  .sheet--mesa .from { font-size: 10pt; margin-top: 3mm; }
+  /* Se dobla por la línea del medio: la de arriba va del revés para que las dos caras se lean de pie. */
+  .sheet--mesa .card:first-child { transform: rotate(180deg); }
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .sheet { margin: 0; box-shadow: none; }
+    .card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span id="what">Tarjetas de WeddingWebs</span>
+  <button type="button" onclick="print()">Imprimir o guardar en PDF</button>
+  <a id="other" href="#">Formato mesa</a>
+</div>
+<main class="sheet" id="sheet"></main>
+<script type="module">
+  import { qrSvg } from "/lib/qr.js";
+  const q = new URLSearchParams(location.search);
+  const code = (q.get("ref") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+  const name = (q.get("n") || "").slice(0, 60);
+  const mesa = q.get("formato") === "mesa";
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const site = "https://www.weddingwebstudio.es";
+  const link = code
+    ? `${site}/studio/?ref=${code}` // corto: el QR sale con menos puntos y se lee mejor impreso
+    : `${site}/studio/?utm_source=tarjeta`;
+
+  document.getElementById("what").textContent = (code ? `Tarjetas con el código ${code}${name ? ` (${name})` : ""}` : "Tarjetas de WeddingWebs (sin código)")
+    + (mesa ? " · dobla la hoja por la línea del medio y déjala de pie" : " · corta por las líneas");
+  const other = new URL(location.href);
+  if (mesa) other.searchParams.delete("formato"); else other.searchParams.set("formato", "mesa");
+  const otherLink = document.getElementById("other");
+  otherLink.href = other.pathname + other.search;
+  otherLink.textContent = mesa ? "Tarjetas de visita (10 por hoja)" : "Formato mesa (A6)";
+
+  // La ventaja del código, de la base de datos (si no responde, la de siempre: 10 € menos).
+  let perk = code ? "10 € menos con este código" : "";
+  if (code) {
+    try {
+      const r = await (await fetch(`/api/productos?ref=${code}`)).json();
+      const v = r?.ventaja;
+      if (v?.kind === "incluida") perk = `Web ${v.tier_name} incluida con este código`;
+      else if (v?.kind === "descuento" && v.discount_cents) perk = `${(v.discount_cents / 100).toLocaleString("es-ES")} € menos con este código`;
+    } catch { /* sin conexión: se queda la de siempre */ }
+  }
+
+  const card = `<article class="card">
+    <div>
+      <div class="brand">WeddingWebs<small>studio</small></div>
+      <p class="title">Vuestra web de boda, lista en 3 días.</p>
+      <p class="text">Confirmaciones, cómo llegar y el programa del día, en el móvil de cada invitado. Escanead y probadla con vuestros nombres.</p>
+      ${perk ? `<span class="perk">${esc(perk)}</span>` : ""}
+      ${name ? `<p class="from">Os la recomienda ${esc(name)}</p>` : ""}
+    </div>
+    <div><div class="qr">${qrSvg(link, { margin: 0, color: "#1f1a24", background: "transparent" })}</div>
+      <p class="code">${code ? `CÓDIGO ${esc(code)}` : "weddingwebstudio.es"}</p></div>
+  </article>`;
+  const sheet = document.getElementById("sheet");
+  sheet.classList.toggle("sheet--mesa", mesa);
+  sheet.innerHTML = card.repeat(mesa ? 2 : 10);
+</script>
+</body>
+</html>

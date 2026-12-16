@@ -19,6 +19,8 @@ const ROUTES = [
   [/^\/bodas\/nueva$/, "nueva-boda", "Nueva boda"],
   [/^\/bodas\/(?<id>[0-9a-f-]{36})$/, "boda", "Boda"],
   [/^\/importar$/, "importar", "Importar"],
+  [/^\/profesionales$/, "profesionales", "Profesionales"],
+  [/^\/profesionales\/(?<id>[0-9a-f-]{36})$/, "profesionales", "Profesional"],
   [/^\/facturas$/, "facturas", "Facturas"],
   [/^\/automatizaciones$/, "automatizaciones", "Automatizaciones"],
   [/^\/registro$/, "registro", "Registro"],
@@ -27,7 +29,7 @@ const ROUTES = [
 
 const NAV = [
   ["/", "Inicio", icons.home], ["/leads", "Contactos", icons.leads], ["/tareas", "Tareas", icons.tasks],
-  ["/clientes", "Clientes"], ["/bodas", "Bodas", icons.weddings], ["/facturas", "Facturas"], ["/automatizaciones", "Automatizaciones"], ["/registro", "Registro"], ["/importar", "Importar"], ["/ajustes", "Ajustes"],
+  ["/clientes", "Clientes"], ["/bodas", "Bodas", icons.weddings], ["/profesionales", "Profesionales"], ["/facturas", "Facturas"], ["/automatizaciones", "Automatizaciones"], ["/registro", "Registro"], ["/importar", "Importar"], ["/ajustes", "Ajustes"],
 ];
 
 export const go = (path) => { location.hash = `#${path}`; };
@@ -183,7 +185,7 @@ function renderShell() {
     if (e.target.closest("[data-logout]")) { await supa.signOut(); }
     if (e.target.closest("[data-more]")) {
       const dlg = showDialog(html`<div class="dlg"><h2>Más</h2><nav class="sheet-menu">
-        <a href="#/clientes">Clientes</a><a href="#/importar">Importar de la hoja de Google</a>
+        <a href="#/clientes">Clientes</a><a href="#/profesionales">Profesionales</a><a href="#/importar">Importar de la hoja de Google</a>
         ${["owner", "admin"].includes(staff.role) ? html`<a href="#/facturas">Facturas</a><a href="#/automatizaciones">Automatizaciones</a><a href="#/registro">Registro de visitas</a><a href="#/ajustes">Ajustes</a>` : ""}
         <button type="button" data-logout>Salir</button></nav>
         <div class="dlg__actions"><button class="btn" data-close type="button">Cerrar</button></div></div>`);
