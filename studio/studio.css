@@ -792,6 +792,16 @@ body.has-nudge { padding-bottom: 64px; }
 .photos--small .photos__item .first { display: none; }
 .photos--small .photos__add span { font-size: 18px; }
 .edit-panel__hint { font-size: 12px; }
+/* Desde el anuncio, con «Lucía y Marcos» de fondo: los dos nombres, a la vista y latiendo un poco. */
+#edit-form.is-sample :is(#e-name-a, #e-name-b) { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(125 42 75 / .12); }
+#edit-form.is-sample :is(#e-name-a, #e-name-b):placeholder-shown:not(:focus) { animation: name-pulse 2.2s ease-in-out .6s 3; }
+#edit-form.is-sample :is(#e-name-a, #e-name-b)::placeholder { color: var(--muted); opacity: .75; }
+/* …y solo los nombres y «Listo»: el panel pequeño, para que se vea su web (fecha, lugar y fotos,
+   la próxima vez que lo abran con «Editar datos»). */
+#edit-form.is-sample .edit-panel__row:not(:first-child), #edit-form.is-sample #edit-photos, .edit-panel:has(.is-sample) .edit-panel__hint { display: none; }
+#edit-form.is-sample .edit-panel__foot #edit-done { flex: 1; min-height: 44px; }
+@keyframes name-pulse { 50% { box-shadow: 0 0 0 6px rgb(125 42 75 / .2); } }
+@media (prefers-reduced-motion: reduce) { #edit-form.is-sample :is(#e-name-a, #e-name-b) { animation: none; } }
 @media (max-width: 560px) {
   /* En el móvil, una hoja abajo que se queda siempre encima del teclado (--vv-h, de viewport.js);
      la web, en lo que queda arriba, va a la parte que están cambiando. */
@@ -1002,11 +1012,20 @@ body.has-nudge { padding-bottom: 64px; }
 }
 @media (min-width: 761px) { .qz { max-width: 980px; } .quiz__head { max-width: 980px; } }
 @media (max-width: 560px) { .keep:has(#keep-contact:not([hidden])) .keep-tier small { display: none; } }
-/* Aviso de cookies más bajito en el móvil: tapaba media portada (mismos botones y textos). */
+/* Aviso de cookies en el móvil: una franja fina pegada abajo, de lado a lado (3/12/2026, Luis:
+   «queda feo, que ocupe menos»). Texto en dos líneas y los tres botones iguales (AEPD) en fila. */
 @media (max-width: 560px) {
-  .cookies { gap: 8px; padding: 10px 12px; font-size: 11.5px; line-height: 1.3; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .cookies__title { display: none; } /* 2/12/2026: igual que al llegar de un anuncio; aún tapaba el móvil de la portada */
-  .cookies__btn { min-height: 34px; font-size: 13px; padding: 6px 8px; }
+  .cookies { left: 0; right: 0; bottom: 0; width: auto; gap: 7px; padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: 0 -8px 28px var(--shadow); font-size: 11.5px; line-height: 1.3; }
+  .cookies__title { display: none; }
+  .cookies__actions { gap: 6px; }
+  .cookies__btn { min-height: 32px; font-size: 13px; padding: 4px 8px; }
+}
+/* En pantallas grandes, más discreto también: sin título y más estrecho. */
+@media (min-width: 561px) {
+  .cookies { width: min(380px, calc(100vw - 32px)); gap: 10px; padding: 14px 16px; font-size: 13px; }
+  .cookies__title { display: none; }
+  .cookies__btn { min-height: 36px; font-size: 13.5px; }
 }
 /* Portada: si falta un nombre al pulsar, la caja tiembla un poco y el texto de encima lo dice */
 .quick.is-missing .quick__row { animation: quick-shake .45s cubic-bezier(.36, .07, .19, .97); border-color: var(--accent); }
