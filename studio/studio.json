@@ -1325,6 +1325,7 @@
   },
   "demoPhotos": {
     "folder": "demo/",
+    "light": "ligera/",
     "files": [
       "foto-01.jpg",
       "foto-02.jpg",

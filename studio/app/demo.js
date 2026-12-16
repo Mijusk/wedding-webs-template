@@ -1,9 +1,17 @@
 // Fotos de ejemplo (studio/demo/, lista en studio.json > demoPhotos). Están en el propio
 // repositorio, así que no se comprueba una a una por la red: se usan las de la lista.
-export function demoPhotoUrls({ folder, files } = {}) {
+// En el móvil, las versiones ligeras (studio.json > demoPhotos.light: WebP de 1080 px, un tercio
+// del peso): son las primeras fotos que se descargan al llegar de un anuncio y frenaban la entrada.
+const small = () => matchMedia("(max-width: 700px)").matches;
+export function demoPhotoUrls({ folder, files, light } = {}) {
   if (!files?.length) return [];
-  return files.map((f) => new URL(folder + f, location.href).href);
+  const lite = Boolean(light) && small();
+  return files.map((f) => new URL(folder + (lite ? light + f.replace(/\.jpe?g$/i, ".webp") : f), location.href).href);
 }
+
+// Una foto de ejemplo suelta (las del juego, «demo/foto-06.jpg»): en el móvil, su versión ligera.
+export const lightDemoPhoto = (src, light = "ligera/") =>
+  small() && /^demo\/foto-\d+\.jpe?g$/i.test(src || "") ? src.replace(/^demo\//, `demo/${light}`).replace(/\.jpe?g$/i, ".webp") : src;
 
 // Pone las fotos de ejemplo en el config de demo de cada plantilla:
 // portada, galería (Clásica) y capítulos de la historia (Editorial).
