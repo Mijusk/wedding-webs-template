@@ -32,7 +32,7 @@ export function setupKeep(context) {
   const syncPay = () => {
     const t = tierOf();
     $("#keep-pay").hidden = !t?.checkout;
-    if (t?.checkout) $("#keep-pay").textContent = `Prefiero pagar ya los ${priceLabel(t.price, currency)} (tarjeta o Bizum)`;
+    if (t?.checkout) $("#keep-pay").textContent = `Prefiero pagar ya los ${priceLabel(t.price, currency)} (con tarjeta)`;
   };
   setupKeep.refresh = () => { const v = form.elements.tier?.value; paint(); if (v) form.elements.tier.value = v; syncPay(); };
   paint();

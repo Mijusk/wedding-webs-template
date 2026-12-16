@@ -1,5 +1,6 @@
 // Textos de los emails que manda la web a las parejas y a sus invitados.
 // Texto plano + un HTML sencillo (se ve bien en cualquier cliente de correo).
+import { CONDITIONS_VERSION } from "../../lib/condiciones.js";
 import { esc, emailHtml, fill } from "../../lib/email.js";
 
 const html = (paragraphs, button) => emailHtml(paragraphs, button);
@@ -57,6 +58,7 @@ export function digestEmail({ couple, nuevas, stats, link }) {
   };
 }
 
+const CONDITIONS_DATE = new Date(`${CONDITIONS_VERSION}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const eur = (cents) => `${(cents / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const longDate = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : "");
 
@@ -71,7 +73,9 @@ export function paymentEmail({ names, number, plan, amountCents, promised, track
     `En vuestra página de seguimiento veréis cómo va, las propuestas que os mandemos y podréis pedir cambios. Vuestro código es ${code}; no hace falta contraseña.`,
     ...extraParagraphs,
     invoiceNumber ? `Os adjuntamos la factura ${invoiceNumber}.` : "La factura os llegará en un email aparte.",
-    `Las condiciones de contratación, por si las queréis guardar: ${conditionsUrl}`,
+    // Lo esencial, en el propio email: un enlace a una web que puede cambiar no es «soporte duradero».
+    `Lo esencial de lo que habéis aceptado (condiciones del ${CONDITIONS_DATE}): precio final con IVA incluido y pago único. Nos pedisteis empezar ya: podéis desistir en los 14 días naturales siguientes al pago escribiéndonos (basta con contestar a este email), y os devolvemos lo pagado menos la parte proporcional del trabajo hecho; cuando os entregamos la web terminada, ya no se puede desistir. Aparte, si la primera versión no os gusta, la garantía os devuelve el importe completo en sus condiciones.`,
+    `Las condiciones completas, por si las queréis guardar: ${conditionsUrl}`,
   ].filter(Boolean);
   return {
     subject: `Pago recibido · pedido ${number}`,

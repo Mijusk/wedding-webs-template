@@ -4,6 +4,7 @@ import { html, raw, render, $, $$, toast, fmtDate, fmtDateLong, fmtMoney } from 
 import { dataBlock, todoBlock, bindData, prepareData, withCoupleData } from "/seguimiento/datos.js";
 import { setupConsent, openCookieSettings, allowed, onConsentChange } from "/studio/app/consent.js";
 import { initRegistro, logEvent, hideWords, scanSections } from "/studio/app/registro.js";
+import { PAY_CONSENT_TEXT } from "/lib/condiciones.js";
 
 // Qué tocan en su página (solo con la analítica aceptada): ver track() más abajo y docs/REGISTRO.md.
 const DETAIL = true;
@@ -118,7 +119,7 @@ const sectionName = (id) => catalog?.sections?.list?.[id]?.name || null;
 // tarifa (lo controla la base de datos). La web no se publica hasta que pagan.
 // Arriba a la derecha, siempre: su web en pequeño, «Compartir» y «Escribidnos».
 
-const ui = { view: null, device: "movil", picked: null, mode: "revisar" };
+const ui = { view: null, device: "movil", picked: null, mode: "revisar", accepted: false };
 let previews = [];
 let keepWatch = null;
 const isPaidStatus = (s) => ["pagado", "en_produccion", "entregado"].includes(s);
@@ -181,6 +182,7 @@ function show(code, p, payments, poll) {
       ${pago === "ok" && paid ? html`<p class="notice notice--ok" role="status">¡Pago recibido! Os hemos mandado un email con la confirmación${p.invoices.length ? " y la factura" : ""}.</p>` : ""}
       ${waiting ? html`<p class="notice" role="status">${poll < 20 ? "Estamos confirmando el pago con el banco… (unos segundos)" : "El pago aún no nos ha llegado. Si en unos minutos no se actualiza, escribidnos."}</p>` : ""}
       ${pago === "cancelado" && !paid ? html`<p class="notice" role="status">No se ha completado el pago. Podéis intentarlo otra vez cuando queráis.</p>` : ""}
+      ${pago === "condiciones" && !paid ? html`<p class="notice" role="status">Para pagar, marcad antes la casilla de las condiciones, justo encima del botón.</p>` : ""}
       ${closed ? html`<p class="notice">Este pedido está ${p.status === "reembolsado" ? "devuelto" : "cancelado"}. Si es un error, escribidnos.</p>` : ""}
       ${stage !== "cerrado" && stage !== "publicada" ? todoBlock(p) : ""}
 
@@ -534,6 +536,15 @@ function tierBlock(p, stage) {
   </section>`;
 }
 
+// La casilla de las condiciones, encima de las formas de pago: sin marcarla no se puede pagar con Stripe
+// ni avisar de un Bizum o una transferencia (TRLGDCU art. 98 y 103 a): aceptan y piden empezar ya).
+function acceptBox() {
+  const [before, after] = PAY_CONSENT_TEXT.split("condiciones de contratación");
+  return html`<label class="pay__accept"><input type="checkbox" data-accept ${ui.accepted ? "checked" : ""}>
+    <span>${before}<a href="/studio/legal.html#condiciones" target="_blank" rel="noopener">condiciones de contratación</a>${after}</span></label>
+    <p class="pay__accept-error" data-accept-error role="alert" hidden>Marcad antes esta casilla para pagar.</p>`;
+}
+
 function payBlock(code, p, payments, due, approved) {
   const m = p.manual_payment || {};
   const told = (p.requests || []).find((r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message) && r.status === "pendiente");
@@ -544,8 +555,9 @@ function payBlock(code, p, payments, due, approved) {
       <p class="pay-box__amount">${fmtMoney(due)}${p.lanzamiento?.launch ? html` <span class="launch-tag">Precio de lanzamiento</span>` : ""}</p>
       <p class="small muted">Cuando nos llegue, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos la factura.</p>
     </div>
+    ${payments || m.bizum || m.iban ? acceptBox() : ""}
     <div class="pay__ways">
-      ${payments ? html`<div class="pay__way"><h3>Con tarjeta o Bizum</h3>
+      ${payments ? html`<div class="pay__way"><h3>Con tarjeta</h3>
         <a class="btn btn--primary" href="/api/pedido?c=${code}&amp;pagar=1" data-pay>Pagar ${fmtMoney(due)}</a>
         <p class="fine">Pago seguro con Stripe. Al terminar volveréis aquí.</p></div>` : ""}
       ${m.bizum ? html`<div class="pay__way"><h3>Bizum</h3>
@@ -794,11 +806,25 @@ function bind(code, p, latest, payments) {
     }
   }));
 
+  // La casilla de las condiciones: sin ella no se va a pagar ni se avisa de un pago.
+  $("[data-accept]")?.addEventListener("change", (e) => { ui.accepted = e.target.checked; if (ui.accepted) $("[data-accept-error]").hidden = true; });
+  const needsAccept = (e) => {
+    if ($("[data-accept]")?.checked) return false;
+    e.preventDefault();
+    $("[data-accept-error]").hidden = false;
+    $("[data-accept]").focus();
+    return true;
+  };
+  $("[data-pay]")?.addEventListener("click", (e) => {
+    if (needsAccept(e)) return;
+    e.currentTarget.href = `/api/pedido?c=${code}&pagar=1&acepto=1`;
+  });
   $("[data-paid-manual]")?.addEventListener("click", async (e) => {
+    if (needsAccept(e)) return;
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
-      await api({ accion: "cambio", c: code, tipo: "consulta", mensaje: `Ya hemos pagado por Bizum o transferencia (pedido ${p.number}).`, propuesta: null });
+      await api({ accion: "cambio", c: code, tipo: "consulta", mensaje: `Ya hemos pagado por Bizum o transferencia (pedido ${p.number}). ${PAY_CONSENT_TEXT}`, propuesta: null });
       seg("seg_dicen_pagado");
       toast("¡Gracias! En cuanto lo veamos, os llega la factura.");
       start();

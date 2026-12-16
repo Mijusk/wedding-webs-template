@@ -1221,8 +1221,13 @@
   },
   "_testimonialsNota": "Testimonios reales de parejas, cada uno { \"name\": \"Lucía y Martín\", \"text\": \"…\", \"photo\": \"testimonios/lucia-martin.jpg\" (opcional, relativa a studio/) }. Lista vacía = la sección no sale.",
   "testimonials": [],
+  "payments": {
+    "_nota": "Cómo se puede pagar, para el hueco {payWays} de faq y dudas. withCard sale cuando Stripe está activo (STRIPE_SECRET_KEY en Vercel); si no, withoutCard. Cuando Stripe os apruebe Bizum, pon «Con tarjeta o Bizum en la página segura de Stripe, o por transferencia.»",
+    "withCard": "Con tarjeta en la página segura de Stripe, o por Bizum o transferencia.",
+    "withoutCard": "Por Bizum o transferencia."
+  },
   "faq": {
-    "_nota": "Preguntas frecuentes (antes del pie y en los datos para buscadores). Huecos: {onlineMonths}, {deliveryDays}, {guestDataMonths} (de legal), {guarantee} (las condiciones de guarantee; con needs: \"guarantee\" la pregunta solo sale si la garantía está activa) y {rounds} (rondas de cada tarifa). Solo lo que ya dice legal.html.",
+    "_nota": "Preguntas frecuentes (antes del pie y en los datos para buscadores). Huecos: {onlineMonths}, {deliveryDays}, {guestDataMonths} (de legal), {guarantee} (las condiciones de guarantee; con needs: \"guarantee\" la pregunta solo sale si la garantía está activa), {rounds} (rondas de cada tarifa) y {payWays} (formas de pago, de payments: con tarjeta solo si Stripe está activo). Solo lo que ya dice legal.html.",
     "items": [
       {
         "q": "¿Cuánto tiempo sigue online la web?",
@@ -1246,7 +1251,7 @@
       },
       {
         "q": "¿Cómo se paga?",
-        "a": "Un pago único, con el precio final e IVA incluido, sin cuotas ni permanencia. Con tarjeta o Bizum (a través de Stripe) o por transferencia."
+        "a": "Un pago único, con el precio final e IVA incluido, sin cuotas ni permanencia. Se paga al final, cuando veáis vuestra web y os guste. {payWays}"
       },
       {
         "q": "¿Y si la primera versión no nos gusta?",
@@ -1286,7 +1291,7 @@
     "items": [
       {
         "q": "¿Cuándo y cómo se paga?",
-        "a": "Al final, cuando veáis vuestra web terminada y os guste. Por Bizum o transferencia, en un solo pago."
+        "a": "Al final, cuando veáis vuestra web terminada y os guste, en un solo pago. {payWays}"
       },
       {
         "q": "¿Y si no nos convence?",
@@ -1326,10 +1331,13 @@
     ]
   },
   "legal": {
-    "_nota": "Datos del titular para el aviso legal (obligatorios por la LSSI). Lo vacío sale como 'pendiente', salvo NIF y domicilio, que si están vacíos no se muestran.",
+    "_nota": "Datos del titular para el aviso legal (obligatorios por la LSSI). Lo vacío sale como 'pendiente', salvo ownerType, NIF, domicilio, teléfono y actividad, que si están vacíos no se muestran. EL 4 DE ENERO DE 2027 (alta de autónomo): rellena ownerType («trabajador autónomo»), nif y address (el domicilio de la actividad que pongas en el 036). Guía: docs/ALTA-AUTONOMO.md.",
     "owner": "Luis Ochoteco",
+    "ownerType": "",
     "nif": "",
     "address": "",
+    "phone": "",
+    "activity": "Diseño y alojamiento de webs de boda",
     "email": "weddingwebstudios@gmail.com",
     "deliveryDays": 3,
     "onlineMonths": 12,
