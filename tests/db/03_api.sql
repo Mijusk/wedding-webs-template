@@ -76,7 +76,7 @@ begin
   assert not public.api_hit_rate_limit('prueba:ip1', 2, 60), 'FALLO: la 3.ª debería bloquearse';
   raise notice 'OK límite de peticiones';
 
-  assert jsonb_array_length(public.api_products()) = 3, 'FALLO: tarifas';
+  assert (select count(*) from jsonb_array_elements(public.api_products()) x where x ->> 'kind' = 'plan') = 3, 'FALLO: tarifas';
   assert (public.api_products() -> 0 ->> 'price_cents')::int = 7900, 'FALLO: precio de Tal cual';
   raise notice 'OK tarifas desde la base de datos';
 end $$;

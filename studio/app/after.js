@@ -1,4 +1,4 @@
-import { $, esc } from "./util.js";
+import { $, esc, launchLabel, longDay } from "./util.js";
 import { isNight, monthChoices } from "../../lib/primer-mensaje.js";
 
 // Justo después de dejar el móvil (panel de expertos del 13/12/2026: los 8 contactos de Meta de
@@ -107,7 +107,7 @@ function renderDudas() {
   $("#dudas-write").hidden = !ctx.writeUrl("x");
 }
 
-// Huecos: {prices} (precios de ahora, con el de lanzamiento si hay plazas), {deliveryDays},
+// Huecos: {prices} (precios de ahora, con el de Navidad si hay plazas), {deliveryDays},
 // {guaranteeDays}. Los precios llegan de la base de datos después de pintar: se rellenan al abrir.
 function fillDuda(text) {
   const s = ctx.studio;
@@ -115,14 +115,15 @@ function fillDuda(text) {
   const tiers = s.pricing?.tiers || [];
   const price = (t) => (t.price?.[1] == null ? `desde ${t.price?.[0]} ${cur}` : `${t.price[0]} ${cur}`);
   const prices = tiers.map((t) => `${t.name}, ${price(t)}`).join("; ");
-  const launch = tiers.some((t) => t.launch) ? " (precio de lanzamiento para las primeras parejas)" : "";
+  const hasta = longDay(s.launch?.hasta);
+  const launch = tiers.some((t) => t.launch) ? ` (${launchLabel(s).toLowerCase()}${hasta ? `, hasta el ${hasta}` : ""})` : "";
   return fill(text, {
     prices: `${prices}${launch}`, deliveryDays: s.legal?.deliveryDays ?? 3, guaranteeDays: s.guarantee?.days ?? 7,
   });
 }
 
 export function openDudas(from = "") {
-  // Los precios pueden haber cambiado (lanzamiento): se vuelven a escribir.
+  // Los precios pueden haber cambiado (precio de Navidad): se vuelven a escribir.
   const d = ctx.studio.dudas || {};
   const items = (d.items || []).filter((i) => i.q && i.a && (i.needs !== "guarantee" || ctx.studio.guarantee?.enabled));
   $("#dudas-list").querySelectorAll("p").forEach((p, n) => { if (items[n]) p.textContent = fillDuda(items[n].a); });
