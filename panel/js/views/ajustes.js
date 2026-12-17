@@ -12,6 +12,7 @@ export default async function ajustes(ctx) {
     db.select("staff", { select: "*", order: "created_at" }),
   ]);
   const get = (k) => settings.find((s) => s.key === k)?.value || {};
+  const av = get("avisos");
   const v = get("vendedor"), p = get("plazos"), rv = get("resenas"), cm = get("cobro_manual");
   const sellerDone = v.nombre && v.nif && v.direccion;
 
@@ -96,8 +97,11 @@ export default async function ajustes(ctx) {
 
         <section class="panel-block">
           <h2>Avisos de parejas nuevas</h2>
-          <p class="small muted" style="margin-bottom:10px">Cada pareja que deja su móvil o reserva te avisa al momento: email a las direcciones de <code>NOTIFY_EMAIL</code> en Vercel (pon varias separadas por comas, p. ej. también la que miras en el móvil) y, si lo configuras, Telegram con sonido. Pruébalo: te llega un aviso de mentira.</p>
-          <div class="btn-row"><button class="btn" type="button" data-test-alert>Mandarme un aviso de prueba</button></div>
+          <p class="small muted" style="margin-bottom:10px">Cada pareja que deja su móvil o reserva te avisa al momento por email (y por Telegram, si lo configuras). Pon aquí los correos que miras en el móvil; se suman al de Vercel (<code>NOTIFY_EMAIL</code>).</p>
+          <form class="form" data-alert-emails>
+            <div class="field"><label for="av-e">Mandar los avisos también a</label><input id="av-e" name="emails" type="text" inputmode="email" placeholder="tu@gmail.com, otro@gmail.com" value="${(av.emails || []).join(", ")}"></div>
+            <div class="btn-row"><button class="btn" type="submit">Guardar</button><button class="btn btn--quiet" type="button" data-test-alert>Mandarme un aviso de prueba</button></div>
+          </form>
           <div class="small" data-test-alert-out style="margin-top:10px"></div>
         </section>
 
@@ -180,6 +184,19 @@ export default async function ajustes(ctx) {
         });
       }
       toast("Tarifas guardadas. El escaparate las mostrará en unos minutos.");
+      ajustes(ctx);
+    } catch (ex) { fail(ex); }
+  });
+  $("[data-alert-emails]", el).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = String(new FormData(e.target).get("emails") || "");
+    const emails = [...new Set(raw.split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    const bad = emails.filter((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    if (bad.length) return toast(`No parece un email: ${bad.join(", ")}`, { error: true });
+    try {
+      const rows = await saveSetting("avisos", { ...av, emails });
+      if (Array.isArray(rows) && !rows.length) await db.insert("settings", { key: "avisos", value: { emails }, updated_by: staff.id });
+      toast("Guardado. Los próximos avisos irán también a esos correos.");
       ajustes(ctx);
     } catch (ex) { fail(ex); }
   });

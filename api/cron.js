@@ -63,7 +63,7 @@ async function testAlert(req) {
     payload: { message: "Aviso de prueba desde Panel › Ajustes. Si lo ves en el móvil, los avisos funcionan." },
     panelUrl: `${site}/panel/#/ajustes`, site,
   });
-  return { destinos: notifyTo(), email: r.email, telegram: r.telegram, telegramChat: await findTelegramChat() };
+  return { destinos: await notifyTo(), email: r.email, telegram: r.telegram, telegramChat: await findTelegramChat() };
 }
 
 // Con TELEGRAM_BOT_TOKEN y sin TELEGRAM_CHAT_ID: el número de chat de quien haya escrito al bot,
@@ -126,7 +126,7 @@ async function waitingLeads(req) {
     const tg = await telegram([title, ...lines].join("\n"), {
       buttons: list.slice(0, 8).map((l) => ({ text: `💬 ${l.names || l.phone}`, url: writeUrl(site, l.id) })),
     });
-    const to = notifyTo();
+    const to = await notifyTo();
     const mail = to.length ? await sendEmail({
       to, template: "aviso_luis", subject: title.replace(":", ""),
       text: [title, "", ...list.map((l, i) => `${lines[i]}\nEscribir por WhatsApp: ${writeUrl(site, l.id)}`)].join("\n"),

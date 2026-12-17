@@ -34,7 +34,7 @@ Necesitas **tu dominio** (pendiente de decidir, ver DECISIONES.md). Unos 20 minu
 | --- | --- |
 | `RESEND_API_KEY` | la clave `re_…` (márcala **Sensitive**) |
 | `EMAIL_FROM` | `WeddingWebs <hola@mail.tudominio.es>` (el subdominio que verificaste) |
-| `NOTIFY_EMAIL` | tu email, para los avisos de pagos, leads y cambios. Puedes poner **varios separados por comas** (p. ej. el Gmail del negocio y el que miras en el móvil) |
+| `NOTIFY_EMAIL` | tu email, para los avisos de pagos, leads y cambios (admite varios separados por comas). Más correos sin tocar Vercel: Panel › Ajustes › Avisos de parejas nuevas |
 
 3. **Redeploy** del último despliegue.
 4. En el panel › **Ajustes** › **Datos fiscales**, el **email de contacto** es a donde llegan las respuestas de las parejas cuando contestan a un email automático. Pon uno que mires.
