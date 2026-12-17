@@ -9,6 +9,12 @@ export function demoPhotoUrls({ folder, files, light } = {}) {
   return files.map((f) => new URL(folder + (lite ? light + f.replace(/\.jpe?g$/i, ".webp") : f), location.href).href);
 }
 
+// Las parejas de ejemplo (demoPhotos.couples: una lista de fotos por pareja, la primera es la
+// portada). Sin parejas, una sola con todas las fotos de files.
+export function demoCouples({ folder, files, light, couples } = {}) {
+  return (couples || []).map((list) => demoPhotoUrls({ folder, light, files: list })).filter((l) => l.length);
+}
+
 // Una foto de ejemplo suelta (las del juego, «demo/foto-06.jpg»): en el móvil, su versión ligera.
 export const lightDemoPhoto = (src, light = "ligera/") =>
   small() && /^demo\/foto-\d+\.jpe?g$/i.test(src || "") ? src.replace(/^demo\//, `demo/${light}`).replace(/\.jpe?g$/i, ".webp") : src;
