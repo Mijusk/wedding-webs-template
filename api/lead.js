@@ -17,7 +17,9 @@ import { sendMetaEvent } from "./_lib/meta.js";
 import { validRef } from "./_lib/profesionales.js";
 
 const FIELDS = ["type", "email", "name", "nameA", "nameB", "weddingDate", "venue", "city", "style", "photos", "tier",
-  "phone", "message", "wedding", "sections", "weddingWhen", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt", "ref"];
+  "phone", "message", "wedding", "sections", "weddingWhen", "consent", "consentText", "page", "attribution", "cookieConsent", "sentAt", "extras", "ref"];
+// Extras al reservar (códigos de products kind = 'extra'): como mucho 8, solo letras, números y guiones.
+const cleanExtras = (x) => (Array.isArray(x) ? [...new Set(x.map(String).filter((c) => /^[a-z0-9-]{1,40}$/.test(c)))].slice(0, 8) : []);
 
 export default async function handler(req, res) {
   const q = queryOf(req);
@@ -36,6 +38,8 @@ export default async function handler(req, res) {
 
   const ipRaw = clientIp(req);
   const payload = Object.fromEntries(FIELDS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
+  const extras = payload.type === "reserva" ? cleanExtras(payload.extras) : [];
+  delete payload.extras;
 
   // Durante la transición, copia en la hoja de Google de siempre (LEADS_SHEET_ENDPOINT).
   const sheet = process.env.LEADS_SHEET_ENDPOINT;
@@ -52,6 +56,14 @@ export default async function handler(req, res) {
     }
     if (!(await turnstileOk(body.turnstileToken, ipRaw))) return sendJson(res, 403, { ok: false, error: "verificacion" });
 
+    // Extras elegidos: también en su mensaje, para que Luis los vea en el aviso y en la ficha aunque
+    // el pedido no se llegue a crear. Los nombres y precios, de la base de datos (no del navegador).
+    if (extras.length) {
+      const all = await rpc("api_products").catch(() => []);
+      const named = (all || []).filter((p) => p.kind === "extra" && extras.includes(p.code))
+        .map((p) => `${p.name} (${String(p.price_cents / 100).replace(".", ",")} €)`);
+      if (named.length) payload.message = [payload.message, `Extras: ${named.join(", ")}.`].filter(Boolean).join("\n");
+    }
     const r = await rpc("api_submit_lead", {
       p: payload, p_ip: ipRaw || null, p_user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
     });
@@ -103,9 +115,14 @@ export default async function handler(req, res) {
     // (Esencial, a pagar; Completa y Atelier, a pedir cambios). Si falla, la reserva queda guardada igual.
     let seguimiento;
     if (r.type === "reserva" && r.lead_id) {
-      tasks.push(rpc("api_reservation_order", { p_lead_id: r.lead_id }).then((o) => {
+      tasks.push(rpc("api_reservation_order", { p_lead_id: r.lead_id }).then(async (o) => {
         const code = String(o?.tracking_code || "");
         if (o?.ok && /^[A-Z0-9]{8}$/.test(code)) seguimiento = `/seguimiento/${code.slice(0, 4)}-${code.slice(4)}`;
+        // Los extras, al pedido (solo se añaden: si ya tenían pedido, no se les quita ninguno).
+        if (o?.ok && code && extras.length) {
+          await rpc("api_tracking_extras", { p_code: code, p_extras: extras, p_only_add: true })
+            .catch((e) => console.error("extras de la reserva", e.message)); // sin la migración del 16/12, quedan en el mensaje
+        }
       }).catch((e) => console.error("pedido de la reserva", e.message)));
     }
     await Promise.all(tasks);

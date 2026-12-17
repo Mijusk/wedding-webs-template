@@ -34,6 +34,14 @@ export async function applyLivePrices(studio) {
       tier.launch = Boolean(p.launch); // precio de lanzamiento (sin precio tachado: no se enseña el normal)
       changed = true;
     }
+    // Extras: nombre y precio de la base de datos. Los que allí no están activos, no se ofrecen (si
+    // aún no hay ninguno, ninguno: lo que se ve es lo que el pedido puede llevar).
+    for (const x of studio.extras?.items || []) {
+      const p = products.find((y) => y.kind === "extra" && y.code === x.id);
+      x.off = !p;
+      if (p) { x.price = p.price_cents / 100; x.name = p.name || x.name; }
+      changed = true;
+    }
     return changed;
   } catch { return false; /* sin API: precios de studio.json */ }
 }

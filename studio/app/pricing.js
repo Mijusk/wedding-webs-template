@@ -1,4 +1,5 @@
-import { $, esc, priceLabel, fill, roundsLine, CONTACT_EMAIL } from "./util.js";
+import { $, esc, priceLabel, fill, roundsLine, CONTACT_EMAIL, launchLabel, longDay } from "./util.js";
+import { renderExtras, chosenExtras, extrasTotal } from "./extras.js";
 import { saveLead, goToTracking } from "./leads.js";
 import { attribution } from "./attribution.js";
 import { conversion } from "./ads.js";
@@ -20,7 +21,7 @@ export function setupPricing({ studio, templateUrl }) {
     <article class="tier${rec ? " tier--recommended" : ""}" data-tier="${esc(t.id)}">
       ${rec ? `<p class="tier__badge">${esc(badge)}</p>` : ""}
       <h3>${esc(t.name)}</h3>
-      <p class="tier__price"><span class="tier__amount">${esc(priceLabel(t.price, currency))}</span><span class="tier__launch"${t.launch ? "" : " hidden"}>Precio de lanzamiento</span></p>
+      <p class="tier__price"><span class="tier__amount">${esc(priceLabel(t.price, currency))}</span><span class="tier__launch"${t.launch ? "" : " hidden"}>${esc(launchLabel(studio))}</span></p>
       <p class="tier__summary">${esc(t.summary)}</p>
       <ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
       <button class="btn${rec ? "" : " btn--ghost"}" type="button" data-pick="${esc(t.id)}" aria-pressed="false" aria-label="Reservar ${esc(t.name)}">Reservar</button>
@@ -30,7 +31,9 @@ export function setupPricing({ studio, templateUrl }) {
   const launchBanner = () => {
     const l = studio.launch, el = $("#lanzamiento");
     el.hidden = !l;
-    if (l) el.textContent = `Precio de lanzamiento para las primeras parejas: quedan ${l.left} de ${l.plazas} plazas en diciembre.`;
+    // Contador real (plazas de la base de datos) y fecha límite de verdad: nada de urgencias inventadas.
+    const hasta = longDay(l?.hasta);
+    if (l) el.textContent = `${launchLabel(studio)}: quedan ${l.left} de ${l.plazas} plazas${hasta ? `, hasta el ${hasta}` : ""}.`;
   };
   launchBanner();
   const g = studio.guarantee;
@@ -39,6 +42,7 @@ export function setupPricing({ studio, templateUrl }) {
 
   const tierSel = $("#c-tier"), styleSel = $("#c-style");
   tierSel.innerHTML = tiers.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} · ${esc(priceLabel(t.price, currency))}</option>`).join("");
+  if (tiers.some((t) => t.id === recommended)) tierSel.value = recommended; // de partida, la recomendada
   styleSel.innerHTML = studio.styles.filter((s) => s.status === "available")
     .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")
     + `<option value="a-medida">Aún no lo sé / a medida</option>`;
@@ -46,11 +50,13 @@ export function setupPricing({ studio, templateUrl }) {
   // Tarifas que se pagan al momento (Stripe configurado y precio cerrado): el formulario cambia.
   const FINE_RESERVE = $("#c-fine").innerHTML;
   const tierOf = () => tiers.find((t) => t.id === tierSel.value);
+  const extrasBox = $("#c-extras");
   const syncCheckout = () => {
     const t = tierOf();
     const pay = Boolean(t?.checkout);
     $("#c-checkout").hidden = !pay;
-    $("#c-submit").textContent = pay ? `Pagar ${priceLabel(t.price, currency)} y reservar` : "Enviar reserva";
+    const extra = extrasTotal(studio, chosenExtras(extrasBox));
+    $("#c-submit").textContent = pay ? `Pagar ${extra ? `${t.price[0] + extra} ${currency}` : priceLabel(t.price, currency)} y reservar` : "Enviar reserva";
     $("#c-fine").innerHTML = pay
       ? 'Pagáis con tarjeta o Bizum en la página segura de Stripe. Al terminar veréis vuestro pedido con un código, sin contraseña, y os llega la factura por email. Ver <a href="legal.html#condiciones" target="_blank">condiciones</a>.'
       : FINE_RESERVE;
@@ -58,7 +64,9 @@ export function setupPricing({ studio, templateUrl }) {
   wireRefField($("#c-ref"), $("#c-ref-hint"));
   $("#c-invoice").addEventListener("change", (e) => { $("#c-billing").hidden = !e.target.checked; });
   let picked = false; // hasta que eligen una, ninguna tarjeta sale marcada
+  extrasBox.addEventListener("change", () => syncCheckout());
   const markTier = () => {
+    renderExtras(extrasBox, studio, tierSel.value);
     document.querySelectorAll(".tier").forEach((el) => {
       const on = picked && el.dataset.tier === tierSel.value;
       const btn = el.querySelector("[data-pick]");
@@ -87,11 +95,12 @@ export function setupPricing({ studio, templateUrl }) {
       const price = $(`.tier[data-tier="${CSS.escape(t.id)}"] .tier__amount`);
       if (price) price.textContent = priceLabel(t.price, currency);
       const tag = $(`.tier[data-tier="${CSS.escape(t.id)}"] .tier__launch`);
-      if (tag) tag.hidden = !t.launch;
+      if (tag) { tag.hidden = !t.launch; tag.textContent = launchLabel(studio); }
       const opt = tierSel.querySelector(`option[value="${CSS.escape(t.id)}"]`);
       if (opt) opt.textContent = `${t.name} · ${priceLabel(t.price, currency)}`;
     }
     launchBanner();
+    renderExtras(extrasBox, studio, tierSel.value);
     syncCheckout();
   };
 
@@ -99,6 +108,9 @@ export function setupPricing({ studio, templateUrl }) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
+    delete d.extra;
+    const extras = chosenExtras(extrasBox);
+    if (extras.length) d.extras = extras;
     if ((d.name || "").trim().length < 2) { err.textContent = "Escribid vuestros nombres."; return $("#c-name").focus(); }
     if (!/^\S+@\S+\.\S+$/.test(d.email || "")) { err.textContent = "Revisad el email: lo necesitamos para escribiros."; return $("#c-email").focus(); }
     err.textContent = "";
@@ -110,7 +122,8 @@ export function setupPricing({ studio, templateUrl }) {
     try {
       const { simulated, payload, seguimiento } = await saveLead({ type: "reserva", ...d, wedding: chosen ? withoutPhotos(chosen.config) : null }, studio.contact);
       const tier = tiers.find((t) => t.id === d.tier);
-      conversion("reserva", { tarifa: tier.id, estilo: d.style, valor: tier.price[0] }, { eventId: payload.eventId });
+      const extraEur = extrasTotal(studio, extras);
+      conversion("reserva", { tarifa: tier.id, estilo: d.style, valor: tier.price[0] + extraEur }, { eventId: payload.eventId });
       form.hidden = true;
       // Su pedido ya está creado: a su página (ahí ven su web, piden cambios, suben fotos y pagan).
       if (seguimiento) {
@@ -126,7 +139,7 @@ export function setupPricing({ studio, templateUrl }) {
       }
       $("#contact-thanks").innerHTML = `
         <h3>Recibido, gracias</h3>
-        <p>Hemos apuntado la tarifa ${esc(tier.name)} (${esc(priceLabel(tier.price, currency))}). Os escribimos a ${esc(d.email)} para cerrar los detalles y el pago.</p>
+        <p>Hemos apuntado la tarifa ${esc(tier.name)} (${esc(priceLabel(tier.price, currency))})${extras.length ? ` y ${extras.length === 1 ? "1 extra" : `${extras.length} extras`} (+${extraEur} ${esc(currency)})` : ""}. Os escribimos a ${esc(d.email)} para cerrar los detalles y el pago.</p>
         ${simulated ? '<p class="note">Esto es una demo: la reserva se ha guardado solo en este navegador y no se ha cobrado nada.</p>' : ""}`;
       $("#contact-thanks").hidden = false;
     } catch (e) {
@@ -149,7 +162,7 @@ export function setupPricing({ studio, templateUrl }) {
     const [a, b] = c?.event?.couple || [];
     const body = {
       accion: "reservar", email: d.email.trim(), name: d.name.trim(), phone: d.phone?.trim() || undefined,
-      tier: d.tier, style: d.style, message: d.message?.trim() || undefined, billing,
+      tier: d.tier, style: d.style, message: d.message?.trim() || undefined, billing, extras: d.extras,
       nameA: a, nameB: b, weddingDate: c?.event?.date ? `${c.event.date.slice(0, 10)} ${c.event.date.slice(11, 16)}` : undefined,
       venue: c?.venue?.name, city: c?.venue?.city, wedding: chosen ? withoutPhotos(c) : undefined,
       startNow: true, startNowText: $("#c-start-text").textContent.replace(/\s+/g, " ").trim(),
@@ -163,7 +176,7 @@ export function setupPricing({ studio, templateUrl }) {
       const r = await res.json().catch(() => ({}));
       if (r.ok && r.url) {
         const t = tierOf();
-        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: t?.price[0] });
+        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: (t?.price[0] || 0) + extrasTotal(studio, d.extras || []) });
         await new Promise((ok) => setTimeout(ok, 300)); // que salgan los avisos antes de ir a Stripe
         location.href = r.url;
         return;

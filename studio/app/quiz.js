@@ -1,4 +1,5 @@
 import { $, esc, sleep, syncScrollLock } from "./util.js";
+import { lightDemoPhoto } from "./demo.js";
 
 // «Probar», paso 2: un minijuego de tres preguntas (dónde, cómo es la fiesta y qué colores) en vez
 // de 47 tarjetas de golpe. Cada respuesta suma puntos a unos estilos (studio.json > quiz) y, al
@@ -17,6 +18,8 @@ export function setupQuiz(context) {
   ctx = context; // { studio, onAnswer(q, option), onReveal(style) -> Promise, onDone(style, { top, answers }), onSkip(), onClose() }
   const quiz = $("#quiz");
   const questions = ctx.studio.quiz?.questions || [];
+  // Desde un anuncio no hay juego (van directos a su web): sus fotos no se descargan al entrar.
+  const fromAd = document.documentElement.classList.contains("from-ad");
   $("#quiz-total").textContent = questions.length;
   $("#quiz-dots").innerHTML = questions.map(() => "<span></span>").join("") + "<span></span>";
   $("#quiz-body").innerHTML = questions.map((q, i) => `
@@ -26,7 +29,7 @@ export function setupQuiz(context) {
       <div class="qz__grid qz__grid--${esc(q.kind)}">
         ${q.options.map((o, j) => `
         <button type="button" class="qz-opt" data-opt="${j}" style="--i:${j}${o.colors ? `;--c1:${esc(o.colors[0])};--c2:${esc(o.colors[1])}` : ""}">
-          ${o.photo ? `<img src="${esc(o.photo)}" alt="" loading="${i ? "lazy" : "eager"}" decoding="async">` : ""}
+          ${o.photo ? `<img src="${esc(lightDemoPhoto(o.photo))}" alt="" loading="${i || fromAd ? "lazy" : "eager"}" decoding="async">` : ""}
           ${o.glyph ? `<span class="qz-opt__glyph" aria-hidden="true">${esc(o.glyph)}</span>` : ""}
           ${o.colors ? '<span class="qz-opt__swatch" aria-hidden="true"><i></i><i></i></span>' : ""}
           <span class="qz-opt__text"><strong>${esc(o.label)}</strong>${o.hint ? `<small>${esc(o.hint)}</small>` : ""}</span>
