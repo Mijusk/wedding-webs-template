@@ -40,7 +40,7 @@ export default async function inicio(ctx) {
       <div><b>${s.ultimas_24h}</b><span>respuestas en 24 h</span></div>
     </div>
     <div class="btn-row"><a class="btn btn--primary" href="#/respuestas">Ver las respuestas</a>
-      ${data.features?.rsvp_ampliado ? html`<a class="btn" href="#/invitados">${s.grupos ? "Lista de invitados" : "Añadir invitados"}</a>` : ""}</div>
+      <a class="btn" href="#/invitados">${s.grupos ? "Lista de invitados" : "Hacer la lista de invitados"}</a></div>
 
     <section class="panel-block web-card">
       <h2>Vuestra web</h2>
