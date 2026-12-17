@@ -54,6 +54,7 @@
 <link rel="modulepreload" href="app/leads.js">
 <link rel="modulepreload" href="../js/storage.js">
 <link rel="modulepreload" href="app/attribution.js">
+<link rel="modulepreload" href="app/referral.js">
 <link rel="modulepreload" href="app/trial-photos.js">
 <link rel="modulepreload" href="app/after.js">
 <link rel="modulepreload" href="../lib/primer-mensaje.js">
@@ -294,6 +295,11 @@
           </div>
         </div>
         <fieldset class="extras" id="c-extras" hidden><legend class="extras__title"></legend><div class="extras__list"></div><p class="extras__hint"></p></fieldset>
+        <div class="field">
+          <label for="c-ref">Código de un profesional <span class="opt">opcional</span></label>
+          <input type="text" id="c-ref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Si os lo ha dado vuestra finca, planner o fotógrafo">
+          <p class="ref-hint" id="c-ref-hint" aria-live="polite"></p>
+        </div>
         <div class="field">
           <label for="c-message">Algo más que debamos saber <span class="opt">opcional</span></label>
           <textarea id="c-message" name="message" rows="3"></textarea>
@@ -650,6 +656,14 @@
               </label>
               <p class="gate__privacy"><a href="legal.html#privacidad" target="_blank">Privacidad</a></p>
             </div>
+            <details class="keep__ref">
+              <summary>¿Os ha recomendado un profesional? Poned su código</summary>
+              <div class="field">
+                <label for="k-ref" class="hp">Código de un profesional</label>
+                <input type="text" id="k-ref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Código de vuestra finca, planner o fotógrafo">
+                <p class="ref-hint" id="k-ref-hint" aria-live="polite"></p>
+              </div>
+            </details>
             <p class="error" id="keep-error" role="alert"></p>
             <button class="btn btn--wide" type="submit" id="keep-submit">Reservarla · 0 € ahora</button>
             <p class="keep__fine">No pagáis nada todavía: os escribimos por WhatsApp para cerrar entrega y pago. Y si la primera versión no os gusta, os devolvemos el dinero.</p>

@@ -3,6 +3,7 @@ import { renderExtras, chosenExtras, totalLine } from "./extras.js";
 import { phoneProblem } from "./gate.js";
 import { goToTracking } from "./leads.js";
 import { sendTrialPhotos } from "./trial-photos.js";
+import { setRef, wireRefField } from "./referral.js";
 
 // «Me la quedo»: se reserva ahí mismo, encima de su web. Eligen tarifa (la recomendada, marcada), y
 // el móvil solo si aún no lo tenemos (enlace de su pareja). No se paga nada aún: al reservar se crea su
@@ -46,6 +47,7 @@ export function setupKeep(context) {
   };
   setupKeep.refresh = () => { const v = form.elements.tier?.value; paint(); if (v) form.elements.tier.value = v; syncPay(); };
   paint();
+  wireRefField($("#k-ref"), $("#k-ref-hint"));
   form.addEventListener("change", (e) => (e.target.name === "extra" ? syncTotal() : syncPay()));
   form.addEventListener("input", () => { err.textContent = ""; });
 
@@ -61,6 +63,7 @@ export function setupKeep(context) {
       contact = { phone };
     }
     if (d.website) return; // campo trampa
+    if (d.ref) setRef(d.ref); // el código de un profesional viaja con la reserva (leads.js)
     const tier = tierOf();
     btn.disabled = true; btn.textContent = "Reservando…";
     try {

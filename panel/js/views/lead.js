@@ -88,6 +88,7 @@ export default async function lead(ctx) {
           ${l.phone ? html`<a href="tel:${l.phone}">${l.phone}</a>` : ""}
           <span>${SOURCES[l.source] || l.source}, ${timeAgo(l.created_at)}</span>
           ${clientLink ? html`<a href="${clientLink}">Ficha del cliente</a>` : ""}
+          ${l.partner_id ? html`<a href="#/profesionales/${l.partner_id}">Recomendados por un profesional (código ${l.partner_code || ""})</a>` : l.partner_code ? html`<span>Código «${l.partner_code}» (no existe)</span>` : ""}
         </div>
       </div>
       <div class="page-actions">

@@ -314,3 +314,7 @@
 .extra__body small { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .extra__price { font-weight: 700; color: var(--accent); white-space: nowrap; }
 @media (max-width: 640px) { .extras__list { grid-template-columns: 1fr; } }
+/* Código de un profesional antes de pagar */
+.ref-form { margin-top: 12px; display: grid; gap: 6px; }
+.ref-form__row { display: flex; gap: 8px; }
+.ref-form__row input { flex: 1; min-width: 0; text-transform: uppercase; font: inherit; padding: 8px 10px; border: 1px solid var(--line, #ddd6d6); border-radius: 8px; }

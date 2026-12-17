@@ -7,6 +7,7 @@
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
 //   POST {accion: "tarifa", c, tarifa}                    la pareja cambia de tarifa antes de pagar
+//   POST {accion: "codigo", c, codigo}                    la pareja pone el código de un profesional antes de pagar
 //   POST {accion: "ejemplo", c, si}                       la pareja nos deja (o no) enseñar su web como ejemplo
 //   POST {accion: "extras", c, extras: [códigos]}          la pareja deja su pedido con esos extras antes de pagar
 //   POST {accion: "panel", c}                             manda a la pareja el enlace a su panel de invitados
@@ -29,6 +30,7 @@ import { trackingUrl, afterPayment } from "./_lib/cobros.js";
 import { runEvent } from "./_lib/automatizaciones.js";
 import { validNif } from "../lib/nif.js";
 import { deviceOf, isBot } from "../lib/registro.js";
+import { validRef } from "./_lib/profesionales.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CODE = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -37,7 +39,7 @@ const NO_INDEX = { "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-r
 const norm = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 const FIELDS = ["email", "name", "nameA", "nameB", "phone", "tier", "style", "weddingDate", "venue", "city", "message",
-  "wedding", "sections", "billing", "startNow", "startNowText", "consent", "consentText", "page", "attribution"];
+  "wedding", "sections", "billing", "startNow", "startNowText", "consent", "consentText", "page", "attribution", "ref"];
 
 export default async function handler(req, res) {
   if (!isConfigured()) return sendJson(res, 503, { ok: false, error: "no_configurado" });
@@ -54,6 +56,7 @@ export default async function handler(req, res) {
       case "tarifa": return await tarifa(req, res, body);
       case "ejemplo": return await ejemplo(req, res, body);
       case "extras": return await extrasPedido(req, res, body);
+      case "codigo": return await codigo(req, res, body);
       case "panel": return await panel(req, res, body);
       case "datos": return await datos(req, res, body);
       case "foto": return await foto(req, res, body);
@@ -141,9 +144,25 @@ async function reservar(req, res, body) {
   // Extras elegidos al reservar: entran en el pedido antes de calcular lo que se paga.
   const extras = cleanExtras(body.extras);
   if (extras.length) await rpc("api_tracking_extras", { p_code: r.tracking_code, p_extras: extras, p_only_add: true });
+  // Código de un profesional: su descuento entra antes de ir a pagar.
+  if (validRef(body.ref)) {
+    await rpc("api_partner_attach", { p_code: String(body.ref), p_order_id: r.order_id }).catch((e) => console.error("código profesional", e.message));
+  }
   const o = await rpc("api_order_for_payment", { p_code: r.tracking_code });
   const s = await checkoutFor(o, origin(req));
   return sendJson(res, 200, { ok: true, url: s.url, codigo: formatCode(r.tracking_code), pedido: r.number });
+}
+
+// «¿Os ha recomendado alguien?» desde su página, antes de pagar: el código de un profesional.
+async function codigo(req, res, body) {
+  const code = norm(body.c);
+  if (!CODE.test(code) || !validRef(body.codigo)) return sendJson(res, 400, { ok: false, error: "codigo" });
+  if (!(await rpc("api_hit_rate_limit", { p_key: `codigo:${code}`, p_max: 10, p_window_seconds: 3600 }))) {
+    return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  }
+  const r = await rpc("api_tracking_partner", { p_code: code, p_partner_code: String(body.codigo).trim() });
+  if (!r?.ok) return sendJson(res, 400, { ok: false, error: r?.error || "codigo" });
+  return sendJson(res, 200, { ok: true, nombre: r.name || null, codigo: r.code, total_cents: r.total_cents });
 }
 
 async function cambio(req, res, body) {
