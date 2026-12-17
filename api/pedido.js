@@ -2,7 +2,8 @@
 // código del pedido, p. ej. K7M3-Q9TX).
 //
 //   GET  ?c=<código>             datos para /seguimiento/<código>
-//   GET  ?c=<código>&pagar=1     lleva a la página de pago de Stripe (o de vuelta, si ya está pagado)
+//   GET  ?c=<código>&pagar=1&acepto=1  lleva a la página de pago de Stripe (o de vuelta, si ya está
+//                                pagado). acepto=1: han marcado la casilla de las condiciones; sin ella, de vuelta.
 //   POST {accion: "reservar", …}                          escaparate: crea el pedido y devuelve la página de pago
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
@@ -18,7 +19,7 @@
 //
 // (Todo en una función para no pasar del límite de funciones del plan de Vercel.)
 import { randomUUID } from "node:crypto";
-import { rpc, rpcAs, isConfigured, SupabaseError, signedUploadUrl, publicObjectUrl, publicObjectHead, removeObject, config as supabaseConfig } from "./_lib/supabase.js";
+import { rpc, rpcAs, update, insert, isConfigured, SupabaseError, signedUploadUrl, publicObjectUrl, publicObjectHead, removeObject, config as supabaseConfig } from "./_lib/supabase.js";
 import { sendJson, readJson, queryOf, clientIp, ipHash, origin, HttpError } from "./_lib/http.js";
 import { stripeConfigured, createCheckout, expireCheckout, formatCode, StripeError } from "./_lib/stripe.js";
 import { callerToken, isStaff, magicLink, keyLink } from "./_lib/acceso.js";
@@ -27,6 +28,7 @@ import { accessEmail, proposalEmail } from "./_lib/emails.js";
 import { trackingUrl, afterPayment } from "./_lib/cobros.js";
 import { runEvent } from "./_lib/automatizaciones.js";
 import { validNif } from "../lib/nif.js";
+import { consentRecord } from "../lib/condiciones.js";
 import { deviceOf, isBot } from "../lib/registro.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -116,8 +118,29 @@ async function pay(req, res, code) {
   if (!o) return redirect(res, `${site}/seguimiento/`);
   if (!o.payable) return redirect(res, back);
   if (!stripeConfigured()) return redirect(res, `${back}?pago=no_disponible`);
+  // Sin la casilla de las condiciones (enlace viejo, o sin JavaScript) no se va a pagar: de vuelta a su
+  // página, donde está la casilla encima del botón.
+  if (queryOf(req).get("acepto") !== "1") return redirect(res, `${back}?pago=condiciones#pago`);
+  await savePayConsent(req, o);
   const s = await checkoutFor(o, site);
   return redirect(res, s.url);
+}
+
+// Prueba de que aceptaron las condiciones y pidieron empezar ya (pierden el desistimiento al entregar la
+// web; art. 103 a) TRLGDCU): en el pedido y en consents, como hace el pago desde el escaparate. Si falla,
+// no se les deja sin pagar: se apunta el error y siguen (Stripe guarda además la fecha y la IP del pago).
+async function savePayConsent(req, o) {
+  const text = consentRecord();
+  try {
+    const [row] = await update(`orders?id=eq.${o.order_id}&select=client_id,lead_id`, { start_now_at: new Date().toISOString(), start_now_text: text });
+    await insert("consents", [{
+      client_id: row?.client_id || null, lead_id: row?.lead_id || null, email: o.email || null,
+      purpose: "inicio_inmediato", granted: true, text, source: `pago ${o.number} · seguimiento`,
+      ip: clientIp(req) || null, user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
+    }]);
+  } catch (e) {
+    console.error("pedido: no se pudo guardar la aceptación de las condiciones", o.number, e.message);
+  }
 }
 
 async function reservar(req, res, body) {

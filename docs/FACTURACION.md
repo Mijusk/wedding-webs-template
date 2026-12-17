@@ -18,13 +18,17 @@
 
 Verifactu obliga a que el programa de facturación mande cada factura a Hacienda al emitirla. La factura lleva además un código QR y la leyenda «VERI*FACTU».
 
-- **Fechas que hay hoy en la ley** (Real Decreto-ley 15/2025):
-  - **1 de enero de 2027** si eres sociedad;
-  - **1 de julio de 2027** si eres autónomo.
-- **Aviso de Hacienda:** el 5 de octubre de 2026 anunció que lo retrasará a **octubre de 2028**. A 25 de octubre de 2026 **aún no ha salido en el BOE**, así que por ley siguen valiendo las fechas de 2027.
+- **Fecha que hay hoy en la ley:** el **6 de octubre de 2028**, para sociedades y autónomos (Real Decreto-ley 43/2026, BOE del 25 de noviembre de 2026, en vigor desde el 26 de noviembre).
+- **Pendiente:** el Congreso tiene que convalidarlo en 30 días. A 11 de diciembre de 2026 aún no estaba convalidado. Si no se convalidara, volverían las fechas del Real Decreto-ley 15/2025 (1 de enero de 2027 sociedades, 1 de julio de 2027 autónomos).
 - Hasta esa fecha, facturar como ahora (sin mandar nada a Hacienda) es legal. Las facturas salen con el proveedor «manual».
 
-Fuentes: [Webpsilon, revisado el 17/10/2026](https://www.webpsilon.com/blog/verifactu-que-es-cuando-entra-en-vigor-y-a-quien-afecta/) · [Autointellia, 6/10/2026](https://autointellia.com/blog/verifactu-aplazamiento-octubre-2028-pendiente-boe). Antes de la fecha, confírmalo con tu gestoría o en la web de la AEAT.
+Fuentes: [Verifacti (diciembre de 2026)](https://www.verifacti.com/blog/aplazamiento-verifactu-2028) · [Factura365 sobre el RDL 43/2026](https://factura365.es/blog/verifactu-2028-real-decreto-ley-43-2026) · [boletín de la AEAT sobre el RDL 43/2026](https://sede.agenciatributaria.gob.es/static_files/Sede/Actualidad/Novedades/2026/BOLINFORM_RDL_43_2026.pdf). Antes de la fecha, confírmalo en la web de la AEAT.
+
+## Desde el alta de autónomo (4 de enero de 2027)
+
+- Pon tus datos reales en Panel › Ajustes › Datos fiscales (nombre y apellidos, NIF, dirección). La primera factura del año será `WS-2027-0001`: la serie empieza sola cada año.
+- No emitas facturas de cobros anteriores al alta.
+- **Pagos de prueba:** pruebas (Preview) y producción usan la misma base de datos. Un pago de prueba con los datos fiscales puestos gasta un número real de factura. No hagas pagos de prueba en 2027; comprueba Stripe sin pagar (ver [STRIPE.md](STRIPE.md)).
 
 ## Elegir proveedor (decisión tuya, sin prisa)
 

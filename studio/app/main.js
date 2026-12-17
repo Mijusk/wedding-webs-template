@@ -50,7 +50,7 @@ async function start() {
   const { styles, available, templateIds, demoPhotos, urlOf, configFor, previewFor, withTheme } = catalog;
 
   document.title = studio.brand.name;
-  const faq = faqItems(studio);
+  let faq = faqItems(studio);
   addStructuredData(studio, { faq });
   // El HTML ya trae la marca y el titular; solo se tocan si studio.json dice otra cosa.
   if ($("#brand-name").textContent !== studio.brand.name) $("#brand-name").textContent = studio.brand.name;
@@ -376,7 +376,13 @@ async function start() {
   afterLoad(() => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e)));
 
   // Precios de la base de datos, cuando lleguen.
-  applyLivePrices(studio).then((changed) => { if (changed) { setupPricing.refresh(); setupKeep.refresh?.(); addStructuredData(studio, { faq }); } });
+  applyLivePrices(studio).then((changed) => {
+    if (!changed) return;
+    setupPricing.refresh(); setupKeep.refresh?.();
+    faq = faqItems(studio); // con tarjeta o sin ella, según esté Stripe
+    renderFaq(faq);
+    addStructuredData(studio, { faq });
+  });
 
   // Desde plantillas.html: ?probar=<estilo> abre el generador y ?ver=<estilo> el ejemplo.
   const params = new URLSearchParams(location.search);
@@ -454,6 +460,8 @@ function renderFaq(items) {
   $("#faq-list").innerHTML = items.map((i) => `
     <details class="faq__item"><summary>${esc(i.q)}</summary><p>${esc(i.a)}</p></details>`).join("");
   $("#preguntas").hidden = false;
+  if (renderFaq.listening) return;
+  renderFaq.listening = true;
   $("#faq-list").addEventListener("toggle", (e) => { if (e.target.open) track("faq_abierta", { pregunta: e.target.querySelector("summary").textContent.slice(0, 60) }); }, true);
 }
 
