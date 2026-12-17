@@ -1,6 +1,7 @@
 import { postToSheet } from "../../js/storage.js";
 import { attribution } from "./attribution.js";
 import { consentForLead } from "./consent.js";
+import { getRef, setRef } from "./referral.js";
 
 // Guardado de contactos (pruebas del generador y reservas). Las conversiones (Umami, Meta y
 // Google) las lanza quien llama, con conversion() de ads.js, cuando el envío ha ido bien. Si studio.json tiene
@@ -20,7 +21,9 @@ export async function saveLead(lead, contactConfig = {}) {
   // eventId: el mismo número viaja al píxel (conversion) y a la API de conversiones del servidor,
   // para que Meta cuente el lead una sola vez.
   const eventId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-  const payload = { ...lead, eventId, attribution: attribution(), cookieConsent: consentForLead(), page: location.pathname, sentAt: new Date().toISOString() };
+  // Código de un profesional: el que escriben al reservar o el del enlace ?ref= con el que llegaron.
+  if (lead.ref) setRef(lead.ref);
+  const payload = { ...lead, ref: getRef() || undefined, eventId, attribution: attribution(), cookieConsent: consentForLead(), page: location.pathname, sentAt: new Date().toISOString() };
 
   if (contactConfig.endpoint) {
     try {

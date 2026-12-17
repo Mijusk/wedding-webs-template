@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>WeddingWebs · Programa para profesionales de bodas</title>
+<link rel="icon" href="/studio/icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/studio/fonts/fonts.css">
+<style>
+  /* Dossier de 3 páginas A4 para fincas, planners y fotógrafos. Se imprime a PDF con
+     scripts/dossier-profesionales.mjs (o Ctrl+P › Guardar como PDF, márgenes «Ninguno»).
+     Los precios de aquí son los decididos por Luis el 16/12/2026: si cambian, cámbialos también en
+     index.html y en el panel (ajuste «profesionales»). */
+  :root { --ink: #1f1a24; --muted: #5f5866; --accent: #7d2a4b; --soft: #f1e3e8; --bg: #f6f4f1; --line: #ddd6d6; }
+  * { box-sizing: border-box; }
+  @page { size: A4; margin: 0; }
+  body { margin: 0; background: #ddd; font: 10.5pt/1.5 "Hanken Grotesk", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; margin: 10mm auto; background: var(--bg); padding: 16mm 17mm 14mm; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  @media print { body { background: none; } .page { margin: 0; page-break-after: always; } }
+  h1, h2, h3 { font-family: "Gloock", Georgia, serif; font-weight: 400; margin: 0; line-height: 1.08; }
+  p { margin: 0; }
+  .eyebrow { font-size: 8pt; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .muted { color: var(--muted); }
+  .brand { display: flex; align-items: center; gap: 3mm; font-family: "Gloock", Georgia, serif; font-size: 15pt; }
+  .brand img { width: 9mm; height: 9mm; }
+  .brand small { font-family: "Hanken Grotesk", sans-serif; font-size: 7pt; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: .3mm solid var(--line); padding-top: 3mm; }
+
+  /* Página 1 */
+  .cover h1 { font-size: 36pt; margin: 9mm 0 5mm; max-width: 150mm; }
+  .cover .lead { font-size: 13pt; color: var(--muted); max-width: 150mm; }
+  .phones { display: flex; justify-content: center; gap: 6mm; margin: 9mm 0 8mm; }
+  .phones img { width: 46mm; border-radius: 6mm; border: 1.6mm solid var(--ink); box-shadow: 0 6mm 10mm -6mm rgb(0 0 0 / .35); }
+  .phones img:nth-child(2) { transform: translateY(-5mm); }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  .fact { background: #fff; border: .3mm solid var(--line); border-radius: 3mm; padding: 4mm; }
+  .fact b { display: block; font-family: "Gloock", Georgia, serif; font-weight: 400; font-size: 17pt; color: var(--accent); line-height: 1.1; margin-bottom: 1mm; }
+  .fact span { font-size: 8.8pt; color: var(--muted); line-height: 1.35; display: block; }
+
+  /* Página 2 */
+  h2 { font-size: 24pt; margin: 3mm 0 5mm; }
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-bottom: 9mm; }
+  .why h3 { font-size: 12.5pt; margin-bottom: 1.5mm; }
+  .why p { font-size: 9.4pt; color: var(--muted); }
+  .offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .offer { background: #fff; border: .3mm solid var(--line); border-radius: 3.5mm; padding: 5mm; display: flex; flex-direction: column; gap: 2mm; }
+  .offer--main { border: .6mm solid var(--accent); }
+  .offer .who { font-size: 7.6pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .offer h3 { font-size: 14pt; }
+  .price { font-family: "Gloock", Georgia, serif; font-size: 25pt; line-height: 1; margin-top: 1mm; }
+  .price small { display: block; font-family: "Hanken Grotesk", sans-serif; font-size: 8pt; color: var(--muted); margin-top: 1.2mm; }
+  .offer ul { margin: 1.5mm 0 0; padding-left: 4mm; font-size: 8.9pt; color: var(--muted); display: grid; gap: 1.3mm; line-height: 1.38; }
+  .note { margin-top: 6mm; font-size: 9pt; color: var(--muted); background: var(--soft); border-radius: 3mm; padding: 4mm 5mm; }
+  .note b { color: var(--accent); }
+
+  .incl { margin: 3mm 0 0; padding-left: 4mm; columns: 2; column-gap: 10mm; font-size: 9.4pt; color: var(--muted); line-height: 1.75; }
+  /* Página 3 */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 8mm; }
+  .step { font-size: 9.2pt; color: var(--muted); }
+  .step i { font-style: normal; display: grid; place-items: center; width: 8mm; height: 8mm; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 2.5mm; }
+  .step b { display: block; color: var(--ink); margin-bottom: .8mm; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; padding: 0 10mm; margin-bottom: 7mm; }
+  .shots figure { margin: 0; text-align: center; font-size: 8.4pt; color: var(--muted); }
+  .shots img { width: 100%; height: 86mm; object-fit: cover; object-position: top; border-radius: 4.5mm; border: 1.3mm solid var(--ink); margin-bottom: 2mm; }
+  .contact { display: grid; grid-template-columns: 30mm 1fr 34mm; gap: 6mm; align-items: center; background: #fff; border: .3mm solid var(--line); border-radius: 4mm; padding: 6mm; }
+  .contact .me { width: 30mm; height: 30mm; border-radius: 50%; object-fit: cover; }
+  .contact h3 { font-size: 17pt; margin-bottom: 2mm; }
+  .contact p { font-size: 9.6pt; color: var(--muted); }
+  .contact .lines { margin-top: 2.5mm; font-size: 10pt; color: var(--ink); line-height: 1.6; }
+  .contact .qr svg { width: 34mm; height: 34mm; display: block; }
+  .contact .qr p { font-size: 7.4pt; text-align: center; margin-top: 1mm; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="brand"><img src="/studio/icono.svg" alt=""> WeddingWebs <small>studio</small></div>
+  <p class="eyebrow" style="margin-top:14mm">Programa para profesionales de bodas</p>
+  <h1>Vuestras parejas llegan al gran día con todo resuelto.</h1>
+  <p class="lead">Hacemos la web de boda de cada pareja: confirmación de asistencia, cómo llegar, el programa del día y la lista de regalos, en el móvil de cada invitado. Vosotros la recomendáis; nosotros hacemos el resto.</p>
+  <div class="phones">
+    <img src="img/web-palacio.jpg" alt="">
+    <img src="img/web-villa.jpg" alt="">
+    <img src="img/web-editorial.jpg" alt="">
+  </div>
+  <div class="facts">
+    <div class="fact"><b>3 días</b><span>desde que la pareja nos da sus datos hasta tener su web.</span></div>
+    <div class="fact"><b>+40 estilos</b><span>de clásico a moderno, todos pensados para el móvil.</span></div>
+    <div class="fact"><b>Un toque</b><span>para que cada invitado confirme. La pareja tiene la lista ordenada.</span></div>
+    <div class="fact"><b>Garantía</b><span>si la primera versión no les gusta, les devolvemos el dinero.</span></div>
+  </div>
+  <div class="foot"><span>weddingwebstudio.es/profesionales</span><span>1 / 3</span></div>
+</section>
+
+<section class="page">
+  <p class="eyebrow">Por qué recomendarla</p>
+  <h2>Menos llamadas el mes antes de la boda.</h2>
+  <div class="why">
+    <div><h3>Los invitados no os preguntan a vosotros</h3><p>Hora, dirección, cómo llegar y dónde aparcar están en la web de la pareja, con el mapa y el botón para guardarlo en el calendario.</p></div>
+    <div><h3>El número de invitados, a tiempo</h3><p>Cada invitado confirma desde el móvil. La pareja os da la cifra para el catering sin perseguir a nadie por WhatsApp.</p></div>
+    <div><h3>Vuestro nombre, en cada móvil</h3><p>Si la pareja quiere, su web lleva vuestro nombre y enlace: el lugar, la planner, quién hace las fotos. Lo ven todos los invitados.</p></div>
+  </div>
+  <p class="eyebrow">Tres formas de colaborar</p>
+  <h2 style="font-size:20pt">Elegid la que encaja con vuestro negocio.</h2>
+  <div class="offers">
+    <div class="offer">
+      <p class="who">Fotógrafos, floristas, música…</p>
+      <h3>Código de recomendación</h3>
+      <p class="price">15 €<small>por cada web pagada</small></p>
+      <ul>
+        <li>Un código vuestro, con enlace y tarjetas con QR.</li>
+        <li>La pareja tiene <b>10 € de descuento</b> al reservar con él.</li>
+        <li>Os pagamos cada mes, cuando la web ya no se puede devolver (14 días después del pago).</li>
+        <li>Sin cuota ni compromiso.</li>
+      </ul>
+    </div>
+    <div class="offer offer--main">
+      <p class="who">Wedding planners</p>
+      <h3>Pack de 10 webs</h3>
+      <p class="price">690 €<small>IVA incluido · 69 € por web</small></p>
+      <ul>
+        <li>10 webs Completa (la de 139 €, con 2 rondas de cambios de diseño).</li>
+        <li>Las regaláis o las incluís en vuestro servicio, al precio que queráis.</li>
+        <li>Cada pareja entra con vuestro código y no paga nada.</li>
+        <li>Para bodas de 2027 y 2028.</li>
+      </ul>
+    </div>
+    <div class="offer">
+      <p class="who">Fincas y espacios</p>
+      <h3>Web para todas vuestras bodas</h3>
+      <p class="price">490 €<small>+ IVA al año</small></p>
+      <ul>
+        <li>Web Esencial incluida para todas las parejas que se casan en vuestra finca ese año.</li>
+        <li>Con vuestro mapa, cómo llegar, parking y alojamientos cercanos ya puestos.</li>
+        <li>Si una pareja quiere la Completa, paga solo la diferencia.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note"><b>Para las parejas</b>, sin código: Esencial 79 €, Completa 139 € y Atelier (a medida) desde 249 €, IVA incluido. La pareja puede probar su web gratis, con sus nombres, antes de decidir.</p>
+  <p class="eyebrow" style="margin-top:8mm">Qué lleva cada web</p>
+  <ul class="incl">
+    <li>Portada con sus fotos y cuenta atrás</li>
+    <li>Fecha y hora, con botón para el calendario</li>
+    <li>Lugar con mapa y «cómo llegar»</li>
+    <li>Programa del día y código de vestimenta</li>
+    <li>Su historia y galería de fotos</li>
+    <li>Regalos con el IBAN oculto hasta que lo piden</li>
+    <li>Confirmación de asistencia con canción para el baile</li>
+    <li>Panel para la pareja con la lista de invitados</li>
+    <li>Su propia dirección: nombres.weddingwebstudio.es</li>
+    <li>Online hasta 12 meses después de la boda</li>
+  </ul>
+  <div class="foot"><span>weddingwebstudio.es/profesionales</span><span>2 / 3</span></div>
+</section>
+
+<section class="page">
+  <p class="eyebrow">Cómo funciona</p>
+  <h2>Cuatro pasos, y vosotros solo hacéis el primero.</h2>
+  <div class="steps">
+    <div class="step"><i>1</i><b>Os damos vuestro código</b>y tarjetas con QR para la oficina o para dar con el presupuesto.</div>
+    <div class="step"><i>2</i><b>La pareja prueba su web</b>con sus nombres en un minuto, desde el móvil, sin registrarse.</div>
+    <div class="step"><i>3</i><b>Reserva con vuestro código</b>y en 3 días tiene su web. Nosotros hablamos con ella y hacemos los cambios.</div>
+    <div class="step"><i>4</i><b>Os avisamos de cada boda</b>que llega por vosotros y cobráis vuestra parte (o descontáis una del pack).</div>
+  </div>
+  <p class="eyebrow" style="margin-bottom:4mm">Así la ven los invitados</p>
+  <div class="shots">
+    <figure><img src="img/web-lugar.jpg" alt="">Fecha, hora, lugar y cómo llegar</figure>
+    <figure><img src="img/web-programa.jpg" alt="">El programa del día</figure>
+    <figure><img src="img/web-confirmar.jpg" alt="">Confirmar asistencia en un toque</figure>
+  </div>
+  <div class="contact">
+    <img class="me" src="/studio/equipo/luis-cuadrada.jpg" alt="">
+    <div>
+      <h3>Hablemos 10 minutos.</h3>
+      <p>Soy Luis, de WeddingWebs. Si os encaja, os doy vuestro código y os llevo las tarjetas.</p>
+      <p class="lines">WhatsApp 622 757 721<br>hola@weddingwebstudio.es<br>weddingwebstudio.es/profesionales</p>
+    </div>
+    <div class="qr" id="qr"><p>Probadla con unos nombres</p></div>
+  </div>
+  <div class="foot"><span>WeddingWebs studio</span><span>3 / 3</span></div>
+</section>
+
+<script type="module">
+  import { qrSvg } from "/lib/qr.js";
+  const box = document.getElementById("qr");
+  box.insertAdjacentHTML("afterbegin", qrSvg("https://www.weddingwebstudio.es/studio/?utm_source=dossier", { margin: 0, color: "#1f1a24", background: "transparent" }));
+  document.documentElement.dataset.listo = "1";
+</script>
+</body>
+</html>

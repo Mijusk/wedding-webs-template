@@ -29,6 +29,42 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="entrance.css">
+<!-- precarga-modulos: generado por scripts/precarga-modulos.mjs -->
+<link rel="modulepreload" href="app/main.js">
+<link rel="modulepreload" href="app/util.js">
+<link rel="modulepreload" href="app/viewport.js">
+<link rel="modulepreload" href="app/preview.js">
+<link rel="modulepreload" href="app/catalog.js">
+<link rel="modulepreload" href="app/wedding.js">
+<link rel="modulepreload" href="app/demo.js">
+<link rel="modulepreload" href="app/filters.js">
+<link rel="modulepreload" href="app/analytics.js">
+<link rel="modulepreload" href="app/consent.js">
+<link rel="modulepreload" href="app/registro.js">
+<link rel="modulepreload" href="app/builder.js">
+<link rel="modulepreload" href="app/stage.js">
+<link rel="modulepreload" href="app/picker.js">
+<link rel="modulepreload" href="app/edit.js">
+<link rel="modulepreload" href="app/tap-edit.js">
+<link rel="modulepreload" href="app/quick.js">
+<link rel="modulepreload" href="app/quiz.js">
+<link rel="modulepreload" href="app/gate.js">
+<link rel="modulepreload" href="app/keep.js">
+<link rel="modulepreload" href="app/extras.js">
+<link rel="modulepreload" href="app/leads.js">
+<link rel="modulepreload" href="../js/storage.js">
+<link rel="modulepreload" href="app/attribution.js">
+<link rel="modulepreload" href="app/referral.js">
+<link rel="modulepreload" href="app/trial-photos.js">
+<link rel="modulepreload" href="app/after.js">
+<link rel="modulepreload" href="../lib/primer-mensaje.js">
+<link rel="modulepreload" href="app/pricing.js">
+<link rel="modulepreload" href="app/ads.js">
+<link rel="modulepreload" href="../lib/nif.js">
+<link rel="modulepreload" href="app/entrance.js">
+<link rel="modulepreload" href="app/seo.js">
+<link rel="modulepreload" href="app/whatsapp.js">
+<!-- /precarga-modulos -->
 <script>
   // Al volver a abrir o recargar, empezar siempre arriba: el navegador no recuerda la posición
   // y una #seccion que quedó en la dirección se quita. Solo se respeta si se llega por un enlace
@@ -45,6 +81,11 @@
   try {
     fromAd = /[?&](utm_medium=paid|fbclid=|gclid=|anuncio=1)/i.test(location.search) || sessionStorage.getItem("ww-ad") === "1";
     if (fromAd) { sessionStorage.setItem("ww-ad", "1"); document.documentElement.classList.add("from-ad"); }
+    // La primera vez en la pestaña, ni siquiera los nombres: una entrada con «Lucía & Marcos» y
+    // dentro de su web en Editorial, con los datos para cambiar (html.ad-direct, ver main.js).
+    if (fromAd && !sessionStorage.getItem("ww-ad-intro") && !/[?&](probar|ver|prueba)=/.test(location.search) && !/^#boda=/.test(location.hash)) {
+      document.documentElement.classList.add("ad-direct");
+    }
   } catch { /* sin sessionStorage */ }
   // Antes de pintar nada: decide si hay entrada (primera visita y sin "reducir movimiento").
   try {
@@ -61,6 +102,8 @@
       document.querySelectorAll(".preloader, .preloader-veil").forEach((n) => n.remove());
     }
   }, 5000);
+  // La entrada del anuncio la quita main.js en cuanto su web está lista; si algo fallara, a los 10 s.
+  setTimeout(() => document.getElementById("ad-intro")?.remove(), 10000);
 </script>
 </head>
 <body>
@@ -94,6 +137,17 @@
   <p class="preloader__note">Webs de boda</p>
   <p class="preloader__count"><span id="preloader-count">000</span></p>
 </div>
+<!-- Desde un anuncio (html.from-ad): una entrada corta con la pareja de ejemplo, «Lucía & Marcos»,
+     mientras detrás se prepara su web en Editorial. Al subir, están dentro, con sus datos para
+     cambiar (main.js > adDirect). Estilos en studio/entrance.css. -->
+<div class="ad-intro" id="ad-intro" aria-hidden="true">
+  <div class="ad-intro__center">
+    <p class="ad-intro__eyebrow">Vuestra web de boda</p>
+    <p class="ad-intro__names"><span class="w"><span>Lucía</span></span> <span class="w amp"><span>&amp;</span></span> <span class="w"><span>Marcos</span></span></p>
+    <span class="ad-intro__rule"><span></span></span>
+    <p class="ad-intro__note">Ahora, con vuestros nombres</p>
+  </div>
+</div>
 <header class="top">
   <div class="wrap top__inner">
     <a class="brand brand-mark" href="#inicio"><span id="brand-name">WeddingWebs</span><span class="brand__studio">studio</span></a>
@@ -125,21 +179,21 @@
     </div>
 
     <!-- Fotos alrededor de la web real funcionando. Se mueven un poco con el ratón y al bajar.
-         En móvil (≤ 700 px) se ocultan la primera y la última: van con loading="lazy" para que no
-         se descarguen, y las demás usan una versión WebP de 720 px (studio/demo/movil/). -->
+         Todas van con loading="lazy": las que no se ven no se descargan (en el móvil, la primera y la
+         última; al llegar de un anuncio, ninguna se ve). En el móvil usan WebP de 720 px (studio/demo/movil/). -->
     <div class="hero__gallery">
       <figure class="hero__card" style="--i:4;--depth:1.6;--y:46px"><div class="hero__card-in"><img src="demo/foto-05.jpg" alt="" width="1122" height="1402" loading="lazy" decoding="async"></div></figure>
-      <figure class="hero__card hero__card--wide" style="--i:2;--depth:-1;--y:-10px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-02.webp"><img src="demo/foto-02.jpg" alt="" width="1536" height="1024" decoding="async"></picture></div></figure>
-      <figure class="hero__card" style="--i:1;--depth:.8;--y:28px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-03.webp"><img src="demo/foto-03.jpg" alt="" width="1122" height="1402" decoding="async"></picture></div></figure>
+      <figure class="hero__card hero__card--wide" style="--i:2;--depth:-1;--y:-10px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-02.webp"><img loading="lazy" src="demo/foto-02.jpg" alt="" width="1536" height="1024" decoding="async"></picture></div></figure>
+      <figure class="hero__card" style="--i:1;--depth:.8;--y:28px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-03.webp"><img loading="lazy" src="demo/foto-03.jpg" alt="" width="1122" height="1402" decoding="async"></picture></div></figure>
       <figure class="phone hero__phone" aria-label="Web de ejemplo funcionando" style="--i:0;--depth:.35;--y:0px">
         <div class="hero__card-in">
           <div class="scaled" data-base-width="390" data-base-height="780">
-            <iframe id="intro-frame" title="Web de ejemplo: Lucía y Martín" tabindex="-1" data-still></iframe>
+            <iframe id="intro-frame" title="Web de ejemplo: Lucía y Marcos" tabindex="-1" data-still></iframe>
           </div>
         </div>
       </figure>
-      <figure class="hero__card" style="--i:1;--depth:-.9;--y:34px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-07.webp"><img src="demo/foto-07.jpg" alt="" width="1122" height="1402" decoding="async"></picture></div></figure>
-      <figure class="hero__card hero__card--wide" style="--i:2;--depth:1.2;--y:-6px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-08.webp"><img src="demo/foto-08.jpg" alt="" width="1536" height="1024" decoding="async"></picture></div></figure>
+      <figure class="hero__card" style="--i:1;--depth:-.9;--y:34px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-07.webp"><img loading="lazy" src="demo/foto-07.jpg" alt="" width="1122" height="1402" decoding="async"></picture></div></figure>
+      <figure class="hero__card hero__card--wide" style="--i:2;--depth:1.2;--y:-6px"><div class="hero__card-in"><picture><source media="(max-width: 700px)" type="image/webp" srcset="demo/movil/foto-08.webp"><img loading="lazy" src="demo/foto-08.jpg" alt="" width="1536" height="1024" decoding="async"></picture></div></figure>
       <figure class="hero__card" style="--i:4;--depth:-1.5;--y:52px"><div class="hero__card-in"><img src="demo/foto-09.jpg" alt="" width="1122" height="1402" loading="lazy" decoding="async"></div></figure>
     </div>
 
@@ -171,6 +225,18 @@
     </ol>
   </section>
 
+  <!-- Una boda real como ejemplo: studio.json > realWedding. Solo sale con enabled: true (app/main.js > renderRealWedding) -->
+  <section class="real wrap" id="boda-real" aria-labelledby="real-title" hidden>
+    <figure class="real__phone" hidden><img src="" alt="" width="390" height="780" loading="lazy" decoding="async"></figure>
+    <div class="real__text">
+      <p class="eyebrow" data-real="eyebrow"></p>
+      <h2 id="real-title" data-real="title"></h2>
+      <div class="real__body" data-real="text"></div>
+      <blockquote class="real__quote" hidden><p data-real="quote"></p></blockquote>
+      <a class="btn btn--ghost" data-real="link" href="#" target="_blank" rel="noopener" hidden></a>
+    </div>
+  </section>
+
   <!-- Testimonios: studio.json > testimonials. Solo sale si hay alguno (app/main.js > renderTestimonials) -->
   <section class="testimonials wrap" id="testimonios" aria-labelledby="testimonials-title" hidden>
     <div class="section-head">
@@ -178,6 +244,17 @@
       <h2 id="testimonials-title">Lo que nos cuentan</h2>
     </div>
     <div class="testimonials__list" id="testimonials-list"></div>
+  </section>
+
+  <!-- «¿Y una web gratis?»: studio.json > comparison (app/main.js > renderComparison) -->
+  <section class="versus wrap" id="frente-a-gratis" aria-labelledby="versus-title" hidden>
+    <div class="section-head">
+      <p class="eyebrow" data-versus="eyebrow"></p>
+      <h2 id="versus-title" data-versus="title"></h2>
+      <p class="section-note" data-versus="intro"></p>
+    </div>
+    <div class="versus__table" role="table" aria-labelledby="versus-title"></div>
+    <p class="versus__foot"><button class="btn" type="button" data-versus="cta"></button> <span class="versus__note" data-versus="note"></span></p>
   </section>
 
   <section class="pricing wrap" id="tarifas" aria-labelledby="pricing-title">
@@ -216,6 +293,12 @@
             <label for="c-style">Estilo</label>
             <select id="c-style" name="style"></select>
           </div>
+        </div>
+        <fieldset class="extras" id="c-extras" hidden><legend class="extras__title"></legend><div class="extras__list"></div><p class="extras__hint"></p></fieldset>
+        <div class="field">
+          <label for="c-ref">Código de un profesional <span class="opt">opcional</span></label>
+          <input type="text" id="c-ref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Si os lo ha dado vuestra finca, planner o fotógrafo">
+          <p class="ref-hint" id="c-ref-hint" aria-live="polite"></p>
         </div>
         <div class="field">
           <label for="c-message">Algo más que debamos saber <span class="opt">opcional</span></label>
@@ -374,6 +457,7 @@
         <button type="button" id="view-desktop" aria-pressed="true">Escritorio</button>
         <button type="button" id="view-mobile" aria-pressed="false">Móvil</button>
       </div>
+      <button class="btn btn--small btn--ghost stage-dudas" type="button" id="stage-dudas">Dudas</button>
       <button class="btn btn--small btn--ghost" type="button" id="stage-edit">Editar datos</button>
       <button class="btn btn--small stage-keep" type="button" id="stage-keep"><span aria-hidden="true">♥</span> Me la quedo</button>
       <button class="btn btn--small" type="button" id="stage-try" hidden>Probar con vuestra boda</button>
@@ -460,19 +544,53 @@
       <button class="btn btn--small btn--ghost dock-all" type="button" id="stage-all"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg>Ver todas</button>
       </div>
       <div class="stage__tools">
-        <button class="btn btn--small stage-share" type="button" id="stage-share"><span aria-hidden="true">💌</span> <span class="when-wide">Mandádsela a vuestra pareja</span><span class="when-narrow">A mi pareja</span></button>
+        <button class="btn btn--small stage-share" type="button" id="stage-share"><svg class="share-ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Compartir</button>
         <button class="btn btn--small btn--ghost" type="button" id="stage-guest"><span class="when-wide">Probadla como invitados</span><span class="when-narrow">Como invitado</span></button>
         <button class="btn btn--small btn--ghost" type="button" id="stage-sections" aria-expanded="false" aria-controls="sections-panel">Secciones</button>
       </div>
     </div>
     <div class="save-nudge" id="save-nudge" role="status" hidden>
       <p id="save-nudge-text">¿Se la enseñáis a vuestra pareja?</p>
-      <button class="btn btn--small" type="button" id="save-nudge-yes">Mandársela</button>
+      <button class="btn btn--small" type="button" id="save-nudge-yes"><svg class="share-ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Compartir</button>
       <button class="close" type="button" id="save-nudge-no" aria-label="Ahora no">×</button>
     </div>
     <p class="stage-toast" id="stage-toast" role="status" hidden></p>
+    <!-- Justo después de dejar el móvil (app/after.js): qué pasa ahora y «¿Para cuándo es la boda?». -->
+    <section class="after" id="after" aria-labelledby="after-saved" hidden>
+      <button class="close" type="button" id="after-close" aria-label="Cerrar">×</button>
+      <p class="after__saved" id="after-saved"></p>
+      <div class="after__who">
+        <img class="after__photo" id="after-photo" src="" alt="" width="48" height="48" hidden>
+        <p id="after-text"></p>
+      </div>
+      <div class="after__when" id="after-when">
+        <p class="after__q" id="after-when-title">¿Para cuándo es la boda?</p>
+        <div class="after__chips" id="after-chips" role="group" aria-labelledby="after-when-title"></div>
+        <p class="after__thanks" id="after-thanks" role="status"></p>
+      </div>
+      <p class="after__links">
+        <button class="linkbtn" type="button" id="after-skip">Saltar</button>
+        <a class="linkbtn" id="after-write" href="#" target="_blank" rel="noopener">Escribir yo a Luis</a>
+        <button class="linkbtn" type="button" id="after-dudas">Dudas</button>
+      </p>
+    </section>
+    <!-- «Dudas» (app/after.js): 5 preguntas, quién está detrás y los datos legales. studio.json > dudas. -->
+    <div class="dudas" id="dudas" role="dialog" aria-modal="true" aria-labelledby="dudas-title" hidden>
+      <div class="dudas__card">
+        <button class="close" type="button" id="dudas-close" aria-label="Cerrar">×</button>
+        <p class="eyebrow">Dudas</p>
+        <h2 class="dudas__title" id="dudas-title">Lo que nos suelen preguntar</h2>
+        <div class="dudas__list" id="dudas-list"></div>
+        <div class="dudas__who">
+          <img class="after__photo" id="dudas-photo" src="" alt="" width="56" height="56" hidden>
+          <div><p class="dudas__name" id="dudas-who-name"></p><p id="dudas-who-text"></p></div>
+        </div>
+        <a class="btn btn--wide" id="dudas-write" href="#" target="_blank" rel="noopener">Preguntar a Luis por WhatsApp</a>
+        <p class="dudas__trust"><span id="dudas-trust"></span> · <a href="legal.html" target="_blank">Datos legales</a></p>
+      </div>
+    </div>
     <div class="share-pop" id="share-pop" role="dialog" aria-labelledby="share-title" hidden>
-      <p class="share-pop__title" id="share-title">Mandádsela a vuestra pareja</p>
+      <p class="share-pop__title" id="share-title">Compartir con vuestra pareja</p>
       <p class="share-pop__note">¿Cómo se lo decís? Tocad uno (o escribid lo vuestro):</p>
       <div class="share-pop__moods" id="share-moods">
         <button type="button" class="chip is-on" data-mood="0">Ya tenemos fecha</button>
@@ -525,6 +643,8 @@
           <form id="keep-form" novalidate>
             <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <fieldset class="keep__tiers" id="keep-tiers"><legend class="hp">Tarifa</legend></fieldset>
+            <fieldset class="extras extras--keep" id="keep-extras" hidden><legend class="extras__title"></legend><div class="extras__list"></div></fieldset>
+            <p class="keep__total" id="keep-total" hidden></p>
             <div class="keep__contact" id="keep-contact" hidden>
               <div class="field">
                 <label for="k-phone">Vuestro móvil</label>
@@ -536,6 +656,14 @@
               </label>
               <p class="gate__privacy"><a href="legal.html#privacidad" target="_blank">Privacidad</a></p>
             </div>
+            <details class="keep__ref">
+              <summary>¿Os ha recomendado un profesional? Poned su código</summary>
+              <div class="field">
+                <label for="k-ref" class="hp">Código de un profesional</label>
+                <input type="text" id="k-ref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Código de vuestra finca, planner o fotógrafo">
+                <p class="ref-hint" id="k-ref-hint" aria-live="polite"></p>
+              </div>
+            </details>
             <p class="error" id="keep-error" role="alert"></p>
             <button class="btn btn--wide" type="submit" id="keep-submit">Reservarla · 0 € ahora</button>
             <p class="keep__fine">No pagáis nada todavía: os escribimos por WhatsApp para cerrar entrega y pago. Y si la primera versión no os gusta, os devolvemos el dinero.</p>

@@ -34,12 +34,22 @@ Necesitas **tu dominio** (pendiente de decidir, ver DECISIONES.md). Unos 20 minu
 | --- | --- |
 | `RESEND_API_KEY` | la clave `re_…` (márcala **Sensitive**) |
 | `EMAIL_FROM` | `WeddingWebs <hola@mail.tudominio.es>` (el subdominio que verificaste) |
-| `NOTIFY_EMAIL` | tu email, para los avisos de pagos, leads y cambios |
+| `NOTIFY_EMAIL` | tu email, para los avisos de pagos, leads y cambios (admite varios separados por comas). Más correos sin tocar Vercel: Panel › Ajustes › Avisos de parejas nuevas |
 
 3. **Redeploy** del último despliegue.
 4. En el panel › **Ajustes** › **Datos fiscales**, el **email de contacto** es a donde llegan las respuestas de las parejas cuando contestan a un email automático. Pon uno que mires.
 
 ## 4. Probar
+
+- **Avisos de parejas nuevas:** Panel › **Ajustes** › **Avisos de parejas nuevas** › «Mandarme un aviso de prueba». Dice a qué direcciones ha salido y si Telegram está listo.
+
+### Aviso al móvil por Telegram (opcional, recomendado)
+
+El email puede pasar desapercibido; Telegram suena en el móvil al momento (de 23 a 9 h sin sonido, salvo las reservas).
+1. En Telegram, abre **@BotFather** › `/newbot` › ponle un nombre (p. ej. «Avisos WeddingWebs»). Te da un **token**.
+2. Vercel › Settings › Environment Variables: `TELEGRAM_BOT_TOKEN` = ese token (Production, Sensitive). Redeploy.
+3. Abre tu bot nuevo en Telegram y pulsa **Iniciar**.
+4. Panel › Ajustes › «Mandarme un aviso de prueba»: te dice el número que va en `TELEGRAM_CHAT_ID`. Ponlo en Vercel, Redeploy y vuelve a probar: tiene que sonar.
 
 - En el escaparate, prueba una web con **tu** email y marca la casilla. Con «Bienvenida al probar una web» activada en Panel › Automatizaciones, te llega al momento.
 - En Panel › Automatizaciones, activa las que quieras y pulsa **Revisar ahora**. En las vistas previas no hay aviso diario: el de cada mañana solo funciona en la web publicada (producción).

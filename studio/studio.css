@@ -459,7 +459,7 @@ body.has-nudge { padding-bottom: 64px; }
 .quick__name { flex: 1 1 0; min-width: 0; width: 0; border: 0; background: none; color: var(--ink); text-align: center;
   font: 400 24px/1.2 var(--font-display); padding: 8px 4px; outline: none; }
 .quick__name::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); font: 400 17px/1.2 var(--font-body); }
-/* Que se vea que son campos para escribir (Silvia creía que «Lucía» y «Martín» eran fijos): una
+/* Que se vea que son campos para escribir (Silvia creía que «Lucía» y «Marcos» eran fijos): una
    raya debajo de cada nombre, que se pinta del color de la marca al escribir. */
 .quick__name { background: linear-gradient(currentColor, currentColor) center calc(100% - 4px) / 70% 1px no-repeat; color: var(--ink); }
 .quick__name:placeholder-shown { background-image: linear-gradient(var(--line-strong, #c9c2c6), var(--line-strong, #c9c2c6)); }
@@ -792,6 +792,16 @@ body.has-nudge { padding-bottom: 64px; }
 .photos--small .photos__item .first { display: none; }
 .photos--small .photos__add span { font-size: 18px; }
 .edit-panel__hint { font-size: 12px; }
+/* Desde el anuncio, con «Lucía y Marcos» de fondo: los dos nombres, a la vista y latiendo un poco. */
+#edit-form.is-sample :is(#e-name-a, #e-name-b) { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(125 42 75 / .12); }
+#edit-form.is-sample :is(#e-name-a, #e-name-b):placeholder-shown:not(:focus) { animation: name-pulse 2.2s ease-in-out .6s 3; }
+#edit-form.is-sample :is(#e-name-a, #e-name-b)::placeholder { color: var(--muted); opacity: .75; }
+/* …y solo los nombres y «Listo»: el panel pequeño, para que se vea su web (fecha, lugar y fotos,
+   la próxima vez que lo abran con «Editar datos»). */
+#edit-form.is-sample .edit-panel__row:not(:first-child), #edit-form.is-sample #edit-photos, .edit-panel:has(.is-sample) .edit-panel__hint { display: none; }
+#edit-form.is-sample .edit-panel__foot #edit-done { flex: 1; min-height: 44px; }
+@keyframes name-pulse { 50% { box-shadow: 0 0 0 6px rgb(125 42 75 / .2); } }
+@media (prefers-reduced-motion: reduce) { #edit-form.is-sample :is(#e-name-a, #e-name-b) { animation: none; } }
 @media (max-width: 560px) {
   /* En el móvil, una hoja abajo que se queda siempre encima del teclado (--vv-h, de viewport.js);
      la web, en lo que queda arriba, va a la parte que están cambiando. */
@@ -1002,11 +1012,20 @@ body.has-nudge { padding-bottom: 64px; }
 }
 @media (min-width: 761px) { .qz { max-width: 980px; } .quiz__head { max-width: 980px; } }
 @media (max-width: 560px) { .keep:has(#keep-contact:not([hidden])) .keep-tier small { display: none; } }
-/* Aviso de cookies más bajito en el móvil: tapaba media portada (mismos botones y textos). */
+/* Aviso de cookies en el móvil: una franja fina pegada abajo, de lado a lado (3/12/2026, Luis:
+   «queda feo, que ocupe menos»). Texto en dos líneas y los tres botones iguales (AEPD) en fila. */
 @media (max-width: 560px) {
-  .cookies { gap: 8px; padding: 10px 12px; font-size: 11.5px; line-height: 1.3; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .cookies__title { display: none; } /* 2/12/2026: igual que al llegar de un anuncio; aún tapaba el móvil de la portada */
-  .cookies__btn { min-height: 34px; font-size: 13px; padding: 6px 8px; }
+  .cookies { left: 0; right: 0; bottom: 0; width: auto; gap: 7px; padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+    border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: 0 -8px 28px var(--shadow); font-size: 11.5px; line-height: 1.3; }
+  .cookies__title { display: none; }
+  .cookies__actions { gap: 6px; }
+  .cookies__btn { min-height: 32px; font-size: 13px; padding: 4px 8px; }
+}
+/* En pantallas grandes, más discreto también: sin título y más estrecho. */
+@media (min-width: 561px) {
+  .cookies { width: min(380px, calc(100vw - 32px)); gap: 10px; padding: 14px 16px; font-size: 13px; }
+  .cookies__title { display: none; }
+  .cookies__btn { min-height: 36px; font-size: 13.5px; }
 }
 /* Portada: si falta un nombre al pulsar, la caja tiembla un poco y el texto de encima lo dice */
 .quick.is-missing .quick__row { animation: quick-shake .45s cubic-bezier(.36, .07, .19, .97); border-color: var(--accent); }
@@ -1060,3 +1079,120 @@ main { grid-template-columns: minmax(0, 1fr); } /* que la fila que se desliza no
 .gate__card.is-nudged { animation: gate-nudge .45s ease; }
 @keyframes gate-nudge { 20% { transform: translateX(-6px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
 @media (prefers-reduced-motion: reduce) { .gate__card.is-nudged { animation: none; } }
+
+/* Justo después de dejar el móvil (app/after.js): una hoja abajo, como mucho el 45 % de la pantalla. */
+.after { position: absolute; z-index: 5; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px)); max-height: 45vh; max-height: 45dvh; overflow-y: auto; display: grid; gap: 12px; padding: 18px 18px 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 60px var(--shadow);
+  grid-template-columns: minmax(0, 1fr); animation: after-in .45s cubic-bezier(.16, 1, .3, 1); }
+@keyframes after-in { from { opacity: 0; transform: translate(-50%, 24px); } }
+.after > .close { position: absolute; top: 8px; right: 8px; }
+.after__saved { font-weight: 600; padding-right: 40px; }
+.after__saved > span[aria-hidden] { color: var(--accent); }
+.after__saved .nowrap { white-space: nowrap; }
+.after__who { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--muted); }
+.after__photo { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.after__q { font-family: var(--font-display); font-size: 20px; line-height: 1.15; margin-bottom: 8px; }
+.after__chips { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.after__chips .chip { flex: none; scroll-snap-align: start; }
+.after__chips .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.after__thanks { font-size: 14px; color: var(--accent); min-height: 0; }
+.after__when:not(.is-done) .after__thanks { display: none; }
+.after__links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.after__links .linkbtn { font-size: 14px; }
+.after__links a.linkbtn { text-decoration: none; }
+.after__links #after-skip { color: var(--muted); }
+
+/* «Dudas»: una tarjeta encima de la web */
+.dudas { position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(20 16 24 / .38);
+  animation: fade-in .25s ease; }
+@keyframes fade-in { from { opacity: 0; } }
+.dudas__card { position: relative; width: min(520px, 100%); max-height: calc(100% - 8px); overflow-y: auto; display: grid; gap: 14px; padding: 22px 22px 18px;
+  background: var(--surface); border-radius: var(--radius); box-shadow: 0 24px 60px var(--shadow); }
+.dudas__card > .close { position: absolute; top: 10px; right: 10px; }
+.dudas__title { font-family: var(--font-display); font-size: 26px; line-height: 1.1; padding-right: 28px; }
+.dudas__list .faq__item summary { padding: 13px 0; font-size: 16px; }
+.dudas__list .faq__item p { padding-bottom: 14px; color: var(--muted); font-size: 15px; }
+.dudas__who { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+.dudas__who .after__photo { width: 56px; height: 56px; }
+.dudas__name { font-weight: 600; }
+.dudas__trust { font-size: 13px; color: var(--muted); text-align: center; }
+.dudas__trust a { color: inherit; }
+@media (max-width: 560px) {
+  .after { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 16px 14px 12px; }
+  .dudas { place-items: end center; padding: 8px; }
+  .dudas__card { max-height: 88%; }
+}
+.share-ico { flex: none; margin-top: -2px; }
+
+/* ── «¿Y una web gratis?» (app/main.js > renderComparison): tabla de dos columnas antes de las tarifas ── */
+.versus__table { display: grid; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.versus__row { display: grid; grid-template-columns: minmax(150px, .9fr) 1fr 1.25fr; align-items: stretch; border-top: 1px solid var(--line); }
+.versus__row > span { padding: 14px 18px; font-size: 15.5px; line-height: 1.4; }
+.versus__row--head { border-top: 0; }
+.versus__row--head > span { padding-block: 12px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.versus__row--head .versus__ours { color: var(--accent); }
+.versus__label { font-weight: 600; }
+.versus__free { color: var(--muted); }
+.versus__ours { background: var(--accent-soft); color: var(--ink); }
+.versus__row:not(.versus__row--head) .versus__ours::before { content: "✓"; display: inline-block; margin-right: 8px; color: var(--accent); font-weight: 700; }
+.versus__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
+.versus__note { color: var(--muted); font-size: 15px; }
+@media (max-width: 700px) {
+  /* En el móvil, cada fila es una tarjeta: la pregunta arriba y las dos respuestas lado a lado. */
+  .versus__table { border: 0; background: none; gap: 10px; overflow: visible; }
+  .versus__row--head { display: none; }
+  .versus__row { grid-template-columns: 1fr 1.15fr; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .versus__label { grid-column: 1 / -1; padding: 12px 14px 4px !important; font-size: 15px !important; }
+  .versus__row > span.versus__free, .versus__row > span.versus__ours { padding: 8px 14px 12px; font-size: 14px; }
+  .versus__free::before { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 3px; }
+  .versus__free::before { content: attr(data-col); color: var(--muted); }
+  .versus__row:not(.versus__row--head) .versus__ours::before { content: attr(data-col); display: block; margin: 0 0 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .versus__foot .btn { width: 100%; }
+}
+
+/* ── Una boda real (studio.json > realWedding) ── */
+.real { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; }
+.real__phone { margin: 0; width: 240px; border: 9px solid var(--ink); border-radius: 36px; overflow: hidden; box-shadow: 0 30px 60px var(--shadow); }
+.real__phone img { display: block; width: 100%; height: auto; }
+.real__text { display: grid; gap: 14px; justify-items: start; }
+.real__body p { margin: 0 0 10px; color: var(--muted); }
+.real__quote { margin: 0; padding-left: 16px; border-left: 3px solid var(--accent); font: 400 21px/1.35 var(--font-display); }
+@media (max-width: 700px) { .real { grid-template-columns: 1fr; gap: 24px; justify-items: center; } .real__phone { width: 200px; } }
+
+/* ── Extras al reservar (app/extras.js): formulario de tarifas y hoja de «Me la quedo» ── */
+.extras { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.extras__title { padding: 0; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.extras__hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.extras__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.extra { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s; }
+.extra:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+.extra input { accent-color: var(--accent); width: 17px; height: 17px; margin: 0; }
+.extra__body { display: grid; gap: 1px; min-width: 0; }
+.extra__name { font-weight: 600; font-size: 14px; line-height: 1.25; }
+.extra small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.extra__price { font-weight: 600; font-size: 14px; color: var(--accent); white-space: nowrap; }
+.extras--keep .extra small { display: none; }
+.extras--keep .extra { padding: 9px 10px; gap: 8px; }
+.extras--keep .extra__name { font-size: 13.5px; }
+.keep__total { margin: 0; text-align: center; font-size: 15px; }
+.keep__total span { color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) {
+  .contact .extras__list { grid-template-columns: 1fr; }
+}
+
+/* Código de un profesional (referral.js): barra de arriba y campo al reservar */
+.ref-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 44px 9px 16px; position: relative;
+  background: var(--accent-soft); color: var(--ink); font-size: 14.5px; line-height: 1.4; text-align: center; }
+.ref-bar b { color: var(--accent); font-weight: 600; }
+.ref-bar__close { position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; border: 0; background: none;
+  font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.ref-hint { font-size: 13px; color: var(--accent); min-height: 0; margin-top: 4px; }
+.ref-hint:empty { display: none; }
+.ref-hint.is-bad { color: var(--error); }
+.keep__ref { text-align: left; font-size: 13.5px; }
+.keep__ref summary { cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.keep__ref summary::-webkit-details-marker { display: none; }
+.keep__ref[open] summary { margin-bottom: 8px; }
+.keep__ref input { text-transform: uppercase; }
+#c-ref { text-transform: uppercase; }

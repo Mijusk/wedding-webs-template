@@ -89,3 +89,72 @@
   .couple .repeat__row { grid-template-columns: 108px minmax(0, 1fr) auto; }
   .couple .repeat__row > .icon-btn { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
 }
+
+/* Lista de invitados tipo Excel */
+.tally { margin-top: 4px; padding: 20px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: grid; gap: 14px; }
+.tally__main { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 24px; }
+.tally__main > div:first-child { display: flex; align-items: baseline; gap: 12px; }
+.tally__big { font: 400 clamp(52px, 11vw, 84px)/0.85 var(--display); font-variant-numeric: lining-nums; }
+.tally__label { color: var(--muted); font-size: 15px; }
+.tally__figs { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--muted); }
+.tally__figs b { color: var(--ink); font-weight: 600; font-size: 16px; }
+.tally__figs .is-yes b { color: var(--ok); }
+.tally__bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.tally__bar span { display: block; height: 100%; }
+.tally__by { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tally__col { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tally__colname { min-width: 92px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tally__chip { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13.5px; background: var(--surface-2); white-space: nowrap; }
+.tally__chip b { font-weight: 700; }
+.tally__chip small { color: var(--muted); }
+
+.sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 8px; }
+.sheet-bar input[type=search] { flex: 1 1 220px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); font: inherit; }
+.sheet-bar__saved { font-size: 13px; color: var(--muted); min-width: 70px; }
+.sheet-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); -webkit-overflow-scrolling: touch; }
+.sheet { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 14px; }
+.sheet th, .sheet td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; vertical-align: middle; background: var(--surface); }
+.sheet th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); text-align: left; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.sheet th button { width: 100%; padding: 9px 10px; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: inherit; cursor: pointer; }
+.sheet th button:hover { color: var(--ink); }
+.sheet th > span { display: block; padding: 9px 10px; }
+.sheet .c-name { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.sheet th.c-name { z-index: 3; }
+.sheet td input:not([type=checkbox]), .sheet td select { display: block; width: 150px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; font: inherit; color: var(--ink); }
+.sheet td select { width: 130px; cursor: pointer; }
+.sheet td input:focus, .sheet td select:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.sheet td.c-num input { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.sheet td.c-name input { width: 160px; font-weight: 600; }
+.sheet td input[type=tel] { width: 130px; }
+.sheet .c-check { text-align: center; min-width: 64px; }
+.sheet .c-check input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.sheet .c-status { padding: 0 10px; white-space: nowrap; }
+.sheet .c-actions { padding: 4px 8px; white-space: nowrap; }
+.sheet .c-actions .icon-btn { display: inline-grid; width: 32px; height: 32px; vertical-align: middle; text-decoration: none; }
+.sheet tr[data-new] td { background: var(--accent-soft); }
+.sheet tbody tr:hover td { background: var(--surface-2); }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--line); color: var(--muted); }
+.pill[data-s="si"] { background: var(--ok-soft); color: var(--ok); }
+.pill[data-s="no"] { background: var(--danger-soft); color: var(--danger); }
+.sheet-tip { margin-top: 10px; }
+
+.col-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.col-row input, .col-row select { min-height: 36px; padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; }
+.col-row__btns { display: flex; gap: 4px; }
+.col-row__btns .icon-btn { width: 32px; height: 32px; }
+.col-row__opts { grid-column: 1 / -1; font-size: 13px; }
+.chip-btn { padding: 5px 11px; border: 1px dashed var(--line-strong); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; cursor: pointer; }
+.chip-btn:hover { border-color: var(--accent); color: var(--accent); border-style: solid; }
+
+.map { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.map__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 190px); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.map__h { display: grid; min-width: 0; }
+.map__h small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map__row select { min-height: 36px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; font-size: 13px; }
+
+@media (max-width: 600px) {
+  .tally { padding: 16px; }
+  .sheet-wrap { max-height: 64vh; margin: 0 calc(-1 * var(--gutter)); border-radius: 0; border-left: 0; border-right: 0; }
+  .sheet td.c-name input { width: 118px; }
+  .map__row { grid-template-columns: 1fr; }
+}
