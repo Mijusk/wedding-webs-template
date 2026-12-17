@@ -373,7 +373,14 @@ async function start() {
   // Móvil de la portada: la web de ejemplo, en cuanto la página ha cargado lo suyo.
   fitScaled($(".phone .scaled"));
   // Con los nombres que ya hayan escrito, si se adelantaron.
-  afterLoad(() => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e)));
+  const paintHero = () => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e));
+  // Desde un anuncio entran directos a su web (adDirect): el móvil de la portada no se ve y cargarlo
+  // a la vez la retrasaba (la misma plantilla dos veces). Se pinta cuando cierran su web.
+  if (adDirect) {
+    const stage = $("#stage");
+    const mo = new MutationObserver(() => { if (stage.hidden && !document.documentElement.classList.contains("ad-direct")) { mo.disconnect(); paintHero(); } });
+    mo.observe(stage, { attributes: true, attributeFilter: ["hidden"] });
+  } else afterLoad(paintHero);
 
   // Precios de la base de datos, cuando lleguen.
   applyLivePrices(studio).then((changed) => { if (changed) { setupPricing.refresh(); setupKeep.refresh?.(); addStructuredData(studio, { faq }); } });
@@ -427,7 +434,7 @@ async function start() {
     intro?.classList.add("is-leaving");
     document.documentElement.classList.remove("ad-direct");
     setTimeout(() => intro?.remove(), calm ? 350 : 1000);
-    if (!ok) return;
+    if (!ok) return paintHero(); // sin su web: se quedan en la portada, con su móvil
     const st = stageState();
     if (st) updateWedding(st.wedding).catch(() => {});
     await sleep(calm ? 300 : 1500);
