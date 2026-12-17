@@ -3,7 +3,8 @@
 //
 //   RESEND_API_KEY   clave de Resend (o el proveedor que se elija; el resto del código no cambia)
 //   EMAIL_FROM       remitente verificado, p. ej. "WeddingWebs <hola@tudominio.es>"
-//   NOTIFY_EMAIL     a quién avisar de leads nuevos (Luis)
+//   NOTIFY_EMAIL     a quién avisar de leads nuevos (Luis). Admite varias direcciones separadas por comas
+//                    (p. ej. el Gmail del negocio y el personal que se mira en el móvil).
 //   TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID   aviso instantáneo al móvil por Telegram (opcional)
 //
 // Aviso de una pareja nueva: Telegram (lo inmediato, con sonido; de 23 a 9 h no suena, a las 8:00 llega
@@ -37,14 +38,21 @@ async function resend(body, key, timeoutMs) {
 
 // attachments: [{ filename, content: Buffer }] (p. ej. la factura en PDF). meta: datos para el registro.
 // replyTo: a quién van las respuestas (p. ej. el email de Luis). headers: cabeceras extra (baja en un clic).
+// Los destinatarios de los avisos a Luis: NOTIFY_EMAIL, con una o varias direcciones separadas por comas.
+export const notifyTo = () => [...new Set(String(process.env.NOTIFY_EMAIL || "").split(/[,;\s]+/)
+  .map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
+
+// to: una dirección o varias (un solo email con todas en «Para»).
 export async function sendEmail({ to, subject, text, html, template, leadId, clientId, weddingId, attachments, meta, replyTo, headers }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   let status = "simulado", providerId = null, error = null;
-  if (key && from && to) {
+  const toList = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  to = toList.join(", ");
+  if (key && from && toList.length) {
     try {
       const res = await resend(JSON.stringify({
-        from, to: [to], subject, text, html,
+        from, to: toList, subject, text, html,
         ...(replyTo ? { reply_to: replyTo } : {}),
         ...(headers ? { headers } : {}),
         ...(attachments?.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })) } : {}),
@@ -151,9 +159,10 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
   const styleName = nm.style[payload.style] || payload.style;
   const reserva = lead.type === "reserva";
   const when = payload.weddingDate ? `el ${fecha(payload.weddingDate)}` : whenLabel(payload.weddingWhen);
+  // 🔔 delante: que salte a la vista entre los demás correos del móvil.
   const subject = reserva
-    ? `Reserva: ${names}${payload.tier ? ` (${tierName})` : ""}`
-    : `Escribe ya a ${names}${when ? ` (boda ${when})` : ""}`;
+    ? `🔔 Reserva: ${names}${payload.tier ? ` (${tierName})` : ""}. Escríbeles ya`
+    : `🔔 Escribe ya a ${names}${when ? ` (boda ${when})` : ""}`;
   const write = payload.phone && lead.lead_id && site ? writeUrl(site, lead.lead_id) : "";
   const first = reserva
     ? `${names} han reservado${payload.tier ? ` la ${tierName}` : ""}. Escríbeles ya:`
@@ -173,11 +182,11 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
     [plainWa && `WhatsApp sin mensaje: ${plainWa}`, `Ficha en el panel: ${panelUrl}`],
   ].map((block) => block.filter(Boolean).join("\n")).join("\n\n");
   const html = alertHtml({ first, button: "Escribir por WhatsApp", buttonUrl: write || plainWa, lines, panelUrl });
-  const to = process.env.NOTIFY_EMAIL;
+  const to = notifyTo();
   // De 23 a 9 h, Telegram sin sonido (el resumen de las 8:00 lo recuerda); las reservas siempre suenan.
   const silent = !reserva && isNight();
   const [mail, tg] = await Promise.all([
-    to ? sendEmail({ to, subject, text, html, template: "aviso_lead", leadId: lead.lead_id }) : Promise.resolve(null),
+    to.length ? sendEmail({ to, subject, text, html, template: "aviso_lead", leadId: lead.lead_id }) : Promise.resolve(null),
     telegram([first, ...lines].join("\n"), {
       silent,
       buttons: [write || plainWa ? { text: "💬 Escribir por WhatsApp", url: write || plainWa } : null,
@@ -190,9 +199,9 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
 // Aviso a Luis (email y Telegram) de algo que ha pasado sin él: un pago, cambios pedidos…
 export async function notifyLuis({ subject, lines = [], panelUrl }) {
   const text = [subject, ...lines.filter(Boolean), panelUrl ? `\nEn el panel: ${panelUrl}` : ""].filter(Boolean).join("\n");
-  const to = process.env.NOTIFY_EMAIL;
+  const to = notifyTo();
   const [mail, tg] = await Promise.all([
-    to ? sendEmail({ to, subject, text, template: "aviso_luis" }) : Promise.resolve(null),
+    to.length ? sendEmail({ to, subject, text, template: "aviso_luis" }) : Promise.resolve(null),
     telegram(text),
   ]);
   return { email: mail?.status || "sin_configurar", telegram: tg };
