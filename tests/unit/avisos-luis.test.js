@@ -1,7 +1,7 @@
 // Avisos a Luis de cada pareja nueva: varias direcciones en NOTIFY_EMAIL, 🔔 en el asunto, Telegram.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { notifyTo, notifyLead } from "../../api/_lib/avisos.js";
+import { notifyTo, notifyLead, emailList } from "../../api/_lib/avisos.js";
 
 function capture() {
   const calls = [];
@@ -12,11 +12,24 @@ function capture() {
   return calls;
 }
 
-test("NOTIFY_EMAIL admite varias direcciones (comas, punto y coma o espacios) sin repetir", () => {
+test("NOTIFY_EMAIL admite varias direcciones (comas, punto y coma o espacios) sin repetir", async () => {
   process.env.NOTIFY_EMAIL = " Negocio@gmail.com, personal@gmail.com;negocio@gmail.com  no-es-email ";
-  assert.deepEqual(notifyTo(), ["negocio@gmail.com", "personal@gmail.com"]);
+  assert.deepEqual(await notifyTo(), ["negocio@gmail.com", "personal@gmail.com"]);
   process.env.NOTIFY_EMAIL = "";
-  assert.deepEqual(notifyTo(), []);
+  assert.deepEqual(await notifyTo(), []);
+  assert.deepEqual(emailList(["a@x.es", "A@x.es, b@x.es"]), ["a@x.es", "b@x.es"]);
+});
+
+test("suma los destinatarios de Panel › Ajustes (settings «avisos») a los de Vercel", async () => {
+  Object.assign(process.env, { NOTIFY_EMAIL: "negocio@x.es", SUPABASE_URL: "https://db.test", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_x" });
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /settings\?select=value&key=eq\.avisos/);
+    return new Response(JSON.stringify([{ value: { emails: ["movil@x.es", "negocio@x.es"] } }]), { status: 200 });
+  };
+  assert.deepEqual(await notifyTo(), ["negocio@x.es", "movil@x.es"]);
+  globalThis.fetch = async () => new Response("{}", { status: 500 });
+  assert.deepEqual(await notifyTo(), ["negocio@x.es"], "si la base de datos falla, al menos Vercel");
+  for (const k of ["NOTIFY_EMAIL", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete process.env[k];
 });
 
 test("una reserva avisa a todas las direcciones en un solo email, con 🔔, y por Telegram con sonido", async () => {

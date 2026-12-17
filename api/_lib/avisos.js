@@ -13,7 +13,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { insert, config } from "./supabase.js";
+import { insert, config, select, isConfigured } from "./supabase.js";
 import { ROOT } from "./render.js";
 import { whenLabel, isNight } from "../../lib/primer-mensaje.js";
 
@@ -38,9 +38,18 @@ async function resend(body, key, timeoutMs) {
 
 // attachments: [{ filename, content: Buffer }] (p. ej. la factura en PDF). meta: datos para el registro.
 // replyTo: a quién van las respuestas (p. ej. el email de Luis). headers: cabeceras extra (baja en un clic).
-// Los destinatarios de los avisos a Luis: NOTIFY_EMAIL, con una o varias direcciones separadas por comas.
-export const notifyTo = () => [...new Set(String(process.env.NOTIFY_EMAIL || "").split(/[,;\s]+/)
+// Los destinatarios de los avisos a Luis: los de NOTIFY_EMAIL (Vercel; una o varias separadas por comas)
+// más los de Panel › Ajustes › Avisos (settings «avisos».emails), que se cambian sin tocar Vercel.
+export const emailList = (v) => [...new Set((Array.isArray(v) ? v.join(",") : String(v || "")).split(/[,;\s]+/)
   .map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
+export async function notifyTo() {
+  let extra = [];
+  if (isConfigured()) {
+    try { extra = (await select("settings?select=value&key=eq.avisos"))?.[0]?.value?.emails || []; }
+    catch (e) { console.error("avisos: destinatarios del panel", e.message); }
+  }
+  return emailList([...emailList(process.env.NOTIFY_EMAIL), ...emailList(extra)]);
+}
 
 // to: una dirección o varias (un solo email con todas en «Para»).
 export async function sendEmail({ to, subject, text, html, template, leadId, clientId, weddingId, attachments, meta, replyTo, headers }) {
@@ -183,7 +192,7 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
     [plainWa && `WhatsApp sin mensaje: ${plainWa}`, `Ficha en el panel: ${panelUrl}`],
   ].map((block) => block.filter(Boolean).join("\n")).join("\n\n");
   const html = alertHtml({ first, button: "Escribir por WhatsApp", buttonUrl: write || plainWa, lines, panelUrl });
-  const to = notifyTo();
+  const to = await notifyTo();
   // De 23 a 9 h, Telegram sin sonido (el resumen de las 8:00 lo recuerda); las reservas siempre suenan.
   const silent = !reserva && isNight();
   const [mail, tg] = await Promise.all([
@@ -200,7 +209,7 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
 // Aviso a Luis (email y Telegram) de algo que ha pasado sin él: un pago, cambios pedidos…
 export async function notifyLuis({ subject, lines = [], panelUrl }) {
   const text = [subject, ...lines.filter(Boolean), panelUrl ? `\nEn el panel: ${panelUrl}` : ""].filter(Boolean).join("\n");
-  const to = notifyTo();
+  const to = await notifyTo();
   const [mail, tg] = await Promise.all([
     to.length ? sendEmail({ to, subject, text, template: "aviso_luis" }) : Promise.resolve(null),
     telegram(text),

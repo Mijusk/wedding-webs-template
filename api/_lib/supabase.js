@@ -55,6 +55,9 @@ async function request(path, { method = "GET", body, prefer, timeoutMs = 8000, a
 // Llama a una función de la base de datos: rpc("api_submit_rsvp", { p_slug: "..." })
 export const rpc = (name, args = {}) => request(`/rest/v1/rpc/${name}`, { method: "POST", body: args });
 
+// Lee filas: select("settings?select=value&key=eq.avisos")
+export const select = (path) => request(`/rest/v1/${path}`);
+
 // Inserta filas en una tabla (p. ej. email_log). Devuelve las filas creadas.
 export const insert = (table, rows) =>
   request(`/rest/v1/${table}`, { method: "POST", body: rows, prefer: "return=representation" });
