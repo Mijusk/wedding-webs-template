@@ -7395,3 +7395,11 @@ drop policy if exists guest_list_settings_all on public.guest_list_settings;
 create policy guest_list_settings_all on public.guest_list_settings for all to authenticated
   using (app.is_staff() or wedding_id in (select app.couple_wedding_ids()))
   with check (app.is_staff() or wedding_id in (select app.couple_wedding_ids()));
+
+-- ════════════════ 20261217000100_ejemplo_marcos.sql ════════════════
+
+-- La pareja de ejemplo pasa a llamarse Lucía y Marcos (Luis, 17/12/2026): el ejemplo del extra
+-- «Dominio propio» que ven las parejas al reservar.
+update public.products
+   set description = replace(description, 'luciaymartin.es', 'luciaymarcos.es')
+ where code = 'dominio-propio' and description like '%luciaymartin.es%';
