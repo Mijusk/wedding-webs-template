@@ -4,13 +4,13 @@
     "type": "boda",
     "couple": [
       "Lucía",
-      "Martín"
+      "Marcos"
     ],
     "date": "2027-06-12T18:00:00+02:00",
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Dos ciudades, un mismo viaje. Nos casamos y queremos que vengas",
     "photo": "assets/portada.jpg",
-    "photoAlt": "Lucía y Martín"
+    "photoAlt": "Lucía y Marcos"
   },
   "story": {
     "chapters": [
@@ -73,7 +73,7 @@
     }
   ],
   "gifts": {
-    "holder": "Lucía Ortega y Martín Sanz",
+    "holder": "Lucía Ortega y Marcos Sanz",
     "iban": "ES91 2100 0418 4502 0005 1332"
   },
   "rsvp": {
@@ -136,7 +136,7 @@
         },
         {
           "label": "Alojamiento",
-          "text": "Hemos reservado habitaciones en el Hotel Real de Aranjuez a precio especial con el código LUCIAYMARTIN, disponible hasta el 1 de mayo."
+          "text": "Hemos reservado habitaciones en el Hotel Real de Aranjuez a precio especial con el código LUCIAYMARCOS, disponible hasta el 1 de mayo."
         }
       ]
     },
@@ -263,7 +263,7 @@
         },
         {
           "label": "Where to stay",
-          "text": "We've reserved rooms at Hotel Real de Aranjuez at a special rate with the code LUCIAYMARTIN, available until 1 May."
+          "text": "We've reserved rooms at Hotel Real de Aranjuez at a special rate with the code LUCIAYMARCOS, available until 1 May."
         }
       ]
     },

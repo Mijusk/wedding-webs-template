@@ -16,7 +16,7 @@ export async function editGroup(ctx, g) {
     title: g ? `Editar ${g.name}` : "Nuevo grupo",
     submit: "Guardar",
     body: html`<div class="form">
-      <div class="field"><label for="g-name">Nombre del grupo</label><input id="g-name" name="name" value="${g?.name || ""}" placeholder="Familia Ortega, Tíos de Martín…" required>
+      <div class="field"><label for="g-name">Nombre del grupo</label><input id="g-name" name="name" value="${g?.name || ""}" placeholder="Familia Ortega, Tíos de Marcos…" required>
         <span class="hint">Así les saluda la web: «Hola, Familia Ortega».</span></div>
       <div class="field"><span class="label">Quiénes son</span><div class="people-edit" data-people>${people.map(row)}</div>
         <div><button class="btn btn--small" type="button" data-more>Añadir persona</button></div>

@@ -4,13 +4,13 @@
     "type": "boda",
     "couple": [
       "Lucía",
-      "Martín"
+      "Marcos"
     ],
     "date": "2027-06-12T18:30:00+02:00",
     "end": "2027-06-13T03:30:00+02:00",
     "tagline": "Un día entero, de la primera luz a la última canción",
     "photo": "assets/portada.jpg",
-    "photoAlt": "Lucía y Martín"
+    "photoAlt": "Lucía y Marcos"
   },
   "story": {
     "chapters": [
@@ -18,13 +18,13 @@
         "meta": "Verano de 2019",
         "text": "Nos conocimos en una boda, de madrugada, cuando ya solo quedaban los que bailan. Fue la primera de muchas noches que se nos hicieron cortas.",
         "photo": "assets/foto-1.jpg",
-        "photoAlt": "Lucía y Martín"
+        "photoAlt": "Lucía y Marcos"
       },
       {
         "meta": "Toledo, 2026",
-        "text": "Siete veranos después, en un mirador sobre los viñedos, Martín sacó un anillo y a Lucía se le olvidó contestar. Dijo que sí al rato.",
+        "text": "Siete veranos después, en un mirador sobre los viñedos, Marcos sacó un anillo y a Lucía se le olvidó contestar. Dijo que sí al rato.",
         "photo": "assets/foto-5.jpg",
-        "photoAlt": "Lucía y Martín en los viñedos"
+        "photoAlt": "Lucía y Marcos en los viñedos"
       },
       {
         "meta": "12 de junio de 2027",
@@ -63,7 +63,7 @@
     }
   ],
   "gifts": {
-    "holder": "Lucía Ortega y Martín Sanz",
+    "holder": "Lucía Ortega y Marcos Sanz",
     "iban": "ES91 2100 0418 4502 0005 1332"
   },
   "rsvp": {

@@ -4,13 +4,13 @@
     "type": "boda",
     "couple": [
       "Lucía",
-      "Martín"
+      "Marcos"
     ],
     "date": "2027-06-12T18:00:00+02:00",
     "tagline": "Nos casamos y queremos celebrarlo contigo",
     "photo": "assets/couple.webp",
     "photoFocus": "24% 40%",
-    "photoAlt": "Lucía y Martín"
+    "photoAlt": "Lucía y Marcos"
   },
   "venue": {
     "name": "Finca El Olivar",

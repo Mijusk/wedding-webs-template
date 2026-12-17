@@ -4,14 +4,14 @@
     "type": "boda",
     "couple": [
       "Lucía",
-      "Martín"
+      "Marcos"
     ],
     "date": "2027-06-12T18:00:00+02:00",
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Un hilo invisible nos trajo hasta aquí",
     "photo": "assets/portada.jpg",
     "photoFocus": "62% 50%",
-    "photoAlt": "Lucía y Martín paseando por la orilla al atardecer"
+    "photoAlt": "Lucía y Marcos paseando por la orilla al atardecer"
   },
   "story": {
     "chapters": [
@@ -19,19 +19,19 @@
         "meta": "Madrid, 2016",
         "text": "Unos amigos se empeñaron en presentarnos. Tardamos tres cenas en darles la razón.",
         "photo": "assets/foto-1.jpg",
-        "photoAlt": "Lucía y Martín sentados en un muro encalado"
+        "photoAlt": "Lucía y Marcos sentados en un muro encalado"
       },
       {
         "meta": "Cadaqués, 2025",
         "text": "Una cena con velas frente al mar y una pregunta que llevaba meses en un bolsillo. La respuesta ya la sabes.",
         "photo": "assets/foto-3.jpg",
-        "photoAlt": "Lucía y Martín brindando en una cena junto al mar"
+        "photoAlt": "Lucía y Marcos brindando en una cena junto al mar"
       },
       {
         "meta": "Aranjuez, 2027",
         "text": "Dicen que un hilo invisible une a quienes tienen que encontrarse. El nuestro también pasa por ti.",
         "photo": "assets/foto-5.jpg",
-        "photoAlt": "Las manos de Lucía y Martín, con el anillo"
+        "photoAlt": "Las manos de Lucía y Marcos, con el anillo"
       }
     ]
   },
@@ -66,7 +66,7 @@
     }
   ],
   "gifts": {
-    "holder": "Lucía Ortega y Martín Sanz",
+    "holder": "Lucía Ortega y Marcos Sanz",
     "iban": "ES91 2100 0418 4502 0005 1332"
   },
   "rsvp": {
