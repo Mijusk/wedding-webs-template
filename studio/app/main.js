@@ -211,11 +211,14 @@ async function start() {
   let lastNames = null;   // los últimos nombres que han puesto (para no volver a pedirlos)
   let pickWedding = null; // la boda con la que se pintan las tarjetas
   const withNames = (names) => ({ couple: names, date: "", time: "", venue: "", city: "", photos: [], partial: true });
-  // Su web, ya preparada. Si aún no nos han dejado el móvil, la ven nítida unos segundos (FREE_VIEW,
-  // solo con la pestaña a la vista y sin «Me la quedo» abierto) y después sale la tarjeta que lo pide,
-  // ya sin saltársela. Decidido por Luis el 2/12/2026: antes la tarjeta salía de golpe y era donde
-  // más se iban. Solo una vez: si vuelven a otro estilo, la tarjeta sale enseguida.
-  const FREE_VIEW = 20;
+  // Su web, ya preparada. Si aún no nos han dejado el móvil, la ven nítida un momento (FREE_VIEW s,
+  // solo con la pestaña a la vista y sin «Me la quedo» abierto): sus nombres ya en la portada. Después
+  // sale la tarjeta que lo pide, con la web desenfocada detrás. Historia: el 2/12/2026 pasamos a 20 s
+  // de vista libre; del 3 al 16/12 casi nadie llegaba a la tarjeta (1 móvil de 9 que abrieron
+  // «Probar», frente a 6 de 10 con el móvil antes), así que el 17/12/2026 volvemos a pedirlo antes.
+  // Desde el anuncio entran con una pareja de ejemplo: la cuenta empieza cuando ya han puesto sus
+  // nombres; si no los ponen, la tarjeta sale igual a los SAMPLE_VIEW s.
+  const FREE_VIEW = 3, SAMPLE_VIEW = 20;
   let freeTimer = 0, peeked = false;
   const stopFree = () => { clearInterval(freeTimer); freeTimer = 0; };
   const askPhone = async (wedding, style, { after = false } = {}) => {
@@ -239,15 +242,18 @@ async function start() {
     peeked = true;
     track("web_vista_libre", { estilo: style.id });
     afterUnlock({ shareAfter: 0 }); // «Me la quedo» brilla a los 5 s, como siempre
-    let seen = 0;
+    let seen = 0, own = 0;
     freeTimer = setInterval(() => {
       if ($("#stage").hidden) return stopFree(); // la han cerrado: ya no
       if (saved) return stopFree();              // reservaron con «Me la quedo»: ya lo tenemos
       if (document.visibilityState !== "visible" || keepOpen()) return;
       if ($("#edit-form").contains(document.activeElement)) return; // escribiendo sus datos: no se corta
-      if (++seen < FREE_VIEW) return;
       const now = stageState();
-      askPhone(now?.wedding || wedding, now?.style || style, { after: true });
+      const mine = !(now?.wedding || wedding).sample; // ya con sus nombres
+      seen++;
+      if (mine) own++;
+      if (mine ? own < FREE_VIEW : seen < SAMPLE_VIEW) return;
+      askPhone(now?.wedding || wedding, now?.style || style);
     }, 1000);
   };
   const showTrial = async (wedding, style, ready) => {
@@ -412,7 +418,7 @@ async function start() {
   // Desde un anuncio, la primera vez: la entrada con «Lucía & Marcos» (index.html > #ad-intro)
   // mientras detrás se prepara su web en Editorial con esos nombres. Al subir la cortina están
   // dentro, con «Vuestros datos» abierto y los nombres vacíos para escribir los suyos encima.
-  // A los 20 s, como siempre, la tarjeta que pide el móvil (reveal).
+  // En cuanto ponen sus nombres (o a los 20 s si no los ponen), la tarjeta que pide el móvil (reveal).
   async function enterFromAd() {
     const intro = $("#ad-intro");
     const style = available[0];
