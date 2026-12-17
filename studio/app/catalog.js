@@ -1,7 +1,7 @@
 import { esc } from "./util.js";
 import { showInFrame, fitScaled, firstPaint } from "./preview.js";
 import { toConfig, withDefaults } from "./wedding.js";
-import { demoPhotoUrls, applyDemoPhotos } from "./demo.js";
+import { demoPhotoUrls, demoCouples, applyDemoPhotos } from "./demo.js";
 import { setupFilters, phraseOf, replayIn } from "./filters.js";
 
 // Catálogo de estilos: lo comparten la portada del escaparate (index.html) y la página con
@@ -56,24 +56,36 @@ export function makeCatalog(studio) {
   const urlOf = (style) => studio.templates[style.template].url;
   const templateIds = [...new Set(available.map((s) => s.template))];
   const demoPhotos = demoPhotoUrls(studio.demoPhotos);
+  // Varias parejas de ejemplo (studio.json > demoPhotos.couples): cada estilo lleva una, por
+  // turnos, así dos tarjetas seguidas del catálogo no enseñan a la misma pareja.
+  const couples = demoCouples(studio.demoPhotos);
+  const photosFor = (style) => couples.length
+    ? couples[Math.max(0, available.indexOf(style)) % couples.length] : demoPhotos;
+  const raw = new Map();
   const bases = new Map();
-  const baseFor = (id) => {
-    if (!bases.has(id)) {
+  const baseFor = (style) => {
+    const id = style.template;
+    if (!raw.has(id)) {
       const url = new URL("config.json", new URL(studio.templates[id].url, location.href));
-      bases.set(id, getJson(url).then((base) => applyDemoPhotos(base, demoPhotos))
-        .catch((e) => { bases.delete(id); throw e; })); // si falla, se reintenta la próxima vez
+      raw.set(id, getJson(url).catch((e) => { raw.delete(id); throw e; })); // si falla, se reintenta la próxima vez
     }
-    return bases.get(id);
+    const photos = photosFor(style);
+    const key = `${id}|${photos[0] || ""}`;
+    if (!bases.has(key)) {
+      bases.set(key, raw.get(id).then((base) => applyDemoPhotos(structuredClone(base), photos))
+        .catch((e) => { bases.delete(key); throw e; }));
+    }
+    return bases.get(key);
   };
   // wedding.partial: solo algunos datos suyos (de primeras, los nombres); el resto, del ejemplo
   // de cada plantilla, así cada estilo se ve entero con su propia fecha y lugar de ejemplo.
   const configFor = async (style, wedding) => {
-    const base = await baseFor(style.template);
+    const base = await baseFor(style);
     return toConfig(base, wedding?.partial ? withDefaults(base, wedding) : wedding, style);
   };
   // Vista previa en vivo con lo que lleven escrito: lo que falta sale del ejemplo de la plantilla.
   const previewFor = async (style, partial) => {
-    const base = await baseFor(style.template);
+    const base = await baseFor(style);
     return toConfig(base, withDefaults(base, partial), style);
   };
   return { studio, styles, available, templateIds, demoPhotos, urlOf, configFor, previewFor, withTheme: (style) => configFor(style, null) };
