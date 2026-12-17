@@ -15,7 +15,7 @@ const SHOTS = join(ROOT, "tests/e2e/capturas/repaso/despues");
 mkdirSync(SHOTS, { recursive: true });
 
 const wedding = (s) => {
-  const data = { c: ["Lucía", "Martín"], d: "2027-09-04", t: "18:30", v: "Finca El Olivar", ci: "Aranjuez", s };
+  const data = { c: ["Lucía", "Marcos"], d: "2027-09-04", t: "18:30", v: "Finca El Olivar", ci: "Aranjuez", s };
   return Buffer.from(JSON.stringify(data)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 

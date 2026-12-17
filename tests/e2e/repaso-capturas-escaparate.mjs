@@ -10,7 +10,7 @@ import { ROOT, SITE, playwright } from "./_util.mjs";
 const phase = process.argv[2] || "despues";
 const OUT = join(ROOT, "tests/e2e/capturas/repaso", phase);
 mkdirSync(OUT, { recursive: true });
-const link = Buffer.from(JSON.stringify({ c: ["Lucía", "Martín"], d: "2027-09-04", t: "18:30", v: "Finca El Olivar", ci: "Aranjuez", s: "editorial" }))
+const link = Buffer.from(JSON.stringify({ c: ["Lucía", "Marcos"], d: "2027-09-04", t: "18:30", v: "Finca El Olivar", ci: "Aranjuez", s: "editorial" }))
   .toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 const { chromium } = await playwright();

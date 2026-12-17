@@ -459,7 +459,7 @@ body.has-nudge { padding-bottom: 64px; }
 .quick__name { flex: 1 1 0; min-width: 0; width: 0; border: 0; background: none; color: var(--ink); text-align: center;
   font: 400 24px/1.2 var(--font-display); padding: 8px 4px; outline: none; }
 .quick__name::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); font: 400 17px/1.2 var(--font-body); }
-/* Que se vea que son campos para escribir (Silvia creía que «Lucía» y «Martín» eran fijos): una
+/* Que se vea que son campos para escribir (Silvia creía que «Lucía» y «Marcos» eran fijos): una
    raya debajo de cada nombre, que se pinta del color de la marca al escribir. */
 .quick__name { background: linear-gradient(currentColor, currentColor) center calc(100% - 4px) / 70% 1px no-repeat; color: var(--ink); }
 .quick__name:placeholder-shown { background-image: linear-gradient(var(--line-strong, #c9c2c6), var(--line-strong, #c9c2c6)); }

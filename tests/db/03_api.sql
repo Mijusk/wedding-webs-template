@@ -110,7 +110,7 @@ begin
     'FALLO: el cambio de estado no está en la línea de tiempo';
   raise notice 'OK lead → cliente sin volver a teclear';
 
-  assert public.suggest_slug('Lucía y Martín') = 'lucia-y-martin-2', 'FALLO: dirección sugerida ' || public.suggest_slug('Lucía y Martín');
+  assert public.suggest_slug('Lucía y Marcos') = 'lucia-y-martin-2', 'FALLO: dirección sugerida ' || public.suggest_slug('Lucía y Marcos');
   assert public.suggest_slug('Ñandú & Çelia') = 'nandu-celia', 'FALLO: slug con caracteres raros';
   assert (select count(*) from public.global_search('lucía')) >= 2, 'FALLO: buscador';
   assert exists (select 1 from public.global_search('00000000T') where kind = 'cliente'), 'FALLO: buscar por NIF';

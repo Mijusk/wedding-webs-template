@@ -24,18 +24,18 @@ test("lista: recuento de pax, niños y respuestas", () => {
 });
 
 test("lista: recuento por columna suma los pax de cada opción", () => {
-  const lado = { id: "c1", name: "De quién", type: "choice", options: ["De Lucía", "De Martín", "De los dos"] };
+  const lado = { id: "c1", name: "De quién", type: "choice", options: ["De Lucía", "De Marcos", "De los dos"] };
   const mesa = { id: "c2", name: "Mesa", type: "number" };
   const bus = { id: "c3", name: "Autobús", type: "check" };
   const alerg = { id: "c4", name: "Alergias", type: "text" };
   const rows = [
-    row("A", 4, 0, { c1: "De Martín", c2: 2, c3: true, c4: "gluten" }),
+    row("A", 4, 0, { c1: "De Marcos", c2: 2, c3: true, c4: "gluten" }),
     row("B", 2, 0, { c1: "De Lucía", c2: 10, c3: "sí" }),
     row("C", 3, 1, { c1: "De Lucía", c2: 2 }),
     row("D", 1, 0, {}),
   ];
   const { by, filled } = recount(rows, [lado, mesa, bus, alerg]);
-  assert.deepEqual(by[0].values.map((v) => [v.value, v.pax]), [["De Lucía", 5], ["De Martín", 4], ["", 1]]);
+  assert.deepEqual(by[0].values.map((v) => [v.value, v.pax]), [["De Lucía", 5], ["De Marcos", 4], ["", 1]]);
   assert.deepEqual(by[1].values.map((v) => [v.value, v.pax]), [["2", 7], ["10", 2], ["", 1]]);
   assert.deepEqual(by[2].values.map((v) => [v.value, v.pax]), [["Sí", 6], ["No", 4]]);
   assert.deepEqual(filled.map((f) => f.filas), [1]);
@@ -104,8 +104,8 @@ test("lista: importar filas con columnas nuevas y avisos", () => {
 });
 
 test("lista: las ideas de columnas llevan los nombres de la pareja", () => {
-  const c = suggestedColumn(SUGGESTED.find((s) => s.key === "lado"), ["Lucía", "Martín"]);
-  assert.deepEqual(c.options, ["De Lucía", "De Martín", "De los dos"]);
+  const c = suggestedColumn(SUGGESTED.find((s) => s.key === "lado"), ["Lucía", "Marcos"]);
+  assert.deepEqual(c.options, ["De Lucía", "De Marcos", "De los dos"]);
   assert.match(c.id, /^c[a-z0-9]+$/);
 });
 

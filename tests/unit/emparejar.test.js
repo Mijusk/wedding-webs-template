@@ -9,7 +9,7 @@ const g = (id, name, people, answer = null) => ({
 const groups = [
   g("g1", "Familia García", [["José", "García López"], ["Carmen", "Ruiz"], ["Lucía", "García Ruiz"]]),
   g("g2", "Amigos uni", [["Marta", "Sánchez"], ["Pablo", "Gil"]]),
-  g("g3", "Tíos de Martín", [["Marta", "Ortega"], ["Ignacio", "Ortega"]]),
+  g("g3", "Tíos de Marcos", [["Marta", "Ortega"], ["Ignacio", "Ortega"]]),
   g("g4", "Familia Ortiz", []),
   g("g5", "Íñigo y Ane", [["Íñigo", "Etxeberria"], ["Ane", "Arrieta"]], { attending: true }),
 ];

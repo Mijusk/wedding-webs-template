@@ -48,7 +48,7 @@ begin
   select count(*) into v_before from public.wedding_versions where wedding_id = 'b0000000-0000-4000-8000-000000000001';
   r := public.pareja_guardar('b0000000-0000-4000-8000-000000000001',
     '{"schedule":[{"time":"17:30","label":"Ceremonia","place":"Jardín"},{"time":"19:00","label":"Cóctel"}],
-      "gifts":{"holder":"Lucía y Martín","iban":"ES91 2100 0418 4502 0005 1332"},
+      "gifts":{"holder":"Lucía y Marcos","iban":"ES91 2100 0418 4502 0005 1332"},
       "rsvp":{"deadline":"2027-05-15","bus":true,"dietary":true},
       "sections":["hero","details","schedule","gifts","closing","rsvp"]}', null);
   assert (r ->> 'published')::boolean, 'FALLO: el cambio no se ha publicado';
@@ -142,7 +142,7 @@ begin
   raise notice 'OK plazas limitadas, invitaciones falsas rechazadas y enlace general con acompañantes';
 
   r := app.rsvp_stats('b0000000-0000-4000-8000-000000000001');
-  -- Pendientes: Tíos de Martín y Vecinos (el grupo que creó la pareja arriba).
+  -- Pendientes: Tíos de Marcos y Vecinos (el grupo que creó la pareja arriba).
   assert (r ->> 'pendientes')::int = 2, 'FALLO: pendientes ' || r::text;
   assert (r ->> 'ninos')::int = 4, 'FALLO: niños ' || r::text;
   assert (r ->> 'alergias')::int = 1, 'FALLO: alergias ' || r::text;
