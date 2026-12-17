@@ -8,6 +8,7 @@
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
 //   POST {accion: "tarifa", c, tarifa}                    la pareja cambia de tarifa antes de pagar
 //   POST {accion: "ejemplo", c, si}                       la pareja nos deja (o no) enseñar su web como ejemplo
+//   POST {accion: "extras", c, extras: [códigos]}          la pareja deja su pedido con esos extras antes de pagar
 //   POST {accion: "panel", c}                             manda a la pareja el enlace a su panel de invitados
 //   POST {accion: "datos", c, programa, mostrar_programa, fecha_limite}  la pareja pone su programa y su fecha límite
 //   POST {accion: "foto", c, paso: "pedir" | "lista" | "portada" | "quitar", …}  la pareja sube, ordena y quita sus fotos
@@ -52,6 +53,7 @@ export default async function handler(req, res) {
       case "aprobar": return await aprobar(req, res, body);
       case "tarifa": return await tarifa(req, res, body);
       case "ejemplo": return await ejemplo(req, res, body);
+      case "extras": return await extrasPedido(req, res, body);
       case "panel": return await panel(req, res, body);
       case "datos": return await datos(req, res, body);
       case "foto": return await foto(req, res, body);
@@ -91,6 +93,9 @@ async function get(req, res) {
   data.tarifas = await rpc("api_tracking_tiers", { p_code: code }).catch(() => null);
   // Precio de lanzamiento y la casilla «podéis enseñarla como ejemplo».
   data.lanzamiento = await rpc("api_tracking_launch", { p_code: code }).catch(() => null);
+  // Extras que pueden añadir o quitar hasta que pagan (si aún no está la migración del 16/12, no salen).
+  data.extras = await rpc("api_tracking_extras", { p_code: code })
+    .then((x) => (x?.ok ? { editable: x.editable, options: x.options } : null)).catch(() => null);
   return sendJson(res, 200, { ok: true, pedido: data, pagos: stripeConfigured() }, NO_INDEX);
 }
 
@@ -133,6 +138,9 @@ async function reservar(req, res, body) {
   const p = Object.fromEntries(FIELDS.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
   const r = await rpc("api_checkout_start", { p, p_ip: ipRaw || null, p_user_agent: String(req.headers["user-agent"] || "").slice(0, 300) });
   if (!r?.ok) return sendJson(res, 400, { ok: false, error: r?.error || "error" });
+  // Extras elegidos al reservar: entran en el pedido antes de calcular lo que se paga.
+  const extras = cleanExtras(body.extras);
+  if (extras.length) await rpc("api_tracking_extras", { p_code: r.tracking_code, p_extras: extras, p_only_add: true });
   const o = await rpc("api_order_for_payment", { p_code: r.tracking_code });
   const s = await checkoutFor(o, origin(req));
   return sendJson(res, 200, { ok: true, url: s.url, codigo: formatCode(r.tracking_code), pedido: r.number });
@@ -222,6 +230,30 @@ async function ejemplo(req, res, body) {
     }).catch((e) => console.error("aviso ejemplo", e.message));
   }
   return sendJson(res, 200, { ok: true, si: Boolean(r.on), total_cents: r.total_cents ?? null });
+}
+
+// Extras (invitación con QR, dominio propio…) desde su página, antes de pagar. Luis recibe un aviso.
+const cleanExtras = (x) => (Array.isArray(x) ? [...new Set(x.map(String).filter((c) => /^[a-z0-9-]{1,40}$/.test(c)))].slice(0, 8) : []);
+async function extrasPedido(req, res, body) {
+  const code = norm(body.c);
+  if (!CODE.test(code) || !Array.isArray(body.extras)) return sendJson(res, 400, { ok: false, error: "datos" });
+  if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" });
+  const r = await rpc("api_tracking_extras", { p_code: code, p_extras: cleanExtras(body.extras), p_only_add: false });
+  if (!r?.ok) return sendJson(res, 400, r || { ok: false });
+  if (r.added?.length || r.removed?.length) {
+    const site = origin(req);
+    const euros = (cents) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+    await notifyLuis({
+      subject: `${r.names}: ${r.added?.length ? `añaden ${r.added.join(", ")}` : `quitan ${r.removed.join(", ")}`}`,
+      lines: [
+        r.added?.length ? `Añaden: ${r.added.join(", ")}.` : "",
+        r.removed?.length ? `Quitan: ${r.removed.join(", ")}.` : "",
+        `Ahora el pedido ${r.number} es de ${euros(r.total_cents)}.`,
+      ].filter(Boolean),
+      panelUrl: r.client_id ? `${site}/panel/#/clientes/${r.client_id}` : null,
+    }).catch((e) => console.error("aviso extras", e.message));
+  }
+  return sendJson(res, 200, { ok: true, extras: r.options, total_cents: r.total_cents });
 }
 
 // Programa del día y fecha límite desde su seguimiento: van a su pedido y, si ya tiene web, a su borrador.

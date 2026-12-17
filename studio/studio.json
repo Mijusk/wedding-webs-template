@@ -1268,7 +1268,7 @@
     ]
   },
   "pricing": {
-    "_nota": "rounds = rondas de cambios de diseño de cada tarifa (salen en la tarjeta y en las condiciones). recommended = id de la tarifa con el distintivo. En note, {deliveryDays} y {onlineMonths} salen de legal.",
+    "_nota": "rounds = rondas de cambios de diseño de cada tarifa (salen en la tarjeta y en las condiciones). recommended = id de la tarifa con el distintivo. En note, {deliveryDays} y {onlineMonths} salen de legal. launchLabel = cómo se llama el precio rebajado (Luis, 15/12: «precio de Navidad», no «de lanzamiento»); desde el 8 de enero (Reyes) sale launchLabelLater.",
     "currency": "€",
     "recommended": "con-cambios",
     "recommendedLabel": "Recomendada",
@@ -1323,7 +1323,9 @@
         "rounds": 3
       }
     ],
-    "note": "Entrega en {deliveryDays} días laborables (Atelier, en la fecha que acordemos) · Online hasta {onlineMonths} meses después de la boda · Pago único, sin cuotas ni permanencia."
+    "note": "Entrega en {deliveryDays} días laborables (Atelier, en la fecha que acordemos) · Online hasta {onlineMonths} meses después de la boda · Pago único, sin cuotas ni permanencia.",
+    "launchLabel": "Precio de Navidad",
+    "launchLabelLater": "Precio especial"
   },
   "guarantee": {
     "_nota": "Garantía comercial propia, que se suma al desistimiento legal. days = plazo desde que reciben la primera versión. tiers = ids de las tarifas a las que se aplica. En los textos, {days} se rellena solo.",
@@ -1337,6 +1339,105 @@
     "refund": "completa",
     "title": "Si la primera versión no os gusta, os devolvemos el dinero",
     "conditions": "Vale para las tres tarifas. Basta con pedírnoslo en los {days} días siguientes a recibir la primera versión de vuestra web, y antes de publicarla o de compartirla con los invitados. Os devolvemos el importe completo, por el mismo medio de pago, en un máximo de 14 días desde que nos lo pedís."
+  },
+  "extras": {
+    "_nota": "Extras opcionales al reservar («Me la quedo» y el formulario de tarifas) y en su página de seguimiento antes de pagar. Precio y nombre de verdad: tabla products (kind extra, Panel › Ajustes › Tarifas); estos son los de reserva si la API no responde. notFor = ids de tarifas donde no se ofrece. Precios aprobados por Luis el 16/12/2026.",
+    "title": "¿Algún extra?",
+    "hint": "Opcional. Podéis añadirlos o quitarlos desde vuestra página hasta que paguéis.",
+    "items": [
+      {
+        "id": "invitacion-qr",
+        "name": "Invitación imprimible con QR",
+        "short": "Con vuestro diseño y un QR que lleva a la web",
+        "price": 15
+      },
+      {
+        "id": "dominio-propio",
+        "name": "Dominio propio",
+        "short": "luciaymartin.es · primer año incluido",
+        "price": 25
+      },
+      {
+        "id": "segundo-idioma",
+        "name": "Segundo idioma",
+        "short": "Toda la web también en inglés, alemán…",
+        "price": 29
+      },
+      {
+        "id": "entrega-24h",
+        "name": "Entrega en 24 horas",
+        "short": "Primera versión en 24 h laborables",
+        "price": 29,
+        "notFor": [
+          "a-medida"
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "_nota": "Bloque «Web gratis frente a WeddingWebs», justo antes de las tarifas (app/main.js > renderComparison). Solo cosas que se pueden comprobar: sin nombrar a nadie y sin decir que las gratis no tienen confirmaciones (muchas sí). {deliveryDays} sale de legal. needs: \"guarantee\" = la fila solo sale si la garantía está activa.",
+    "eyebrow": "¿Y una web gratis?",
+    "title": "Las hay. Esto es lo que cambia",
+    "intro": "Una web gratis está bien si os apetece montarla vosotros. Si preferís que os la hagan bien y sin perder tardes, esta es la diferencia:",
+    "columns": [
+      "Web gratis",
+      "WeddingWebs"
+    ],
+    "rows": [
+      {
+        "label": "Quién la hace",
+        "free": "Vosotros, con su editor",
+        "ours": "Nosotros, con vuestros datos y fotos, en {deliveryDays} días"
+      },
+      {
+        "label": "Lo que ven los invitados",
+        "free": "Suele llevar la marca del portal",
+        "ours": "Solo vuestra boda: sin logos ajenos ni anuncios"
+      },
+      {
+        "label": "Las confirmaciones",
+        "free": "Dentro de su plataforma",
+        "ours": "Ordenadas en vuestro panel y listas para descargar en Excel"
+      },
+      {
+        "label": "El enlace",
+        "free": "El que os dé el portal",
+        "ours": "Con vuestros nombres: lucia-y-martin.weddingwebstudio.es"
+      },
+      {
+        "label": "Si hay que cambiar algo",
+        "free": "Os toca a vosotros",
+        "ours": "Lo hacemos nosotros: datos y erratas, siempre; diseño, en Completa y Atelier"
+      },
+      {
+        "label": "Si tenéis dudas",
+        "free": "El centro de ayuda del portal",
+        "ours": "Luis, por WhatsApp, de principio a fin"
+      },
+      {
+        "label": "Garantía",
+        "free": "—",
+        "ours": "Si la primera versión no os gusta, os devolvemos el dinero",
+        "needs": "guarantee"
+      }
+    ],
+    "cta": "Probadla con vuestros nombres",
+    "note": "Sin pagar nada por adelantado: pagáis al final, cuando os guste."
+  },
+  "realWedding": {
+    "_nota": "Una boda real como ejemplo (María y Philipp). enabled: false hasta que Luis confirme que tienen su permiso por escrito (qué, dónde y que pueden retirarlo). image: captura de su web en el móvil, relativa a studio/ (sin datos de invitados). link: vacío = sin enlace (su web tiene confirmaciones de verdad: un enlace público podría traer respuestas falsas).",
+    "enabled": false,
+    "eyebrow": "Una boda de verdad",
+    "title": "La web de María y Philipp",
+    "text": [
+      "Se casan en primavera. Su web está en español y en alemán, para la familia de Philipp, con hoteles cerca para los que vienen de fuera.",
+      "Los invitados confirman desde el móvil y ellos lo ven todo ordenado en su panel."
+    ],
+    "quote": "",
+    "image": "",
+    "imageAlt": "La web de boda de María y Philipp en un móvil",
+    "link": "",
+    "linkText": "Ver su web"
   },
   "about": {
     "_nota": "Sección «Quiénes somos», antes de las preguntas frecuentes. photo es relativa a studio/ (480×480, recortada desde equipo/luis.jpg).",
@@ -1356,6 +1457,10 @@
   "faq": {
     "_nota": "Preguntas frecuentes (antes del pie y en los datos para buscadores). Huecos: {onlineMonths}, {deliveryDays}, {guestDataMonths} (de legal), {guarantee} (las condiciones de guarantee; con needs: \"guarantee\" la pregunta solo sale si la garantía está activa) y {rounds} (rondas de cada tarifa). Solo lo que ya dice legal.html.",
     "items": [
+      {
+        "q": "¿Por qué pagar si hay webs gratis?",
+        "a": "Una gratis la montáis vosotros, con su editor y, normalmente, con la marca del portal. Aquí os la hacemos nosotros con vuestras fotos, sin logos ajenos ni anuncios, con las confirmaciones ordenadas en vuestro panel y ayuda por WhatsApp. Y si la primera versión no os gusta, os devolvemos el dinero."
+      },
       {
         "q": "¿Cuánto tiempo sigue online la web?",
         "a": "Hasta {onlineMonths} meses después de la boda."
@@ -1413,7 +1518,7 @@
     "writeMessage": "¡Hola, Luis! Somos {a} y {b}, acabamos de probar nuestra web."
   },
   "dudas": {
-    "_nota": "Botón «Dudas» de la vista de su web (app/after.js): para quien llega del anuncio y no ve la portada. Huecos: {prices} (precios de ahora, con el de lanzamiento si quedan plazas), {deliveryDays}, {guaranteeDays}. needs: \"guarantee\" = solo si la garantía está activa. trust: la línea de abajo (sin NIF todavía: no inventar datos).",
+    "_nota": "Botón «Dudas» de la vista de su web (app/after.js): para quien llega del anuncio y no ve la portada. Huecos: {prices} (precios de ahora, con el de Navidad si quedan plazas), {deliveryDays}, {guaranteeDays}. needs: \"guarantee\" = solo si la garantía está activa. trust: la línea de abajo (sin NIF todavía: no inventar datos).",
     "title": "Lo que nos suelen preguntar",
     "items": [
       {
@@ -1432,6 +1537,10 @@
       {
         "q": "¿Cuánto cuesta?",
         "a": "{prices}. Pago único, IVA incluido, sin cuotas."
+      },
+      {
+        "q": "¿Por qué pagar si hay webs gratis?",
+        "a": "Una gratis la montáis vosotros, con su editor y su marca. Esta os la hago yo, con vuestras fotos, sin logos ajenos ni anuncios, y con las confirmaciones ordenadas en vuestro panel. Y me tenéis por WhatsApp para lo que haga falta."
       },
       {
         "q": "¿Qué tenemos que hacer nosotros?",
