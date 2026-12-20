@@ -10,7 +10,8 @@
     "end": "2027-09-19T03:00:00+02:00",
     "tagline": "Un día para vivirlo una y otra vez",
     "photo": "assets/portada.jpg",
-    "photoAlt": "Inés y Gonzalo entre olivos"
+    "photoFocus": "55% 30%",
+    "photoAlt": "Inés y Gonzalo"
   },
   "story": {
     "chapters": [
@@ -18,19 +19,19 @@
         "meta": "Sevilla, 2018",
         "text": "Nos presentó una amiga en común en una terraza de la Alameda. Hablamos tanto que nos cerraron el bar.",
         "photo": "assets/foto-3.jpg",
-        "photoAlt": "Inés y Gonzalo sentados en un muro del pueblo"
+        "photoAlt": "Inés y Gonzalo"
       },
       {
         "meta": "Cadaqués, 2025",
         "text": "Siete años y tres mudanzas después, en una cena con velas frente al mar, Gonzalo sacó un anillo. Inés dijo que sí antes de que terminara la frase.",
         "photo": "assets/foto-4.jpg",
-        "photoAlt": "Inés y Gonzalo brindando en una cena junto al mar"
+        "photoAlt": "Inés y Gonzalo"
       },
       {
         "meta": "18 de septiembre de 2027",
         "text": "Ahora queremos repetirlo todo contigo: la terraza, la cena y la música hasta tarde.",
         "photo": "assets/foto-6.jpg",
-        "photoAlt": "Inés y Gonzalo en un viñedo al atardecer"
+        "photoAlt": "Inés y Gonzalo"
       }
     ]
   },

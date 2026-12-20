@@ -10,6 +10,7 @@
     "end": "2027-06-13T03:30:00+02:00",
     "tagline": "Un día entero, de la primera luz a la última canción",
     "photo": "assets/portada.jpg",
+    "photoFocus": "50% 28%",
     "photoAlt": "Lucía y Marcos"
   },
   "story": {
@@ -24,7 +25,7 @@
         "meta": "Toledo, 2026",
         "text": "Siete veranos después, en un mirador sobre los viñedos, Marcos sacó un anillo y a Lucía se le olvidó contestar. Dijo que sí al rato.",
         "photo": "assets/foto-5.jpg",
-        "photoAlt": "Lucía y Marcos en los viñedos"
+        "photoAlt": "Lucía y Marcos"
       },
       {
         "meta": "12 de junio de 2027",

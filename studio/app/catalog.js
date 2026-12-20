@@ -56,11 +56,15 @@ export function makeCatalog(studio) {
   const urlOf = (style) => studio.templates[style.template].url;
   const templateIds = [...new Set(available.map((s) => s.template))];
   const demoPhotos = demoPhotoUrls(studio.demoPhotos);
-  // Varias parejas de ejemplo (studio.json > demoPhotos.couples): cada estilo lleva una, por
-  // turnos, así dos tarjetas seguidas del catálogo no enseñan a la misma pareja.
+  // Varias parejas de ejemplo (studio.json > demoPhotos.couples). Cada plantilla lleva siempre
+  // la misma (demoPhotos.byTemplate), la de sus fotos de «Ver en vivo», así una web nunca mezcla
+  // parejas; sin asignar, por turnos, para que dos tarjetas seguidas no enseñen a la misma.
   const couples = demoCouples(studio.demoPhotos);
-  const photosFor = (style) => couples.length
-    ? couples[Math.max(0, available.indexOf(style)) % couples.length] : demoPhotos;
+  const byTemplate = studio.demoPhotos?.byTemplate || {};
+  const coupleOf = (style) => (byTemplate[style.template] ?? Math.max(0, templateIds.indexOf(style.template))) % couples.length;
+  const photosFor = (style) => couples.length ? couples[coupleOf(style)] : demoPhotos;
+  const focusFor = (style) => couples.length
+    ? studio.demoPhotos?.focus?.[studio.demoPhotos.couples[coupleOf(style)][0]] : undefined;
   const raw = new Map();
   const bases = new Map();
   const baseFor = (style) => {
@@ -72,7 +76,7 @@ export function makeCatalog(studio) {
     const photos = photosFor(style);
     const key = `${id}|${photos[0] || ""}`;
     if (!bases.has(key)) {
-      bases.set(key, raw.get(id).then((base) => applyDemoPhotos(structuredClone(base), photos))
+      bases.set(key, raw.get(id).then((base) => applyDemoPhotos(structuredClone(base), photos, focusFor(style)))
         .catch((e) => { bases.delete(key); throw e; }));
     }
     return bases.get(key);

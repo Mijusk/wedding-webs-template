@@ -10,6 +10,7 @@
     "end": "2027-09-19T01:00:00+02:00",
     "tagline": "Una comida larga, de las que acaban bailando",
     "photo": "assets/portada.jpg",
+    "photoFocus": "60% 30%",
     "photoAlt": "Elena y Tomás"
   },
   "story": {
@@ -24,7 +25,7 @@
         "meta": "Cadaqués, 2026",
         "text": "Ocho años y muchas sobremesas después, Tomás lo preguntó entre el segundo plato y el postre. Elena dijo que sí antes de que acabara la frase.",
         "photo": "assets/foto-5.jpg",
-        "photoAlt": "Elena y Tomás en Cadaqués"
+        "photoAlt": "Elena y Tomás"
       },
       {
         "meta": "18 · 09 · 2027",

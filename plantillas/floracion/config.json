@@ -10,8 +10,8 @@
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Queremos que estés cuando todo florezca",
     "photo": "assets/portada.jpg",
-    "photoFocus": "64% 42%",
-    "photoAlt": "Lucía y Marcos besándose en una calle empedrada"
+    "photoFocus": "60% 30%",
+    "photoAlt": "Lucía y Marcos"
   },
   "story": {
     "chapters": [
@@ -19,19 +19,19 @@
         "meta": "Primavera de 2017",
         "text": "Nos conocimos en el mercado de flores de Granada, discutiendo por el último ramo de peonías. Acabamos compartiéndolo.",
         "photo": "assets/foto-1.jpg",
-        "photoAlt": "Lucía y Marcos sentados en un muro encalado"
+        "photoAlt": "Lucía y Marcos"
       },
       {
         "meta": "Verano de 2025",
         "text": "Una cena con velas frente al mar y una pregunta que llevaba semanas esperando su momento.",
         "photo": "assets/foto-2.jpg",
-        "photoAlt": "Lucía y Marcos brindando en una cena junto al mar"
+        "photoAlt": "Lucía y Marcos"
       },
       {
         "meta": "Junio de 2027",
         "text": "Ahora queremos celebrarlo en junio, cuando todo florece, y contigo.",
         "photo": "assets/foto-3.jpg",
-        "photoAlt": "Las manos de Lucía y Marcos, con el anillo"
+        "photoAlt": "Lucía y Marcos"
       }
     ]
   },

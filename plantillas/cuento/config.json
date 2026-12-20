@@ -10,6 +10,7 @@
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Y entonces empezó el capítulo más bonito",
     "photo": "assets/portada.jpg",
+    "photoFocus": "60% 30%",
     "photoAlt": "Lucía y Marcos"
   },
   "story": {

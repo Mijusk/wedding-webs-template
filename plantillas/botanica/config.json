@@ -10,6 +10,7 @@
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Os invitamos a celebrar con nosotros el día de nuestra boda",
     "photo": "assets/portada.jpg",
+    "photoFocus": "55% 30%",
     "photoAlt": "Lucía y Marcos"
   },
   "story": {
