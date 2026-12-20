@@ -21,7 +21,8 @@ export function setupQuiz(context) {
   // Desde un anuncio no hay juego (van directos a su web): sus fotos no se descargan al entrar.
   const fromAd = document.documentElement.classList.contains("from-ad");
   $("#quiz-total").textContent = questions.length;
-  $("#quiz-dots").innerHTML = questions.map(() => "<span></span>").join("") + "<span></span>";
+  // Barra de progreso: la primera raya (sus nombres) sale ya hecha, así empiezan con camino andado.
+  $("#quiz-dots").innerHTML = '<span class="is-done"></span>' + questions.map(() => "<span></span>").join("") + "<span></span>";
   $("#quiz-body").innerHTML = questions.map((q, i) => `
     <section class="qz" data-q="${i}" aria-labelledby="qz-title-${i}" hidden>
       <p class="qz__kicker" data-names></p>
@@ -90,7 +91,7 @@ function show(i) {
     if (on) { s.style.setProperty("--dir", dir); s.classList.remove("is-in"); void s.offsetWidth; s.classList.add("is-in"); }
   });
   if (i !== "reveal") document.querySelectorAll(`#quiz .qz[data-q="${i}"] .qz-opt`).forEach((o) => o.classList.remove("is-picked", "is-dim"));
-  [...$("#quiz-dots").children].forEach((d, j) => {
+  [...$("#quiz-dots").children].slice(1).forEach((d, j) => {
     d.classList.toggle("is-done", i === "reveal" || j < i);
     d.classList.toggle("is-now", j === i || (i === "reveal" && j === total));
   });
