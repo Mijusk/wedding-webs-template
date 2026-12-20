@@ -160,6 +160,17 @@ ${buttonUrl ? `<p style="margin:0 0 20px">${btn(buttonUrl, button, "#1f8f4e")}</
 </div></body></html>`;
 }
 
+// De qué anuncio viene (si aceptó cookies de publicidad): el nombre del anuncio va en utm_content
+// (en Meta, utm_content={{ad.name}}, p. ej. «VID11_invitaciones_voz»). Sin anuncio, la fuente y el medio.
+export function adLabel(a) {
+  if (!a || typeof a !== "object") return "";
+  const clean = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const ad = clean(a.utm_content), campaign = clean(a.utm_campaign);
+  if (ad) return `anuncio ${ad}${campaign ? ` (${campaign})` : ""}`;
+  const via = [clean(a.utm_source), clean(a.utm_medium)].filter(Boolean).join(" / ");
+  return via || (a.fbclid ? "un anuncio de Meta" : a.gclid ? "un anuncio de Google" : "");
+}
+
 // Aviso de lead nuevo o reserva, en menos de un minuto. site: el origen de la web (para el botón).
 export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
   const names = lead.names || payload.name || payload.email || payload.phone;
@@ -184,6 +195,7 @@ export async function notifyLead({ lead, payload, panelUrl, site = "" }) {
     payload.venue && `Lugar: ${payload.venue}`,
     payload.message && `Mensaje: ${payload.message}`,
     payload.partner && `Les recomienda: ${payload.partner}`,
+    adLabel(payload.attribution) && `Llega de: ${adLabel(payload.attribution)}`,
   ].filter(Boolean);
   const plainWa = payload.phone ? `https://wa.me/${waNumber(payload.phone)}` : "";
   const text = [
@@ -213,6 +225,31 @@ export async function notifyLuis({ subject, lines = [], panelUrl }) {
   const [mail, tg] = await Promise.all([
     to.length ? sendEmail({ to, subject, text, template: "aviso_luis" }) : Promise.resolve(null),
     telegram(text),
+  ]);
+  return { email: mail?.status || "sin_configurar", telegram: tg };
+}
+
+// Segundo aviso: una pareja que lleva 15 minutos o más sin que nadie le escriba (/api/cron?tarea=recordar,
+// cada 5 min desde Supabase). Suena siempre: si ha llegado aquí, el primer aviso no se ha visto.
+export async function remindLead({ lead, site, now = new Date() }) {
+  const names = lead.names || lead.phone;
+  const min = Math.max(15, Math.round((now - new Date(lead.created_at)) / 60000));
+  const subject = `⏰ ${names} lleva ${min} min sin tu mensaje`;
+  const first = lead.reserva
+    ? `${names} reservaron hace ${min} min y nadie les ha escrito todavía.`
+    : `${names} dejaron su móvil hace ${min} min y nadie les ha escrito todavía.`;
+  const write = lead.id && site ? writeUrl(site, lead.id) : "";
+  const panelUrl = `${site}/panel/#/leads/${lead.id}`;
+  const lines = [lead.wedding_when && `Boda: ${whenLabel(lead.wedding_when)}`, lead.phone && `Móvil: ${lead.phone}`].filter(Boolean);
+  const text = [first, write && `Escribir por WhatsApp (mensaje ya escrito): ${write}`, ...lines, `Ficha en el panel: ${panelUrl}`]
+    .filter(Boolean).join("\n");
+  const html = alertHtml({ first, button: "Escribir por WhatsApp", buttonUrl: write, lines, panelUrl });
+  const to = await notifyTo();
+  const [mail, tg] = await Promise.all([
+    to.length ? sendEmail({ to, subject, text, html, template: "aviso-recordar", leadId: lead.id }) : Promise.resolve(null),
+    telegram([first, ...lines].join("\n"), {
+      buttons: [write && { text: "💬 Escribir por WhatsApp", url: write }, { text: "Ver en el panel", url: panelUrl }].filter(Boolean),
+    }),
   ]);
   return { email: mail?.status || "sin_configurar", telegram: tg };
 }
