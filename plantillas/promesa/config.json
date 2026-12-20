@@ -10,8 +10,8 @@
     "end": "2027-09-19T03:30:00+02:00",
     "tagline": "Hay promesas que solo se hacen una vez. Queremos que estés delante.",
     "photo": "assets/portada.jpg",
-    "photoFocus": "50% 30%",
-    "photoAlt": "Elena y Pablo abrazados entre olivos al atardecer"
+    "photoFocus": "55% 30%",
+    "photoAlt": "Elena y Pablo"
   },
   "story": {
     "chapters": [
@@ -19,19 +19,19 @@
         "meta": "Verano de 2018",
         "text": "Nos conocimos en una boda en Cádiz. Ella no sabía bailar sevillanas y él tampoco, así que fingimos los dos hasta el amanecer.",
         "photo": "assets/foto-1.jpg",
-        "photoAlt": "Elena y Pablo paseando de la mano por la orilla al atardecer"
+        "photoAlt": "Elena y Pablo"
       },
       {
         "meta": "Mayo de 2025",
         "text": "Una cena frente al mar, una pregunta que llevaba meses ensayada y un sí antes de que terminara la frase.",
         "photo": "assets/foto-2.jpg",
-        "photoAlt": "Elena y Pablo brindando en una cena junto al mar"
+        "photoAlt": "Elena y Pablo"
       },
       {
         "meta": "Septiembre de 2027",
         "text": "Ahora queremos prometérnoslo delante de las personas que más queremos. Y tú eres una de ellas.",
         "photo": "assets/foto-3.jpg",
-        "photoAlt": "Las manos de Elena y Pablo, con el anillo"
+        "photoAlt": "Elena y Pablo"
       }
     ]
   },

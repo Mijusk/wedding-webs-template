@@ -10,6 +10,7 @@
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Una noche de invierno, a la luz de las velas",
     "photo": "assets/portada.jpg",
+    "photoFocus": "50% 28%",
     "photoAlt": "Lucía y Marcos"
   },
   "story": {
