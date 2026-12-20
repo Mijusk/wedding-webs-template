@@ -3,15 +3,18 @@
 //   · las automatizaciones que toquen (emails, tareas y retención de datos; Panel › Automatizaciones);
 //   · el aviso «Buenos días» a Luis con las parejas de anoche que aún esperan su primer WhatsApp.
 // ?tarea=resumen o ?tarea=automatizaciones para hacer solo una parte.
+// ?tarea=recordar (cada 5 min, desde pg_cron en Supabase): segundo aviso a Luis de las parejas que llevan
+// 15 minutos sin que nadie les escriba. Se identifica con la clave de settings «recordar_aviso» (x-recordar).
 // ?tarea=probar-aviso (desde Panel › Ajustes, con sesión de administrador): manda a Luis un aviso de
 // prueba por email y Telegram y dice qué ha salido; si falta el chat de Telegram, lo busca.
 //
 // Protegido con CRON_SECRET: Vercel lo envía solo como "Authorization: Bearer <CRON_SECRET>".
 // El panel también puede lanzar las automatizaciones («Revisar ahora»), con la sesión de un administrador.
-import { rpc, rpcAs, isConfigured } from "./_lib/supabase.js";
+import { timingSafeEqual } from "node:crypto";
+import { rpc, rpcAs, select, isConfigured } from "./_lib/supabase.js";
 import { sendJson, origin } from "./_lib/http.js";
-import { sendEmail, telegram, writeUrl, notifyTo, notifyLead } from "./_lib/avisos.js";
-import { whenLabel } from "../lib/primer-mensaje.js";
+import { sendEmail, telegram, writeUrl, notifyTo, notifyLead, remindLead } from "./_lib/avisos.js";
+import { whenLabel, isNight } from "../lib/primer-mensaje.js";
 import { digestEmail } from "./_lib/emails.js";
 import { callerToken } from "./_lib/acceso.js";
 import { runDue } from "./_lib/automatizaciones.js";
@@ -20,7 +23,13 @@ export default async function handler(req, res) {
   if (!isConfigured()) return sendJson(res, 503, { ok: false, error: "no_configurado" });
   const secret = process.env.CRON_SECRET;
   const tarea = new URL(req.url, "http://x").searchParams.get("tarea") || "todo";
-  if (!["todo", "resumen", "automatizaciones", "probar-aviso"].includes(tarea)) return sendJson(res, 400, { ok: false, error: "tarea" });
+  if (!["todo", "resumen", "automatizaciones", "probar-aviso", "recordar"].includes(tarea)) return sendJson(res, 400, { ok: false, error: "tarea" });
+
+  if (tarea === "recordar") {
+    const cron = secret && req.headers.authorization === `Bearer ${secret}`;
+    if (!cron && !(await remindKeyOk(req.headers["x-recordar"]))) return sendJson(res, 401, { ok: false });
+    return sendJson(res, 200, { ok: true, ...(await remindWaiting(req)) });
+  }
 
   // Desde el panel: solo administradores, solo automatizaciones, y una vez por minuto.
   if (!(secret && req.headers.authorization === `Bearer ${secret}`)) {
@@ -53,6 +62,40 @@ export default async function handler(req, res) {
     catch (e) { console.error("automatizaciones", e.message); out.automatizaciones = { error: e.message }; }
   }
   return sendJson(res, 200, out);
+}
+
+// La clave que manda pg_cron (settings «recordar_aviso».token), comparada sin dar pistas por el tiempo.
+async function remindKeyOk(got) {
+  if (typeof got !== "string" || got.length < 32) return false;
+  try {
+    const token = (await select("settings?select=value&key=eq.recordar_aviso"))?.[0]?.value?.token;
+    if (typeof token !== "string" || token.length < 32) return false;
+    const a = Buffer.from(got), b = Buffer.from(token);
+    return a.length === b.length && timingSafeEqual(a, b);
+  } catch (e) {
+    console.error("recordar: clave", e.message);
+    return false;
+  }
+}
+
+export const REMIND_AFTER_MS = 15 * 60 * 1000;
+const REMIND_LOOKBACK_MS = 3 * 3600 * 1000; // más atrás ya lo cubre el resumen de las 8:00
+
+// Las parejas sin contestar de las últimas 3 horas que ya llevan 15 minutos esperando: un aviso por pareja,
+// una sola vez (api_hit_rate_limit con su id hace de marca). De 23 a 9 h no se avisa.
+async function remindWaiting(req, now = new Date()) {
+  if (isNight(now)) return { noche: true };
+  if (!(await rpc("api_hit_rate_limit", { p_key: "cron:recordar", p_max: 1, p_window_seconds: 240 }))) return { repetida: true };
+  const list = await rpc("api_leads_waiting", { p_since: new Date(now - REMIND_LOOKBACK_MS).toISOString() });
+  const due = (Array.isArray(list) ? list : []).filter((l) => now - new Date(l.created_at) >= REMIND_AFTER_MS);
+  const site = origin(req);
+  let avisadas = 0;
+  for (const lead of due) {
+    if (!(await rpc("api_hit_rate_limit", { p_key: `recordar:${lead.id}`, p_max: 1, p_window_seconds: 86400 }))) continue;
+    await remindLead({ lead, site, now });
+    avisadas++;
+  }
+  return { esperando: due.length, avisadas };
 }
 
 // Un aviso de pareja nueva de mentira, igual que los de verdad (sin móvil ni botón de WhatsApp).
