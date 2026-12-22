@@ -1,7 +1,7 @@
 import { esc } from "./util.js";
 import { showInFrame, fitScaled, firstPaint } from "./preview.js";
 import { toConfig, withDefaults } from "./wedding.js";
-import { demoPhotoUrls, applyDemoPhotos } from "./demo.js";
+import { demoPhotoUrls, demoCouples, applyDemoPhotos } from "./demo.js";
 import { setupFilters, phraseOf, replayIn } from "./filters.js";
 
 // Catálogo de estilos: lo comparten la portada del escaparate (index.html) y la página con
@@ -37,6 +37,14 @@ export async function applyLivePrices(studio) {
       tier.launch = Boolean(p.launch); // precio de lanzamiento (sin precio tachado: no se enseña el normal)
       changed = true;
     }
+    // Extras: nombre y precio de la base de datos. Los que allí no están activos, no se ofrecen (si
+    // aún no hay ninguno, ninguno: lo que se ve es lo que el pedido puede llevar).
+    for (const x of studio.extras?.items || []) {
+      const p = products.find((y) => y.kind === "extra" && y.code === x.id);
+      x.off = !p;
+      if (p) { x.price = p.price_cents / 100; x.name = p.name || x.name; }
+      changed = true;
+    }
     return changed;
   } catch { return false; /* sin API: precios de studio.json */ }
 }
@@ -51,24 +59,40 @@ export function makeCatalog(studio) {
   const urlOf = (style) => studio.templates[style.template].url;
   const templateIds = [...new Set(available.map((s) => s.template))];
   const demoPhotos = demoPhotoUrls(studio.demoPhotos);
+  // Varias parejas de ejemplo (studio.json > demoPhotos.couples). Cada plantilla lleva siempre
+  // la misma (demoPhotos.byTemplate), la de sus fotos de «Ver en vivo», así una web nunca mezcla
+  // parejas; sin asignar, por turnos, para que dos tarjetas seguidas no enseñen a la misma.
+  const couples = demoCouples(studio.demoPhotos);
+  const byTemplate = studio.demoPhotos?.byTemplate || {};
+  const coupleOf = (style) => (byTemplate[style.template] ?? Math.max(0, templateIds.indexOf(style.template))) % couples.length;
+  const photosFor = (style) => couples.length ? couples[coupleOf(style)] : demoPhotos;
+  const focusFor = (style) => couples.length
+    ? studio.demoPhotos?.focus?.[studio.demoPhotos.couples[coupleOf(style)][0]] : undefined;
+  const raw = new Map();
   const bases = new Map();
-  const baseFor = (id) => {
-    if (!bases.has(id)) {
+  const baseFor = (style) => {
+    const id = style.template;
+    if (!raw.has(id)) {
       const url = new URL("config.json", new URL(studio.templates[id].url, location.href));
-      bases.set(id, getJson(url).then((base) => applyDemoPhotos(base, demoPhotos))
-        .catch((e) => { bases.delete(id); throw e; })); // si falla, se reintenta la próxima vez
+      raw.set(id, getJson(url).catch((e) => { raw.delete(id); throw e; })); // si falla, se reintenta la próxima vez
     }
-    return bases.get(id);
+    const photos = photosFor(style);
+    const key = `${id}|${photos[0] || ""}`;
+    if (!bases.has(key)) {
+      bases.set(key, raw.get(id).then((base) => applyDemoPhotos(structuredClone(base), photos, focusFor(style)))
+        .catch((e) => { bases.delete(key); throw e; }));
+    }
+    return bases.get(key);
   };
   // wedding.partial: solo algunos datos suyos (de primeras, los nombres); el resto, del ejemplo
   // de cada plantilla, así cada estilo se ve entero con su propia fecha y lugar de ejemplo.
   const configFor = async (style, wedding) => {
-    const base = await baseFor(style.template);
+    const base = await baseFor(style);
     return toConfig(base, wedding?.partial ? withDefaults(base, wedding) : wedding, style);
   };
   // Vista previa en vivo con lo que lleven escrito: lo que falta sale del ejemplo de la plantilla.
   const previewFor = async (style, partial) => {
-    const base = await baseFor(style.template);
+    const base = await baseFor(style);
     return toConfig(base, withDefaults(base, partial), style);
   };
   return { studio, styles, available, templateIds, demoPhotos, urlOf, configFor, previewFor, withTheme: (style) => configFor(style, null) };

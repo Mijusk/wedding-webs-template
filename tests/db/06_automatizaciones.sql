@@ -21,7 +21,7 @@ select id, email, 'contacto_comercial', true, 'Acepto que me escribáis' from pu
  where id in ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003',
               'a1000000-0000-4000-8000-000000000004', 'a1000000-0000-4000-8000-000000000005', 'a1000000-0000-4000-8000-000000000006');
 
--- Boda de Lucía y Martín: plazo de confirmación dentro de 3 días; Familia Ortega (con email) no ha contestado.
+-- Boda de Lucía y Marcos: plazo de confirmación dentro de 3 días; Familia Ortega (con email) no ha contestado.
 update public.wedding_versions set config = jsonb_set(config, '{rsvp,deadline}', to_jsonb(((now() at time zone 'Europe/Madrid')::date + 3)::text))
  where id = (select published_version_id from public.weddings where slug = 'lucia-y-martin');
 -- Su web se retira dentro de 10 días (el aviso es 30 días antes) y los datos de Sara y Jon ya caducaron.

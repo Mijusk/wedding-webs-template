@@ -2,14 +2,14 @@
   "name": "wedding-webs",
   "private": true,
   "type": "module",
-  "description": "WeddingWebs: escaparate, 47 plantillas, panel y API. Sin dependencias ni paso de compilación.",
+  "description": "WeddingWebs: escaparate, 54 plantillas, panel y API. Sin dependencias ni paso de compilación.",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "dev": "node scripts/servidor-local.mjs",
     "validar": "node scripts/validar-configs.mjs",
-    "test": "node --test \"tests/unit/*.test.js\" && node scripts/validar-configs.mjs && node scripts/unir-migraciones.mjs --comprobar",
+    "test": "node --test \"tests/unit/*.test.js\" && node scripts/validar-configs.mjs && node scripts/unir-migraciones.mjs --comprobar && node scripts/precarga-modulos.mjs --comprobar",
     "test:db": "tests/db/run.sh",
     "test:api": "node --test \"tests/api/*.test.js\"",
     "test:e2e": "node tests/e2e/flujo-completo.mjs && node tests/e2e/panel.mjs && node tests/e2e/pareja.mjs && node tests/e2e/cobros.mjs && node tests/e2e/automatizaciones.mjs && node tests/e2e/plantillas.mjs",

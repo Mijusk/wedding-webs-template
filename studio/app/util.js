@@ -64,6 +64,22 @@ export function faqItems(studio) {
     .map((i) => ({ q: fill(i.q, vars), a: fill(i.a, vars) }));
 }
 
+// Cómo se llama el precio rebajado (studio.json > pricing.launchLabel): «Precio de Navidad» (Luis,
+// 15/12/2026: «lanzamiento» suena a novatos) hasta Reyes (7 de enero); después, aunque la promoción
+// siga (Luis la alargó al 31 de enero), launchLabelLater («Precio especial»).
+export function launchLabel(studio, now = new Date()) {
+  const p = studio?.pricing || {};
+  const reyes = new Date(Date.UTC(now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0), 0, 7, 23));
+  const xmasSeason = now.getUTCMonth() === 11 || now <= reyes;
+  return xmasSeason ? p.launchLabel || "Precio de Navidad" : p.launchLabelLater || "Precio especial";
+}
+
+// «31 de diciembre»
+export const longDay = (iso) => {
+  const d = new Date(iso || "");
+  return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long" }).format(d);
+};
+
 // [79, 79] → "79 €" · [60, 80] → "60 – 80 €" · [249, null] → "desde 249 €"
 export const priceLabel = ([min, max], currency) =>
   max == null ? `desde ${min} ${currency}` : min === max ? `${min} ${currency}` : `${min} – ${max} ${currency}`;

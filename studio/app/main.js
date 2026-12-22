@@ -1,4 +1,4 @@
-import { $, esc, session, friendlyError, faqItems } from "./util.js";
+import { $, esc, session, friendlyError, faqItems, sleep, fill } from "./util.js";
 import { fitScaled } from "./preview.js";
 import { loadStudio, makeCatalog, applyLivePrices, renderStyleCards, limitToTwoRows } from "./catalog.js";
 import { setupBuilder, openBuilder, closeBuilder } from "./builder.js";
@@ -12,6 +12,7 @@ import { setupGate, lockStage, gateOpen, toast } from "./gate.js";
 import { setupKeep, openKeep, closeKeep, keepOpen } from "./keep.js";
 import { setupAfter, openAfter, afterOpen, dudasOpen } from "./after.js";
 import { setupPricing, withoutPhotos } from "./pricing.js";
+import { extrasTotal } from "./extras.js";
 import { saveLead } from "./leads.js";
 import { startEntrance, revealOnScroll, scrollToHash } from "./entrance.js";
 import { watchViewport } from "./viewport.js";
@@ -30,10 +31,18 @@ startEntrance();
 watchViewport();
 // Llegan de un anuncio: una sola pantalla y sin el juego (el script de <head> pone html.from-ad).
 const fromAd = document.documentElement.classList.contains("from-ad");
+// La primera vez en la pestaña, directos a su web con la pareja de ejemplo (ver adDirect, más abajo).
+const adDirect = document.documentElement.classList.contains("ad-direct");
+// La pareja de ejemplo de quien llega de un anuncio. Decidido por Luis el 3/12/2026: «la gente es
+// tan vaga que no pone ni sus nombres»; entran ya en su web y los cambian ellos si quieren.
+const SAMPLE_COUPLE = ["Lucía", "Marcos"];
 
 async function start() {
+  if (!adDirect) $("#ad-intro")?.remove(); // solo la primera vez que llegan del anuncio
   initRegistro();
-  setupConsent();
+  // El aviso de cookies, un poco más tarde (3/12/2026, Luis): en la portada a los 6 s; al llegar del
+  // anuncio a su web, a los 12 s, cuando ya la han visto (la tarjeta del móvil sale a los ~22 s).
+  setupConsent({ delay: adDirect ? 12000 : 6000 });
   captureAttribution();
   const studio = await loadStudio();
   const catalog = makeCatalog(studio);
@@ -158,16 +167,16 @@ async function start() {
       setupPricing.choose(state);
       document.querySelector(`#tiers [data-pick="${CSS.escape(tierId)}"]`)?.click();
     },
-    onReserve: async (contact, tier, { wedding, style, config }) => {
+    onReserve: async (contact, tier, { wedding, style, config }, extras = []) => {
       const [a, b] = wedding.couple;
       const { payload, seguimiento } = await saveLead({
         ...leadFromTrial({ ...wedding, ...contact }, style, saved ? "b-consent" : "k-consent"),
-        type: "reserva", tier: tier.id, wedding: withoutPhotos(config),
+        type: "reserva", tier: tier.id, wedding: withoutPhotos(config), ...(extras.length ? { extras } : {}),
         message: `Reservada desde «Me la quedo» (${tier.name}, estilo ${style.name}).`,
         name: `${a} y ${b}`,
       }, studio.contact);
-      conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] }, { eventId: payload.eventId });
-      track("reserva_desde_web", { tarifa: tier.id, estilo: style.id });
+      conversion("reserva", { tarifa: tier.id, estilo: style.id, valor: tier.price[0] + extrasTotal(studio, extras) }, { eventId: payload.eventId });
+      track("reserva_desde_web", { tarifa: tier.id, estilo: style.id, extras: extras.join(",") || "ninguno" });
       saved ||= contact;
       return seguimiento; // su página (si está la base de datos): keep.js les lleva allí
     },
@@ -203,18 +212,23 @@ async function start() {
   let lastNames = null;   // los últimos nombres que han puesto (para no volver a pedirlos)
   let pickWedding = null; // la boda con la que se pintan las tarjetas
   const withNames = (names) => ({ couple: names, date: "", time: "", venue: "", city: "", photos: [], partial: true });
-  // Su web, ya preparada. Si aún no nos han dejado el móvil, la ven nítida unos segundos (FREE_VIEW,
-  // solo con la pestaña a la vista y sin «Me la quedo» abierto) y después sale la tarjeta que lo pide,
-  // ya sin saltársela. Decidido por Luis el 2/12/2026: antes la tarjeta salía de golpe y era donde
-  // más se iban. Solo una vez: si vuelven a otro estilo, la tarjeta sale enseguida.
-  const FREE_VIEW = 20;
+  // Su web, ya preparada. Si aún no nos han dejado el móvil, la ven nítida un momento (FREE_VIEW s,
+  // solo con la pestaña a la vista y sin «Me la quedo» abierto): sus nombres ya en la portada. Después
+  // sale la tarjeta que lo pide, con la web desenfocada detrás. Historia: el 2/12/2026 pasamos a 20 s
+  // de vista libre; del 3 al 16/12 casi nadie llegaba a la tarjeta (1 móvil de 9 que abrieron
+  // «Probar», frente a 6 de 10 con el móvil antes), así que el 17/12/2026 volvemos a pedirlo antes.
+  // Desde el anuncio entran con una pareja de ejemplo: la cuenta empieza cuando ya han puesto sus
+  // nombres; si no los ponen, la tarjeta sale igual a los SAMPLE_VIEW s.
+  const FREE_VIEW = 3, SAMPLE_VIEW = 20;
   let freeTimer = 0, peeked = false;
   const stopFree = () => { clearInterval(freeTimer); freeTimer = 0; };
   const askPhone = async (wedding, style, { after = false } = {}) => {
     stopFree();
     track("movil_pedido", { estilo: style.id, despues: after ? "si" : "no" });
+    // Su hoja de datos (la del anuncio se abre sola) taparía el botón de la tarjeta del móvil.
+    if (editOpen()) { document.activeElement?.blur?.(); closeEdit(); }
     // Si la dejan ver, after.js arma el aviso de «vuestros datos» al cerrar su hoja.
-    await lockStage({ couple: wedding.couple, styleName: style.name, after });
+    await lockStage({ couple: wedding.sample ? null : wedding.couple, styleName: style.name, after });
   };
   const reveal = async (wedding, style) => {
     openStage();
@@ -229,14 +243,18 @@ async function start() {
     peeked = true;
     track("web_vista_libre", { estilo: style.id });
     afterUnlock({ shareAfter: 0 }); // «Me la quedo» brilla a los 5 s, como siempre
-    let seen = 0;
+    let seen = 0, own = 0;
     freeTimer = setInterval(() => {
       if ($("#stage").hidden) return stopFree(); // la han cerrado: ya no
       if (saved) return stopFree();              // reservaron con «Me la quedo»: ya lo tenemos
       if (document.visibilityState !== "visible" || keepOpen()) return;
-      if (++seen < FREE_VIEW) return;
+      if ($("#edit-form").contains(document.activeElement)) return; // escribiendo sus datos: no se corta
       const now = stageState();
-      askPhone(now?.wedding || wedding, now?.style || style, { after: true });
+      const mine = !(now?.wedding || wedding).sample; // ya con sus nombres
+      seen++;
+      if (mine) own++;
+      if (mine ? own < FREE_VIEW : seen < SAMPLE_VIEW) return;
+      askPhone(now?.wedding || wedding, now?.style || style);
     }, 1000);
   };
   const showTrial = async (wedding, style, ready) => {
@@ -352,6 +370,8 @@ async function start() {
 
   trackCookieBanner();
   renderAbout(studio.about);
+  renderRealWedding(studio.realWedding);
+  renderComparison(studio, () => startFromTop("frente_a_gratis"));
   renderTestimonials(studio.testimonials);
   renderFaq(faq);
   setupNudge(startFromTop);
@@ -362,7 +382,14 @@ async function start() {
   // Móvil de la portada: la web de ejemplo, en cuanto la página ha cargado lo suyo.
   fitScaled($(".phone .scaled"));
   // Con los nombres que ya hayan escrito, si se adelantaron.
-  afterLoad(() => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e)));
+  const paintHero = () => quick.paint(true).catch((e) => console.error("[WeddingWebs] móvil de la portada:", e));
+  // Desde un anuncio entran directos a su web (adDirect): el móvil de la portada no se ve y cargarlo
+  // a la vez la retrasaba (la misma plantilla dos veces). Se pinta cuando cierran su web.
+  if (adDirect) {
+    const stage = $("#stage");
+    const mo = new MutationObserver(() => { if (stage.hidden && !document.documentElement.classList.contains("ad-direct")) { mo.disconnect(); paintHero(); } });
+    mo.observe(stage, { attributes: true, attributeFilter: ["hidden"] });
+  } else afterLoad(paintHero);
 
   // Precios de la base de datos, cuando lleguen.
   applyLivePrices(studio).then((changed) => {
@@ -391,10 +418,43 @@ async function start() {
       if (shared.wedding.partial) armPrompt(15000);
     }
     catch (e) { console.error("[WeddingWebs] enlace compartido:", e); }
-  } else if (params.has("probar")) openBuilder(pick(params.get("probar"))?.id || "");
+  } else if (adDirect) await enterFromAd();
+  else if (params.has("probar")) openBuilder(pick(params.get("probar"))?.id || "");
   else if (pick(params.get("ver"))) await showExample(pick(params.get("ver")));
   else if (params.has("prueba")) await openSavedTrial(params.get("prueba"), (id) => pick(id) || available[0]);
   if (params.has("probar") || params.has("ver") || params.has("prueba")) history.replaceState(null, "", location.pathname + location.hash);
+
+  // Desde un anuncio, la primera vez: la entrada con «Lucía & Marcos» (index.html > #ad-intro)
+  // mientras detrás se prepara su web en Editorial con esos nombres. Al subir la cortina están
+  // dentro, con «Vuestros datos» abierto y los nombres vacíos para escribir los suyos encima.
+  // En cuanto ponen sus nombres (o a los 20 s si no los ponen), la tarjeta que pide el móvil (reveal).
+  async function enterFromAd() {
+    const intro = $("#ad-intro");
+    const style = available[0];
+    const wedding = { ...withNames(SAMPLE_COUPLE), sample: true };
+    pickWedding = wedding;
+    track("probar_abierto", { desde: "anuncio_directo" });
+    track("prueba_generada", { estilo: style.id, desde: "anuncio_directo" });
+    const shown = sleep(Math.max(0, 2400 - performance.now())); // la entrada se ve entera
+    let ok = true;
+    try {
+      setupPricing.prefill(wedding);
+      await Promise.race([prepareStage(wedding, style), sleep(9000).then(() => { throw new Error("la web del anuncio tarda más de 9 s"); })]);
+    } catch (e) { ok = false; console.error("[WeddingWebs] entrada del anuncio:", e); }
+    await shown;
+    try { sessionStorage.setItem("ww-ad-intro", "1"); } catch { /* sin almacenamiento */ }
+    if (ok) await reveal(wedding, style);
+    // Sube la cortina; su web, debajo, repite su propia entrada (nombres que suben, foto).
+    const calm = document.documentElement.classList.contains("no-motion");
+    intro?.classList.add("is-leaving");
+    document.documentElement.classList.remove("ad-direct");
+    setTimeout(() => intro?.remove(), calm ? 350 : 1000);
+    if (!ok) return paintHero(); // sin su web: se quedan en la portada, con su móvil
+    const st = stageState();
+    if (st) updateWedding(st.wedding).catch(() => {});
+    await sleep(calm ? 300 : 1500);
+    if (!$("#stage").hidden && !gateOpen() && !keepOpen()) { track("datos_abiertos", { desde: "anuncio_directo" }); openEdit("sample"); }
+  }
 }
 
 // Testimonios (studio.json > testimonials): solo los que tienen nombre y texto. Sin ninguno, no sale.
@@ -419,6 +479,57 @@ function renderFaq(items) {
   if (renderFaq.listening) return;
   renderFaq.listening = true;
   $("#faq-list").addEventListener("toggle", (e) => { if (e.target.open) track("faq_abierta", { pregunta: e.target.querySelector("summary").textContent.slice(0, 60) }); }, true);
+}
+
+// «¿Y una web gratis?» (studio.json > comparison): tabla de dos columnas, justo antes de las tarifas.
+// En el móvil cada fila es una tarjeta con las dos respuestas lado a lado (studio.css > .versus).
+function renderComparison(studio, onCta) {
+  const c = studio.comparison;
+  const el = $("#frente-a-gratis");
+  const rows = (c?.rows || []).filter((r) => r.label && r.ours && (r.needs !== "guarantee" || studio.guarantee?.enabled));
+  if (!rows.length) return;
+  const f = (t) => esc(fill(t, studio.legal));
+  const set = (key, value) => { const n = el.querySelector(`[data-versus="${key}"]`); if (n) { n.textContent = value || ""; n.hidden = !value; } };
+  ["eyebrow", "title", "intro", "cta", "note"].forEach((k) => set(k, c[k]));
+  const [free, ours] = c.columns || ["Web gratis", "WeddingWebs"];
+  el.querySelector(".versus__table").innerHTML = `
+    <div class="versus__row versus__row--head" role="row"><span role="columnheader"><span class="hp">Qué</span></span><span role="columnheader">${esc(free)}</span><span role="columnheader" class="versus__ours">${esc(ours)}</span></div>
+    ${rows.map((r) => `<div class="versus__row" role="row">
+      <span class="versus__label" role="rowheader">${f(r.label)}</span>
+      <span class="versus__free" role="cell" data-col="${esc(free)}">${f(r.free || "—")}</span>
+      <span class="versus__ours" role="cell" data-col="${esc(ours)}">${f(r.ours)}</span>
+    </div>`).join("")}`;
+  el.querySelector('[data-versus="cta"]')?.addEventListener("click", onCta);
+  el.hidden = false;
+  revealOnScroll(".versus__row");
+  // ¿Lo leen? Una vez por visita, cuando la tabla se ve entera.
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { track("frente_a_gratis", { accion: "visto" }); io.disconnect(); }
+    }, { threshold: 0.6 });
+    io.observe(el.querySelector(".versus__table"));
+  }
+}
+
+// Una boda real como ejemplo (studio.json > realWedding). Solo con enabled: true, que Luis pone
+// cuando la pareja ha dado su permiso por escrito. Sin imagen ni texto, no sale.
+function renderRealWedding(r) {
+  const el = $("#boda-real");
+  if (!r?.enabled || !r.title || !(r.image || r.text?.length)) return;
+  const set = (key, value) => { const n = el.querySelector(`[data-real="${key}"]`); if (n) n.textContent = value || ""; };
+  ["eyebrow", "title"].forEach((k) => set(k, r[k]));
+  el.querySelector('[data-real="text"]').innerHTML = (r.text || []).map((p) => `<p>${esc(p)}</p>`).join("");
+  if (r.quote) { set("quote", r.quote); el.querySelector(".real__quote").hidden = false; }
+  if (r.image) {
+    const fig = el.querySelector(".real__phone");
+    const img = fig.querySelector("img");
+    img.src = r.image; img.alt = r.imageAlt || "";
+    fig.hidden = false;
+  }
+  const a = el.querySelector('[data-real="link"]');
+  if (r.link) { a.href = r.link; a.textContent = r.linkText || "Ver su web"; a.hidden = false; a.addEventListener("click", () => track("boda_real", { accion: "abrir" })); }
+  el.hidden = false;
+  revealOnScroll(".real");
 }
 
 // «Quiénes somos» (studio.json > about). Sin datos, la sección no sale.
@@ -469,7 +580,8 @@ function leadFromTrial(w, style, consentId = "b-consent") {
     type: "prueba",
     email: w.email || undefined,
     phone: w.phone || undefined,
-    name: w.couple.join(" y "),
+    // Si no cambiaron la pareja de ejemplo del anuncio, que se vea en su fila.
+    name: w.sample ? `${w.couple.join(" y ")} (ejemplo: no pusieron sus nombres)` : w.couple.join(" y "),
     nameA: w.couple[0],
     nameB: w.couple[1],
     // Solo con los nombres puestos, sin fecha ni lugar: los de ejemplo no se guardan.
@@ -492,7 +604,9 @@ function trackCookieBanner() {
   const body = document.body;
   const ro = new ResizeObserver(([e]) => {
     const r = e.target.getBoundingClientRect();
-    body.style.setProperty("--cookies-h", `${Math.ceil(r.height + 24)}px`);
+    // Lo que ocupa desde abajo: su alto, su margen y un respiro (en el móvil va pegado abajo: sin hueco).
+    const below = Number.parseFloat(getComputedStyle(e.target).bottom) || 0;
+    body.style.setProperty("--cookies-h", `${Math.ceil(r.height + below + (below > 0 ? 8 : 0))}px`);
     body.style.setProperty("--cookies-w", `${Math.ceil(r.width + 24)}px`);
   });
   let watched = null;

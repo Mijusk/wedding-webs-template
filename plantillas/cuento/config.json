@@ -4,13 +4,14 @@
     "type": "boda",
     "couple": [
       "Lucía",
-      "Martín"
+      "Marcos"
     ],
     "date": "2027-06-12T18:00:00+02:00",
     "end": "2027-06-13T03:00:00+02:00",
     "tagline": "Y entonces empezó el capítulo más bonito",
     "photo": "assets/portada.jpg",
-    "photoAlt": "Lucía y Martín"
+    "photoFocus": "60% 30%",
+    "photoAlt": "Lucía y Marcos"
   },
   "story": {
     "chapters": [
@@ -18,13 +19,13 @@
         "meta": "Érase una vez",
         "text": "Érase una vez una tarde de septiembre a la orilla del Tajo, dos desconocidos y un libro que se cayó al agua.",
         "photo": "assets/foto-3.jpg",
-        "photoAlt": "Lucía y Martín"
+        "photoAlt": "Lucía y Marcos"
       },
       {
         "meta": "Y desde entonces",
         "text": "Él lo rescató, ella se rió, y desde entonces no han dejado de pasar página juntos.",
         "photo": "assets/foto-4.jpg",
-        "photoAlt": "Lucía y Martín"
+        "photoAlt": "Lucía y Marcos"
       }
     ]
   },
@@ -59,7 +60,7 @@
     }
   ],
   "gifts": {
-    "holder": "Lucía Ortega y Martín Sanz",
+    "holder": "Lucía Ortega y Marcos Sanz",
     "iban": "ES91 2100 0418 4502 0005 1332"
   },
   "rsvp": {

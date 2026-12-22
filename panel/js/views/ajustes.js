@@ -1,5 +1,5 @@
 // Ajustes (solo dueño y administradores): datos fiscales, tarifas, plazos y equipo.
-import { db } from "../supa.js";
+import { db, api } from "../supa.js";
 import { html, render, $, $$, fmtMoney, toast, fail, statusChip } from "../ui.js";
 import { validNif } from "./cliente.js";
 
@@ -12,6 +12,7 @@ export default async function ajustes(ctx) {
     db.select("staff", { select: "*", order: "created_at" }),
   ]);
   const get = (k) => settings.find((s) => s.key === k)?.value || {};
+  const av = get("avisos");
   const v = get("vendedor"), p = get("plazos"), rv = get("resenas"), cm = get("cobro_manual");
   const sellerDone = v.nombre && v.nif && v.direccion;
 
@@ -95,6 +96,16 @@ export default async function ajustes(ctx) {
         </section>
 
         <section class="panel-block">
+          <h2>Avisos de parejas nuevas</h2>
+          <p class="small muted" style="margin-bottom:10px">Cada pareja que deja su móvil o reserva te avisa al momento por email (y por Telegram, si lo configuras). Pon aquí los correos que miras en el móvil; se suman al de Vercel (<code>NOTIFY_EMAIL</code>).</p>
+          <form class="form" data-alert-emails>
+            <div class="field"><label for="av-e">Mandar los avisos también a</label><input id="av-e" name="emails" type="text" inputmode="email" placeholder="tu@gmail.com, otro@gmail.com" value="${(av.emails || []).join(", ")}"></div>
+            <div class="btn-row"><button class="btn" type="submit">Guardar</button><button class="btn btn--quiet" type="button" data-test-alert>Mandarme un aviso de prueba</button></div>
+          </form>
+          <div class="small" data-test-alert-out style="margin-top:10px"></div>
+        </section>
+
+        <section class="panel-block">
           <h2>Reseñas</h2>
           <p class="small muted" style="margin-bottom:10px">Para el email del día después de la boda (Automatizaciones). Si no pones ninguno, ese email no se manda.</p>
           <form class="form" data-reviews>
@@ -175,6 +186,41 @@ export default async function ajustes(ctx) {
       toast("Tarifas guardadas. El escaparate las mostrará en unos minutos.");
       ajustes(ctx);
     } catch (ex) { fail(ex); }
+  });
+  $("[data-alert-emails]", el).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = String(new FormData(e.target).get("emails") || "");
+    const emails = [...new Set(raw.split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    const bad = emails.filter((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    if (bad.length) return toast(`No parece un email: ${bad.join(", ")}`, { error: true });
+    try {
+      const rows = await saveSetting("avisos", { ...av, emails });
+      if (Array.isArray(rows) && !rows.length) await db.insert("settings", { key: "avisos", value: { emails }, updated_by: staff.id });
+      toast("Guardado. Los próximos avisos irán también a esos correos.");
+      ajustes(ctx);
+    } catch (ex) { fail(ex); }
+  });
+  $("[data-test-alert]", el).addEventListener("click", async (e) => {
+    const out = $("[data-test-alert-out]", el);
+    e.target.disabled = true;
+    out.textContent = "Enviando…";
+    try {
+      const r = await api("/api/cron?tarea=probar-aviso", {});
+      const email = { enviado: `Email enviado a ${r.destinos.join(", ")}. Míralo en el móvil (y en Spam la primera vez).`,
+        simulado: "Email sin configurar en Vercel (RESEND_API_KEY / EMAIL_FROM): no ha salido.",
+        sin_configurar: "Falta NOTIFY_EMAIL en Vercel: no hay a quién mandar el email.",
+        fallido: "El email ha fallado. Mira el registro de Resend." }[r.email] || `Email: ${r.email}`;
+      const tc = r.telegramChat || {};
+      const tg = r.telegram ? "Telegram enviado: te tiene que haber sonado el móvil."
+        : tc.estado === "sin_bot" ? "Telegram sin configurar (opcional): crea un bot con @BotFather y pon TELEGRAM_BOT_TOKEN en Vercel."
+        : tc.estado === "bot_no_valido" ? "TELEGRAM_BOT_TOKEN no es válido: cópialo otra vez de @BotFather."
+        : tc.estado === "escribe_al_bot" ? "Bot listo. Ahora abre tu bot en Telegram, pulsa Iniciar y vuelve a probar."
+        : tc.estado === "chat_encontrado" ? `Pon en Vercel TELEGRAM_CHAT_ID = ${tc.chats.map((c) => `${c.id}${c.nombre ? ` (${c.nombre})` : ""}`).join(" o ")}, vuelve a desplegar y prueba otra vez.`
+        : "Telegram no ha salido: revisa TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID.";
+      render(out, html`<p>${email}</p><p>${tg}</p>`);
+    } catch (ex) {
+      out.textContent = ex.status === 429 ? "Espera un par de minutos antes de otra prueba." : `No se ha podido probar: ${ex.message}`;
+    } finally { e.target.disabled = false; }
   });
   $("[data-team]", el)?.addEventListener("submit", async (e) => {
     e.preventDefault();

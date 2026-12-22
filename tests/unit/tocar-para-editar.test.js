@@ -3,12 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldForText, norm } from "../../studio/app/tap-edit.js";
 
-const config = { event: { couple: ["Lucía", "Martín"], date: "2027-09-04T18:30:00+02:00" }, venue: { name: "Finca El Olivar", city: "Aranjuez" } };
+const config = { event: { couple: ["Lucía", "Marcos"], date: "2027-09-04T18:30:00+02:00" }, venue: { name: "Finca El Olivar", city: "Aranjuez" } };
 
 test("los nombres, con o sin tildes y mayúsculas", () => {
-  assert.equal(fieldForText("Lucía & Martín", config), "nameA");
-  assert.equal(fieldForText("MARTIN", config), "nameB");
-  assert.equal(fieldForText("y Martín", config), "nameB");
+  assert.equal(fieldForText("Lucía & Marcos", config), "nameA");
+  assert.equal(fieldForText("MARCOS", config), "nameB");
+  assert.equal(fieldForText("y Marcos", config), "nameB");
   assert.equal(fieldForText("Luciano", config), null, "una palabra que solo empieza igual no cuenta");
 });
 

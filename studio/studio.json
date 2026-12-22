@@ -183,6 +183,34 @@
     "grabado": {
       "name": "Grabado",
       "url": "../plantillas/grabado/"
+    },
+    "jornada": {
+      "name": "Del día a la noche",
+      "url": "../plantillas/jornada/"
+    },
+    "mesa": {
+      "name": "La mesa",
+      "url": "../plantillas/mesa/"
+    },
+    "infinito": {
+      "name": "Infinito",
+      "url": "../plantillas/infinito/"
+    },
+    "hilo": {
+      "name": "Hilo rojo",
+      "url": "../plantillas/hilo/"
+    },
+    "persiana": {
+      "name": "Persiana",
+      "url": "../plantillas/persiana/"
+    },
+    "floracion": {
+      "name": "Floración",
+      "url": "../plantillas/floracion/"
+    },
+    "promesa": {
+      "name": "Promesa",
+      "url": "../plantillas/promesa/"
     }
   },
   "styles": [
@@ -198,6 +226,97 @@
       ],
       "description": "Foto a pantalla completa, vuestra historia en capítulos y una página que pasa de la tarde a la noche al bajar.",
       "theme": "editorial"
+    },
+    {
+      "id": "jornada",
+      "name": "Del día a la noche",
+      "template": "jornada",
+      "theme": "jornada",
+      "status": "available",
+      "group": "romanticos",
+      "swatch": [
+        "#f1cf9c",
+        "#161b33"
+      ],
+      "description": "Bajar por la web es vivir el día: vuestra foto dentro de vuestros nombres, el cielo pasa del sol a las estrellas con la puesta de sol real de vuestra boda y las fotos flotan en capas. La más espectacular."
+    },
+    {
+      "id": "mesa",
+      "name": "La mesa",
+      "template": "mesa",
+      "theme": "mesa",
+      "status": "available",
+      "group": "originales",
+      "swatch": [
+        "#ebe5da",
+        "#55603f"
+      ],
+      "description": "Vuestra boda como una mesa vista desde arriba: al bajar se pone la mesa alrededor de la invitación, las fotos caen sobre el mantel, el programa es el menú y al final se encienden las velas. Con el enlace personal, cada invitado ve su nombre en la tarjeta de su sitio."
+    },
+    {
+      "id": "infinito",
+      "name": "Infinito",
+      "template": "infinito",
+      "theme": "infinito",
+      "status": "available",
+      "group": "elegantes",
+      "swatch": [
+        "#15120f",
+        "#d9c39d"
+      ],
+      "description": "Cada parte de vuestra web vive dentro de una foto: al bajar, la cámara entra por un arco y aparece la siguiente. La última ventana enseña otra vez la portada. Cine elegante en tinta y champán."
+    },
+    {
+      "id": "hilo",
+      "name": "Hilo rojo",
+      "template": "hilo",
+      "theme": "hilo",
+      "status": "available",
+      "group": "romanticos",
+      "swatch": [
+        "#f6f0e6",
+        "#a8222d"
+      ],
+      "description": "Un hilo rojo se va cosiendo por la web mientras bajáis: une vuestros nombres, sujeta las fotos como una guirnalda y acaba en un lazo en «Confirmar asistencia»."
+    },
+    {
+      "id": "persiana",
+      "name": "Persiana",
+      "template": "persiana",
+      "theme": "persiana",
+      "status": "available",
+      "group": "mediterraneos",
+      "swatch": [
+        "#ede3d3",
+        "#b9844c"
+      ],
+      "description": "Una ventana en una pared encalada con su persiana de madera: las lamas se abren al entrar, la luz de la tarde cae en franjas por la pared y, al bajar, la persiana sube y aparece vuestra foto. Calma mediterránea."
+    },
+    {
+      "id": "floracion",
+      "name": "Floración",
+      "template": "floracion",
+      "theme": "floracion",
+      "status": "available",
+      "group": "romanticos",
+      "swatch": [
+        "#f8f0ea",
+        "#a3465d"
+      ],
+      "description": "Una flor que se abre pétalo a pétalo mientras bajáis, y pétalos que se sueltan y acompañan la lectura. Romántica y delicada."
+    },
+    {
+      "id": "promesa",
+      "name": "Promesa",
+      "template": "promesa",
+      "theme": "promesa",
+      "status": "available",
+      "group": "modernos",
+      "swatch": [
+        "#1a1318",
+        "#e3b3a6"
+      ],
+      "description": "Tipografía en movimiento sobre ciruela: las frases se encienden según se leen y las fotos, en óvalos entre las palabras como camafeos, crecen hasta llenar la pantalla. Editorial y moderna."
     },
     {
       "id": "palacio",
@@ -562,6 +681,19 @@
         "#b8913f"
       ],
       "description": "Calma japonesa: un círculo de pincel que se traza solo, grietas de oro entre secciones y un sello rojo con vuestras iniciales."
+    },
+    {
+      "id": "ocaso",
+      "name": "Ocaso",
+      "template": "editorial",
+      "theme": "ocaso",
+      "status": "available",
+      "group": "modernos",
+      "swatch": [
+        "#eceee6",
+        "#8c4220"
+      ],
+      "description": "La Editorial en verde oliva y naranja de puesta de sol: foto a pantalla completa, vuestra historia en capítulos y una página que atardece al bajar."
     },
     {
       "id": "verbena",
@@ -1136,7 +1268,7 @@
     ]
   },
   "pricing": {
-    "_nota": "rounds = rondas de cambios de diseño de cada tarifa (salen en la tarjeta y en las condiciones). recommended = id de la tarifa con el distintivo. En note, {deliveryDays} y {onlineMonths} salen de legal.",
+    "_nota": "rounds = rondas de cambios de diseño de cada tarifa (salen en la tarjeta y en las condiciones). recommended = id de la tarifa con el distintivo. En note, {deliveryDays} y {onlineMonths} salen de legal. launchLabel = cómo se llama el precio rebajado (Luis, 15/12: «precio de Navidad», no «de lanzamiento»); desde el 8 de enero (Reyes) sale launchLabelLater.",
     "currency": "€",
     "recommended": "con-cambios",
     "recommendedLabel": "Recomendada",
@@ -1191,7 +1323,9 @@
         "rounds": 3
       }
     ],
-    "note": "Entrega en {deliveryDays} días laborables (Atelier, en la fecha que acordemos) · Online hasta {onlineMonths} meses después de la boda · Pago único, sin cuotas ni permanencia."
+    "note": "Entrega en {deliveryDays} días laborables (Atelier, en la fecha que acordemos) · Online hasta {onlineMonths} meses después de la boda · Pago único, sin cuotas ni permanencia.",
+    "launchLabel": "Precio de Navidad",
+    "launchLabelLater": "Precio especial"
   },
   "guarantee": {
     "_nota": "Garantía comercial propia, que se suma al desistimiento legal. days = plazo desde que reciben la primera versión. tiers = ids de las tarifas a las que se aplica. En los textos, {days} se rellena solo.",
@@ -1206,6 +1340,105 @@
     "title": "Si la primera versión no os gusta, os devolvemos el dinero",
     "conditions": "Vale para las tres tarifas. Basta con pedírnoslo en los {days} días siguientes a recibir la primera versión de vuestra web, y antes de publicarla o de compartirla con los invitados. Os devolvemos el importe completo, por el mismo medio de pago, en un máximo de 14 días desde que nos lo pedís."
   },
+  "extras": {
+    "_nota": "Extras opcionales al reservar («Me la quedo» y el formulario de tarifas) y en su página de seguimiento antes de pagar. Precio y nombre de verdad: tabla products (kind extra, Panel › Ajustes › Tarifas); estos son los de reserva si la API no responde. notFor = ids de tarifas donde no se ofrece. Precios aprobados por Luis el 16/12/2026.",
+    "title": "¿Algún extra?",
+    "hint": "Opcional. Podéis añadirlos o quitarlos desde vuestra página hasta que paguéis.",
+    "items": [
+      {
+        "id": "invitacion-qr",
+        "name": "Invitación imprimible con QR",
+        "short": "Con vuestro diseño y un QR que lleva a la web",
+        "price": 15
+      },
+      {
+        "id": "dominio-propio",
+        "name": "Dominio propio",
+        "short": "luciaymarcos.es · primer año incluido",
+        "price": 25
+      },
+      {
+        "id": "segundo-idioma",
+        "name": "Segundo idioma",
+        "short": "Toda la web también en inglés, alemán…",
+        "price": 29
+      },
+      {
+        "id": "entrega-24h",
+        "name": "Entrega en 24 horas",
+        "short": "Primera versión en 24 h laborables",
+        "price": 29,
+        "notFor": [
+          "a-medida"
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "_nota": "Bloque «Web gratis frente a WeddingWebs», justo antes de las tarifas (app/main.js > renderComparison). Solo cosas que se pueden comprobar: sin nombrar a nadie y sin decir que las gratis no tienen confirmaciones (muchas sí). {deliveryDays} sale de legal. needs: \"guarantee\" = la fila solo sale si la garantía está activa.",
+    "eyebrow": "¿Y una web gratis?",
+    "title": "Las hay. Esto es lo que cambia",
+    "intro": "Una web gratis está bien si os apetece montarla vosotros. Si preferís que os la hagan bien y sin perder tardes, esta es la diferencia:",
+    "columns": [
+      "Web gratis",
+      "WeddingWebs"
+    ],
+    "rows": [
+      {
+        "label": "Quién la hace",
+        "free": "Vosotros, con su editor",
+        "ours": "Nosotros, con vuestros datos y fotos, en {deliveryDays} días"
+      },
+      {
+        "label": "Lo que ven los invitados",
+        "free": "Suele llevar la marca del portal",
+        "ours": "Solo vuestra boda: sin logos ajenos ni anuncios"
+      },
+      {
+        "label": "Las confirmaciones",
+        "free": "Dentro de su plataforma",
+        "ours": "Ordenadas en vuestro panel y listas para descargar en Excel"
+      },
+      {
+        "label": "El enlace",
+        "free": "El que os dé el portal",
+        "ours": "Con vuestros nombres: lucia-y-marcos.weddingwebstudio.es"
+      },
+      {
+        "label": "Si hay que cambiar algo",
+        "free": "Os toca a vosotros",
+        "ours": "Lo hacemos nosotros: datos y erratas, siempre; diseño, en Completa y Atelier"
+      },
+      {
+        "label": "Si tenéis dudas",
+        "free": "El centro de ayuda del portal",
+        "ours": "Luis, por WhatsApp, de principio a fin"
+      },
+      {
+        "label": "Garantía",
+        "free": "—",
+        "ours": "Si la primera versión no os gusta, os devolvemos el dinero",
+        "needs": "guarantee"
+      }
+    ],
+    "cta": "Probadla con vuestros nombres",
+    "note": "Sin pagar nada por adelantado: pagáis al final, cuando os guste."
+  },
+  "realWedding": {
+    "_nota": "Una boda real como ejemplo (María y Philipp). enabled: false hasta que Luis confirme que tienen su permiso por escrito (qué, dónde y que pueden retirarlo). image: captura de su web en el móvil, relativa a studio/ (sin datos de invitados). link: vacío = sin enlace (su web tiene confirmaciones de verdad: un enlace público podría traer respuestas falsas).",
+    "enabled": false,
+    "eyebrow": "Una boda de verdad",
+    "title": "La web de María y Philipp",
+    "text": [
+      "Se casan en primavera. Su web está en español y en alemán, para la familia de Philipp, con hoteles cerca para los que vienen de fuera.",
+      "Los invitados confirman desde el móvil y ellos lo ven todo ordenado en su panel."
+    ],
+    "quote": "",
+    "image": "",
+    "imageAlt": "La web de boda de María y Philipp en un móvil",
+    "link": "",
+    "linkText": "Ver su web"
+  },
   "about": {
     "_nota": "Sección «Quiénes somos», antes de las preguntas frecuentes. photo es relativa a studio/ (480×480, recortada desde equipo/luis.jpg).",
     "eyebrow": "Quiénes somos",
@@ -1219,7 +1452,7 @@
     "photo": "equipo/luis-cuadrada.jpg",
     "photoAlt": "Luis Ochoteco, de WeddingWebs"
   },
-  "_testimonialsNota": "Testimonios reales de parejas, cada uno { \"name\": \"Lucía y Martín\", \"text\": \"…\", \"photo\": \"testimonios/lucia-martin.jpg\" (opcional, relativa a studio/) }. Lista vacía = la sección no sale.",
+  "_testimonialsNota": "Testimonios reales de parejas, cada uno { \"name\": \"Lucía y Marcos\", \"text\": \"…\", \"photo\": \"testimonios/lucia-martin.jpg\" (opcional, relativa a studio/) }. Lista vacía = la sección no sale.",
   "testimonials": [],
   "payments": {
     "_nota": "Cómo se puede pagar, para el hueco {payWays} de faq y dudas. withCard sale cuando Stripe está activo (STRIPE_SECRET_KEY en Vercel); si no, withoutCard. Cuando Stripe os apruebe Bizum, pon «Con tarjeta o Bizum en la página segura de Stripe, o por transferencia.»",
@@ -1229,6 +1462,10 @@
   "faq": {
     "_nota": "Preguntas frecuentes (antes del pie y en los datos para buscadores). Huecos: {onlineMonths}, {deliveryDays}, {guestDataMonths} (de legal), {guarantee} (las condiciones de guarantee; con needs: \"guarantee\" la pregunta solo sale si la garantía está activa), {rounds} (rondas de cada tarifa) y {payWays} (formas de pago, de payments: con tarjeta solo si Stripe está activo). Solo lo que ya dice legal.html.",
     "items": [
+      {
+        "q": "¿Por qué pagar si hay webs gratis?",
+        "a": "Una gratis la montáis vosotros, con su editor y, normalmente, con la marca del portal. Aquí os la hacemos nosotros con vuestras fotos, sin logos ajenos ni anuncios, con las confirmaciones ordenadas en vuestro panel y ayuda por WhatsApp. Y si la primera versión no os gusta, os devolvemos el dinero."
+      },
       {
         "q": "¿Cuánto tiempo sigue online la web?",
         "a": "Hasta {onlineMonths} meses después de la boda."
@@ -1286,7 +1523,7 @@
     "writeMessage": "¡Hola, Luis! Somos {a} y {b}, acabamos de probar nuestra web."
   },
   "dudas": {
-    "_nota": "Botón «Dudas» de la vista de su web (app/after.js): para quien llega del anuncio y no ve la portada. Huecos: {prices} (precios de ahora, con el de lanzamiento si quedan plazas), {deliveryDays}, {guaranteeDays}. needs: \"guarantee\" = solo si la garantía está activa. trust: la línea de abajo (sin NIF todavía: no inventar datos).",
+    "_nota": "Botón «Dudas» de la vista de su web (app/after.js): para quien llega del anuncio y no ve la portada. Huecos: {prices} (precios de ahora, con el de Navidad si quedan plazas), {deliveryDays}, {guaranteeDays}. needs: \"guarantee\" = solo si la garantía está activa. trust: la línea de abajo (sin NIF todavía: no inventar datos).",
     "title": "Lo que nos suelen preguntar",
     "items": [
       {
@@ -1307,6 +1544,10 @@
         "a": "{prices}. Pago único, IVA incluido, sin cuotas."
       },
       {
+        "q": "¿Por qué pagar si hay webs gratis?",
+        "a": "Una gratis la montáis vosotros, con su editor y su marca. Esta os la hago yo, con vuestras fotos, sin logos ajenos ni anuncios, y con las confirmaciones ordenadas en vuestro panel. Y me tenéis por WhatsApp para lo que haga falta."
+      },
+      {
         "q": "¿Qué tenemos que hacer nosotros?",
         "a": "Contarme vuestros datos (fecha, sitio, horarios) y mandarme vuestras fotos. Del resto me encargo yo."
       }
@@ -1317,6 +1558,7 @@
   },
   "demoPhotos": {
     "folder": "demo/",
+    "light": "ligera/",
     "files": [
       "foto-01.jpg",
       "foto-02.jpg",
@@ -1327,8 +1569,138 @@
       "foto-07.jpg",
       "foto-08.jpg",
       "foto-09.jpg",
-      "foto-10.jpg"
-    ]
+      "foto-10.jpg",
+      "foto-11.jpg",
+      "foto-12.jpg",
+      "foto-13.jpg",
+      "foto-14.jpg",
+      "foto-15.jpg",
+      "foto-16.jpg",
+      "foto-17.jpg",
+      "foto-18.jpg",
+      "foto-19.jpg",
+      "foto-20.jpg",
+      "foto-21.jpg",
+      "foto-22.jpg",
+      "foto-23.jpg",
+      "foto-24.jpg",
+      "foto-25.jpg",
+      "foto-26.jpg",
+      "foto-27.jpg",
+      "foto-28.jpg",
+      "foto-29.jpg",
+      "foto-30.jpg",
+      "foto-31.jpg",
+      "foto-32.jpg",
+      "foto-33.jpg",
+      "foto-34.jpg"
+    ],
+    "_parejasNota": "Cuatro parejas de ejemplo: la de IA de la finca (01-10) y tres sesiones reales de Pexels, arregladas y con fondo desenfocado (11-18 salón de etiqueta, 19-26 finca con vestido melocotón, 27-34 traje de raya diplomática). Cada estilo del catálogo lleva una, por turnos; la primera foto de cada lista es la portada.",
+    "couples": [
+      [
+        "foto-01.jpg",
+        "foto-02.jpg",
+        "foto-03.jpg",
+        "foto-04.jpg",
+        "foto-05.jpg",
+        "foto-06.jpg",
+        "foto-07.jpg",
+        "foto-08.jpg",
+        "foto-09.jpg",
+        "foto-10.jpg"
+      ],
+      [
+        "foto-18.jpg",
+        "foto-11.jpg",
+        "foto-12.jpg",
+        "foto-13.jpg",
+        "foto-14.jpg",
+        "foto-15.jpg",
+        "foto-16.jpg",
+        "foto-17.jpg"
+      ],
+      [
+        "foto-19.jpg",
+        "foto-20.jpg",
+        "foto-21.jpg",
+        "foto-22.jpg",
+        "foto-23.jpg",
+        "foto-24.jpg",
+        "foto-25.jpg",
+        "foto-26.jpg"
+      ],
+      [
+        "foto-27.jpg",
+        "foto-28.jpg",
+        "foto-29.jpg",
+        "foto-30.jpg",
+        "foto-31.jpg",
+        "foto-32.jpg",
+        "foto-33.jpg",
+        "foto-34.jpg"
+      ]
+    ],
+    "_porPlantillaNota": "Qué pareja lleva cada plantilla (índice de couples): la misma en la tarjeta del catálogo y en «Ver en vivo» (las fotos de plantillas/<id>/assets/ son de esa pareja). Si se cambia, copiad sus fotos a assets/.",
+    "byTemplate": {
+      "editorial": 0,
+      "jornada": 1,
+      "mesa": 2,
+      "infinito": 3,
+      "hilo": 0,
+      "persiana": 1,
+      "floracion": 2,
+      "promesa": 3,
+      "palacio": 0,
+      "acuarela": 1,
+      "cuento": 2,
+      "riviera": 3,
+      "lacre": 0,
+      "minimal": 1,
+      "postal": 2,
+      "villa": 3,
+      "etiqueta": 0,
+      "monograma": 1,
+      "negro": 2,
+      "toile": 3,
+      "jardin": 0,
+      "lino": 1,
+      "azulejo": 2,
+      "carrete": 3,
+      "carta": 0,
+      "vegetal": 1,
+      "capilla": 2,
+      "botanica": 3,
+      "costa": 0,
+      "estrellas": 1,
+      "galeria": 2,
+      "ciudades": 3,
+      "vendimia": 0,
+      "cartografia": 1,
+      "bordado": 2,
+      "kintsugi": 3,
+      "verbena": 0,
+      "partitura": 1,
+      "cumbre": 2,
+      "origami": 3,
+      "regencia": 0,
+      "encaje": 1,
+      "chocolate": 2,
+      "laca": 3,
+      "caligrafia": 0,
+      "seda": 1,
+      "feston": 2,
+      "perla": 3,
+      "marmol": 0,
+      "terciopelo": 1,
+      "grabado": 2,
+      "clasica": 0
+    },
+    "_focoNota": "Encuadre de la portada (como photoFocus): dónde están las caras en las fotos que no son de la finca, para que no corte la cabeza en las portadas apaisadas.",
+    "focus": {
+      "foto-19.jpg": "60% 30%",
+      "foto-27.jpg": "55% 30%",
+      "foto-18.jpg": "50% 28%"
+    }
   },
   "legal": {
     "_nota": "Datos del titular para el aviso legal (obligatorios por la LSSI). Lo vacío sale como 'pendiente', salvo ownerType, NIF, domicilio, teléfono y actividad, que si están vacíos no se muestran. EL 4 DE ENERO DE 2027 (alta de autónomo): rellena ownerType («trabajador autónomo»), nif y address (el domicilio de la actividad que pongas en el 036). Guía: docs/ALTA-AUTONOMO.md.",
