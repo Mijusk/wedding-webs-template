@@ -23,6 +23,7 @@ if (welcome) {
   history.replaceState(null, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
 }
 let welcomed = false;
+let sentToPay = false;
 let catalog = null;
 
 function codeFromUrl() {
@@ -151,6 +152,12 @@ function show(code, p, payments, poll) {
   if (welcome && !welcomed) {
     welcomed = true;
     if (!approved && p.payable && p.rounds?.included === 0) ui.mode = "pagar";
+  }
+  // Vienen de un enlace de pago (/pagar/<código>): se les enseña el pago, con la casilla de las condiciones,
+  // aunque aún no hayan pulsado «Me la quedo». Una vez: después pueden volver a los cambios.
+  if (pago === "condiciones" && !sentToPay) {
+    sentToPay = true;
+    if (p.payable) ui.mode = "pagar";
   }
   const stage = closed ? "cerrado" : published ? "publicada" : (approved || ui.mode === "pagar") && p.payable ? "pagar" : approved ? "aprobada" : "revisar";
 
