@@ -4,6 +4,8 @@
 //   GET  ?c=<código>             datos para /seguimiento/<código>
 //   GET  ?c=<código>&pagar=1&acepto=1  lleva a la página de pago de Stripe (o de vuelta, si ya está
 //                                pagado). acepto=1: han marcado la casilla de las condiciones; sin ella, de vuelta.
+//   POST {accion: "aceptar", c}  la pareja marca la casilla de las condiciones: se guarda y devuelve los
+//                                datos de Bizum y transferencia (hasta entonces no salen del servidor)
 //   POST {accion: "reservar", …}                          escaparate: crea el pedido y devuelve la página de pago
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
@@ -21,7 +23,7 @@
 //
 // (Todo en una función para no pasar del límite de funciones del plan de Vercel.)
 import { randomUUID } from "node:crypto";
-import { rpc, rpcAs, update, insert, isConfigured, SupabaseError, signedUploadUrl, publicObjectUrl, publicObjectHead, removeObject, config as supabaseConfig } from "./_lib/supabase.js";
+import { rpc, rpcAs, select, update, insert, isConfigured, SupabaseError, signedUploadUrl, publicObjectUrl, publicObjectHead, removeObject, config as supabaseConfig } from "./_lib/supabase.js";
 import { sendJson, readJson, queryOf, clientIp, ipHash, origin, HttpError } from "./_lib/http.js";
 import { stripeConfigured, createCheckout, expireCheckout, formatCode, StripeError } from "./_lib/stripe.js";
 import { callerToken, isStaff, magicLink, keyLink } from "./_lib/acceso.js";
@@ -30,7 +32,7 @@ import { accessEmail, proposalEmail } from "./_lib/emails.js";
 import { trackingUrl, afterPayment } from "./_lib/cobros.js";
 import { runEvent } from "./_lib/automatizaciones.js";
 import { validNif } from "../lib/nif.js";
-import { consentRecord } from "../lib/condiciones.js";
+import { consentRecord, isAccepted } from "../lib/condiciones.js";
 import { deviceOf, isBot } from "../lib/registro.js";
 import { validRef } from "./_lib/profesionales.js";
 
@@ -53,6 +55,7 @@ export default async function handler(req, res) {
     catch (e) { return sendJson(res, e instanceof HttpError ? e.status : 400, { ok: false, error: e.code || "json" }); }
     switch (body.accion) {
       case "reservar": return await reservar(req, res, body);
+      case "aceptar": return await aceptar(req, res, body);
       case "cambio": return await cambio(req, res, body);
       case "aprobar": return await aprobar(req, res, body);
       case "tarifa": return await tarifa(req, res, body);
@@ -94,6 +97,16 @@ async function get(req, res) {
   const data = await rpc("api_tracking", { p_code: code });
   await opened;
   if (!data) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  // El teléfono de Bizum y el IBAN no salen del servidor hasta que aceptan las condiciones: solo se dice
+  // qué formas hay (manual_bloqueado).
+  if (data.payable) {
+    data.condiciones_aceptadas = await hasAccepted(code);
+    const m = data.manual_payment;
+    if (m && !data.condiciones_aceptadas) {
+      data.manual_bloqueado = { bizum: Boolean(m.bizum), iban: Boolean(m.iban) };
+      data.manual_payment = null;
+    }
+  }
   // Las tarifas entre las que pueden moverse antes de pagar (si aún no está la migración, no salen).
   data.tarifas = await rpc("api_tracking_tiers", { p_code: code }).catch(() => null);
   // Precio de lanzamiento y la casilla «podéis enseñarla como ejemplo».
@@ -132,6 +145,25 @@ async function pay(req, res, code) {
   await savePayConsent(req, o);
   const s = await checkoutFor(o, site);
   return redirect(res, s.url);
+}
+
+// ¿Consta en su pedido que aceptaron las condiciones de ahora? Si no se puede saber, no: marcan la casilla.
+async function hasAccepted(code) {
+  try { return isAccepted((await select(`orders?tracking_code=eq.${code}&select=start_now_text`))?.[0]?.start_now_text); }
+  catch (e) { console.error("pedido: no se pudo leer la aceptación de las condiciones", e.message); return false; }
+}
+
+// Marcan la casilla en su página: queda guardado y reciben los datos para pagar por Bizum o transferencia.
+async function aceptar(req, res, body) {
+  const code = norm(body.c);
+  if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" }, { ...NO_INDEX, "Retry-After": "600" });
+  if (!CODE.test(code)) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  const o = await rpc("api_order_for_payment", { p_code: code });
+  if (!o) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  if (!o.payable) return sendJson(res, 400, { ok: false, error: "pagado" }, NO_INDEX);
+  if (!(await hasAccepted(code))) await savePayConsent(req, o);
+  const data = await rpc("api_tracking", { p_code: code });
+  return sendJson(res, 200, { ok: true, manual_payment: data?.manual_payment || null }, NO_INDEX);
 }
 
 // Prueba de que aceptaron las condiciones y pidieron empezar ya (pierden el desistimiento al entregar la

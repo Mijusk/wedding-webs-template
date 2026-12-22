@@ -90,6 +90,6 @@ Con el 036 y el RETA ya presentados, y tu NIF y domicilio ya en la página legal
 5. Vercel › Environment Variables, solo **Production** y **Sensitive**: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`. Redeploy de producción.
 6. Comprueba **sin pagar**: la pregunta «¿Cómo se paga?» del escaparate ya dice «Con tarjeta…»; en la página de seguimiento de un pedido de prueba, marca la casilla de las condiciones y pulsa Pagar: se abre Stripe con tu nombre; ciérrala. No hagas un pago real de prueba: gastaría la factura `WS-2027-0001` (ver [FACTURACION.md](FACTURACION.md)).
 
-Al pagar, la pareja marca antes la casilla «He leído y acepto las condiciones de contratación…» (escaparate y página de seguimiento). Se guarda en el pedido (`start_now_at`, `start_now_text`) y en `consents` (`inicio_inmediato`), con la versión de las condiciones (`lib/condiciones.js`). Si cambias las condiciones, sube `CONDITIONS_VERSION`.
+Al pagar, la pareja marca antes la casilla «He leído y acepto las condiciones de contratación…» (escaparate y página de seguimiento). Se guarda en el pedido (`start_now_at`, `start_now_text`) y en `consents` (`inicio_inmediato`), con la versión de las condiciones (`lib/condiciones.js`). El teléfono de Bizum y el IBAN no salen del servidor hasta que consta esa aceptación. Si cambias las condiciones, sube `CONDITIONS_VERSION`: quien no haya pagado tendrá que aceptarlas otra vez.
 
 Lo que cuesta Stripe está en [COSTES.md](COSTES.md).

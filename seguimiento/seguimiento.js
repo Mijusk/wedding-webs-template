@@ -120,7 +120,7 @@ const sectionName = (id) => catalog?.sections?.list?.[id]?.name || null;
 // tarifa (lo controla la base de datos). La web no se publica hasta que pagan.
 // Arriba a la derecha, siempre: su web en pequeño, «Compartir» y «Escribidnos».
 
-const ui = { view: null, device: "movil", picked: null, mode: "revisar", accepted: false };
+const ui = { view: null, device: "movil", picked: null, mode: "revisar", accepted: null };
 let previews = [];
 let keepWatch = null;
 const isPaidStatus = (s) => ["pagado", "en_produccion", "entregado"].includes(s);
@@ -570,42 +570,65 @@ function tierBlock(p, stage) {
 
 // La casilla de las condiciones, encima de las formas de pago: sin marcarla no se puede pagar con Stripe
 // ni avisar de un Bizum o una transferencia (TRLGDCU art. 98 y 103 a): aceptan y piden empezar ya).
-function acceptBox() {
+// Los datos de Bizum y transferencia llegan del servidor al marcarla (accion: "aceptar"); si ya consta en
+// su pedido, llegan con la página y la casilla sale marcada.
+const isAccepted = (p) => Boolean(ui.accepted ?? p.condiciones_aceptadas) && !p.manual_bloqueado;
+const manualKinds = (p) => p.manual_payment || p.manual_bloqueado || {};
+const manualOpen = (p) => (isAccepted(p) && p.manual_payment) || null;
+
+function acceptBox(p) {
   const [before, after] = PAY_CONSENT_TEXT.split("condiciones de contratación");
-  return html`<label class="pay__accept"><input type="checkbox" data-accept ${ui.accepted ? "checked" : ""}>
+  return html`<label class="pay__accept"><input type="checkbox" data-accept ${isAccepted(p) ? "checked" : ""} ${manualMessage(p) ? raw('aria-describedby="pay-manual-msg"') : ""}>
     <span>${before}<a href="/studio/legal.html#condiciones" target="_blank" rel="noopener">condiciones de contratación</a>${after}</span></label>
     <p class="pay__accept-error" data-accept-error role="alert" hidden>Marcad antes esta casilla para pagar.</p>`;
 }
 
-function payBlock(code, p, payments, due, approved) {
-  const m = p.manual_payment || {};
+function manualMessage(p) {
+  const k = manualKinds(p);
+  if (!k.bizum && !k.iban) return "";
+  if (manualOpen(p)) return "Aquí abajo tenéis los datos para pagar.";
+  return k.bizum && k.iban ? "El teléfono para el Bizum y la cuenta para la transferencia salen al aceptar las condiciones."
+    : k.bizum ? "El teléfono para el Bizum sale al aceptar las condiciones." : "La cuenta para la transferencia sale al aceptar las condiciones.";
+}
+
+const copyBtn = (value, label) => html`<button class="btn btn--small btn--quiet" type="button" data-copy="${value}" aria-label="Copiar ${label}">Copiar</button>`;
+
+function manualWays(p) {
+  const m = manualOpen(p) || {};
+  return html`${m.bizum ? html`<div class="pay__way"><h3>Bizum</h3>
+        <p class="pay__data"><b>${m.bizum}</b> ${copyBtn(m.bizum.replace(/\s/g, ""), "el teléfono")}</p>
+        <p class="small muted">Concepto: <b>${p.number}</b></p></div>` : ""}
+      ${m.iban ? html`<div class="pay__way"><h3>Transferencia</h3>
+        <p class="pay__data"><b class="track__code">${m.iban}</b> ${copyBtn(m.iban.replace(/\s/g, ""), "el IBAN")}</p>
+        ${m.titular ? html`<p class="small muted">Titular: <b>${m.titular}</b></p>` : ""}
+        <p class="small muted">Concepto: <b>${p.number}</b> ${copyBtn(p.number, "el concepto")}</p></div>` : ""}`;
+}
+
+function manualFoot(p) {
   const told = (p.requests || []).find((r) => r.kind === "consulta" && /^Ya hemos pagado/.test(r.message) && r.status === "pendiente");
-  const copy = (value, label) => html`<button class="btn btn--small btn--quiet" type="button" data-copy="${value}" aria-label="Copiar ${label}">Copiar</button>`;
+  return told ? html`<p class="notice" role="status">Nos avisasteis el ${fmtDate(told.created_at)}. En cuanto lo veamos, se actualiza aquí y os llega la factura.</p>`
+    : manualOpen(p) ? html`<button class="btn" type="button" data-paid-manual>Ya hemos pagado por Bizum o transferencia</button>` : "";
+}
+
+function payBlock(code, p, payments, due, approved) {
+  const k = manualKinds(p), manual = Boolean(k.bizum || k.iban);
   return html`<section class="pay" id="pago" aria-labelledby="pay-t">
     <div class="pay__head">
       <h2 id="pay-t">¡Es vuestra! Solo falta el pago</h2>
       <p class="pay-box__amount">${fmtMoney(due)}${p.lanzamiento?.launch ? html` <span class="launch-tag">${launchTag()}</span>` : ""}</p>
       <p class="small muted">Cuando nos llegue, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos la factura.</p>
     </div>
-    ${payments || m.bizum || m.iban ? acceptBox() : ""}
+    ${payments || manual ? acceptBox(p) : ""}
+    ${manual ? html`<p class="pay__manual-msg" id="pay-manual-msg" role="status">${manualMessage(p)}</p>` : ""}
     <div class="pay__ways">
       ${payments ? html`<div class="pay__way"><h3>Con tarjeta</h3>
         <a class="btn btn--primary" href="/api/pedido?c=${code}&amp;pagar=1" data-pay>Pagar ${fmtMoney(due)}</a>
         <p class="fine">Pago seguro con Stripe. Al terminar volveréis aquí.</p></div>` : ""}
-      ${m.bizum ? html`<div class="pay__way"><h3>Bizum</h3>
-        <p class="pay__data"><b>${m.bizum}</b> ${copy(m.bizum.replace(/\s/g, ""), "el teléfono")}</p>
-        <p class="small muted">Concepto: <b>${p.number}</b></p></div>` : ""}
-      ${m.iban ? html`<div class="pay__way"><h3>Transferencia</h3>
-        <p class="pay__data"><b class="track__code">${m.iban}</b> ${copy(m.iban.replace(/\s/g, ""), "el IBAN")}</p>
-        ${m.titular ? html`<p class="small muted">Titular: <b>${m.titular}</b></p>` : ""}
-        <p class="small muted">Concepto: <b>${p.number}</b> ${copy(p.number, "el concepto")}</p></div>` : ""}
-      ${!payments && !m.bizum && !m.iban ? html`<div class="pay__way"><p>Escribidnos y os decimos cómo pagar.</p>
+      ${manual ? html`<div class="pay__manual" data-manual>${manualWays(p)}</div>` : ""}
+      ${!payments && !manual ? html`<div class="pay__way"><p>Escribidnos y os decimos cómo pagar.</p>
         <button class="btn btn--primary" type="button" data-write>Escribidnos</button></div>` : ""}
     </div>
-    ${m.bizum || m.iban ? html`<div class="pay__foot">
-      ${told ? html`<p class="notice" role="status">Nos avisasteis el ${fmtDate(told.created_at)}. En cuanto lo veamos, se actualiza aquí y os llega la factura.</p>`
-        : html`<button class="btn" type="button" data-paid-manual>Ya hemos pagado por Bizum o transferencia</button>`}
-    </div>` : ""}
+    ${manual ? html`<div class="pay__foot" data-manual-foot>${manualFoot(p)}</div>` : ""}
     ${!approved ? html`<p class="small" style="margin-top:14px"><button class="btn btn--quiet btn--small" type="button" data-back-review>Al final queremos cambiar algo</button></p>` : ""}
   </section>`;
 }
@@ -882,7 +905,36 @@ function bind(code, p, latest, payments) {
   }));
 
   // La casilla de las condiciones: sin ella no se va a pagar ni se avisa de un pago.
-  $("[data-accept]")?.addEventListener("change", (e) => { ui.accepted = e.target.checked; if (ui.accepted) $("[data-accept-error]").hidden = true; });
+  // Al marcarla, el servidor lo guarda y manda los datos de Bizum y transferencia. Solo cambian esas partes
+  // de la página: la casilla no se vuelve a pintar y no se pierde el foco del teclado.
+  const paintManual = (message = manualMessage(p)) => {
+    const box = $("[data-manual]");
+    if (!box) return;
+    render(box, manualWays(p));
+    render($("[data-manual-foot]"), manualFoot(p));
+    $("#pay-manual-msg").textContent = message;
+    bindCopy(box);
+  };
+  $("[data-accept]")?.addEventListener("change", async (e) => {
+    const box = e.target;
+    ui.accepted = box.checked;
+    if (box.checked) $("[data-accept-error]").hidden = true;
+    if (!box.checked || !p.manual_bloqueado) return paintManual();
+    $("#pay-manual-msg").textContent = "Un momento…";
+    try {
+      const r = await api({ accion: "aceptar", c: code });
+      p.manual_payment = r.manual_payment;
+      p.manual_bloqueado = null;
+      p.condiciones_aceptadas = true;
+      if (box.isConnected) paintManual();
+    } catch (ex) {
+      if (!box.isConnected) return;
+      box.checked = ui.accepted = false;
+      if (ex.code === "pagado") return start();
+      paintManual(ex.code === "demasiadas" ? "Demasiados intentos. Esperad unos minutos y marcad la casilla otra vez."
+        : "No se han podido cargar los datos para pagar. Marcad la casilla otra vez.");
+    }
+  });
   const needsAccept = (e) => {
     if ($("[data-accept]")?.checked) return false;
     e.preventDefault();
@@ -894,9 +946,9 @@ function bind(code, p, latest, payments) {
     if (needsAccept(e)) return;
     e.currentTarget.href = `/api/pedido?c=${code}&pagar=1&acepto=1`;
   });
-  $("[data-paid-manual]")?.addEventListener("click", async (e) => {
-    if (needsAccept(e)) return;
-    const btn = e.currentTarget;
+  $("[data-manual-foot]")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-paid-manual]");
+    if (!btn || needsAccept(e)) return;
     btn.disabled = true;
     try {
       await api({ accion: "cambio", c: code, tipo: "consulta", mensaje: `Ya hemos pagado por Bizum o transferencia (pedido ${p.number}). ${PAY_CONSENT_TEXT}`, propuesta: null });
