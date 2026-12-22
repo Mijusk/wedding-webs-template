@@ -177,7 +177,7 @@ export function setupPricing({ studio, templateUrl }) {
       const r = await res.json().catch(() => ({}));
       if (r.ok && r.url) {
         const t = tierOf();
-        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: (t?.price[0] || 0) + extrasTotal(studio, d.extras || []) });
+        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: r.gratis ? 0 : (t?.price[0] || 0) + extrasTotal(studio, d.extras || []) });
         await new Promise((ok) => setTimeout(ok, 300)); // que salgan los avisos antes de ir a Stripe
         location.href = r.url;
         return;

@@ -61,7 +61,7 @@ Desde el 1/12/2026, migración `20261201000500_registro_seguimiento.sql`. Son do
   y el título (lleva sus nombres), y la página tapa sus nombres en los textos (`hideWords`). Sale:
   **qué partes ven y cuáles tocan** (y las que nadie toca), lo que más pulsan, los clics sin efecto,
   lo que hacen (`seg_estado`, `seg_ver`, `seg_cambio_enviado`, `seg_me_la_quedo`, `seg_tarifa`,
-  `seg_dicen_pagado`) y los errores. En un día concreto, cada visita paso a paso.
+  `seg_dicen_pagado`, `seg_confirmada_gratis`) y los errores. En un día concreto, cada visita paso a paso.
 
 Las partes de su página son los `id` de sus secciones (`su-web`, `me-la-quedo`, `cambios`, `tarifa`,
 `pago`, `datos`, `fotos`, `programa`, `fecha`, `recorrido`, `pedido`, `dudas`…), con su nombre en

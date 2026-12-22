@@ -6,6 +6,8 @@
 //                                pagado). acepto=1: han marcado la casilla de las condiciones; sin ella, de vuelta.
 //   POST {accion: "aceptar", c}  la pareja marca la casilla de las condiciones: se guarda y devuelve los
 //                                datos de Bizum y transferencia (hasta entonces no salen del servidor)
+//   POST {accion: "confirmar", c, acepto: true}  pedido a 0 € (web incluida): aceptan las condiciones y queda
+//                                confirmado, sin pasar por Stripe. El total lo dice la base de datos, nunca el navegador
 //   POST {accion: "reservar", …}                          escaparate: crea el pedido y devuelve la página de pago
 //   POST {accion: "cambio", c, tipo, mensaje, propuesta}  la pareja pide cambios o una corrección
 //   POST {accion: "aprobar", c, propuesta}                la pareja aprueba una propuesta
@@ -29,7 +31,7 @@ import { stripeConfigured, createCheckout, expireCheckout, formatCode, StripeErr
 import { callerToken, isStaff, magicLink, keyLink } from "./_lib/acceso.js";
 import { sendEmail, notifyLuis } from "./_lib/avisos.js";
 import { accessEmail, proposalEmail } from "./_lib/emails.js";
-import { trackingUrl, afterPayment } from "./_lib/cobros.js";
+import { trackingUrl, afterPayment, afterFree, isFree, promisedDelivery } from "./_lib/cobros.js";
 import { runEvent } from "./_lib/automatizaciones.js";
 import { validNif } from "../lib/nif.js";
 import { consentRecord, isAccepted } from "../lib/condiciones.js";
@@ -56,6 +58,7 @@ export default async function handler(req, res) {
     switch (body.accion) {
       case "reservar": return await reservar(req, res, body);
       case "aceptar": return await aceptar(req, res, body);
+      case "confirmar": return await confirmar(req, res, body);
       case "cambio": return await cambio(req, res, body);
       case "aprobar": return await aprobar(req, res, body);
       case "tarifa": return await tarifa(req, res, body);
@@ -99,7 +102,8 @@ async function get(req, res) {
   if (!data) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
   // El teléfono de Bizum y el IBAN no salen del servidor hasta que aceptan las condiciones: solo se dice
   // qué formas hay (manual_bloqueado).
-  if (data.payable) {
+  data.gratis = isFree(data) && Boolean(data.plan);
+  if (data.payable || data.gratis) {
     data.condiciones_aceptadas = await hasAccepted(code);
     const m = data.manual_payment;
     if (m && !data.condiciones_aceptadas) {
@@ -137,6 +141,7 @@ async function pay(req, res, code) {
   const back = trackingUrl(site, code);
   const o = await rpc("api_order_for_payment", { p_code: code });
   if (!o) return redirect(res, `${site}/seguimiento/`);
+  if (isFree(o)) return redirect(res, `${back}?pago=gratis#pago`);
   if (!o.payable) return redirect(res, back);
   if (!stripeConfigured()) return redirect(res, `${back}?pago=no_disponible`);
   // Sin la casilla de las condiciones (enlace viejo, o sin JavaScript) no se va a pagar: de vuelta a su
@@ -166,6 +171,38 @@ async function aceptar(req, res, body) {
   return sendJson(res, 200, { ok: true, manual_payment: data?.manual_payment || null }, NO_INDEX);
 }
 
+// Pedido a 0 €: la misma casilla y la misma prueba que en un pago, y queda confirmado. El cambio lleva sus
+// condiciones en la propia consulta (sigue pendiente y a 0 €), así que dos clics a la vez lo confirman una
+// sola vez, y si entre medias el total sube (un extra), no se confirma.
+async function confirmar(req, res, body) {
+  const code = norm(body.c);
+  if (await limited(req)) return sendJson(res, 429, { ok: false, error: "demasiadas" }, { ...NO_INDEX, "Retry-After": "600" });
+  if (!CODE.test(code)) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  if (body.acepto !== true) return sendJson(res, 400, { ok: false, error: "condiciones" }, NO_INDEX);
+  const o = await rpc("api_order_for_payment", { p_code: code });
+  if (!o) return sendJson(res, 404, { ok: false, error: "no_existe" }, NO_INDEX);
+  if (CONFIRMED.includes(o.status)) return sendJson(res, 200, { ok: true, repetido: true }, NO_INDEX);
+  const data = isFree(o) ? await rpc("api_tracking", { p_code: code }) : null;
+  if (!data?.plan) return sendJson(res, 400, { ok: false, error: o.payable ? "pago" : "cerrado" }, NO_INDEX);
+
+  const now = new Date(), text = consentRecord();
+  const promised = data.promised_delivery_at || await promisedDelivery(now);
+  const [row] = await update(`orders?id=eq.${o.order_id}&status=eq.pendiente_pago&total_cents=lte.0&paid_cents=eq.0&select=client_id,lead_id,wedding_id`,
+    { status: "pagado", paid_at: now.toISOString(), promised_delivery_at: promised, start_now_at: now.toISOString(), start_now_text: text });
+  if (!row) {
+    const again = await rpc("api_order_for_payment", { p_code: code });
+    return CONFIRMED.includes(again?.status) ? sendJson(res, 200, { ok: true, repetido: true }, NO_INDEX)
+      : sendJson(res, 409, { ok: false, error: "total" }, NO_INDEX);
+  }
+  await insertConsent(req, o, row, text).catch((e) => console.error("pedido: no se pudo guardar la aceptación en consents", o.number, e.message));
+  if (row.lead_id) await update(`leads?id=eq.${row.lead_id}&status=neq.ganado&select=id`, { status: "ganado" }).catch((e) => console.error("contacto ganado", e.message));
+  // Si antes de tener el código fueron a pagar, esa página de Stripe ya no vale.
+  if (o.checkout_session_id) await expireCheckout(o.checkout_session_id);
+  await afterFree({ ...row, order_id: o.order_id, number: o.number, tracking_code: code, email: o.email, names: o.names, plan: data.plan.name, promised }, origin(req));
+  return sendJson(res, 200, { ok: true }, NO_INDEX);
+}
+const CONFIRMED = ["pagado", "en_produccion", "entregado"];
+
 // Prueba de que aceptaron las condiciones y pidieron empezar ya (pierden el desistimiento al entregar la
 // web; art. 103 a) TRLGDCU): en el pedido y en consents, como hace el pago desde el escaparate. Si falla,
 // no se les deja sin pagar: se apunta el error y siguen (Stripe guarda además la fecha y la IP del pago).
@@ -173,15 +210,17 @@ async function savePayConsent(req, o) {
   const text = consentRecord();
   try {
     const [row] = await update(`orders?id=eq.${o.order_id}&select=client_id,lead_id`, { start_now_at: new Date().toISOString(), start_now_text: text });
-    await insert("consents", [{
-      client_id: row?.client_id || null, lead_id: row?.lead_id || null, email: o.email || null,
-      purpose: "inicio_inmediato", granted: true, text, source: `pago ${o.number} · seguimiento`,
-      ip: clientIp(req) || null, user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
-    }]);
+    await insertConsent(req, o, row, text);
   } catch (e) {
     console.error("pedido: no se pudo guardar la aceptación de las condiciones", o.number, e.message);
   }
 }
+
+const insertConsent = (req, o, row, text) => insert("consents", [{
+  client_id: row?.client_id || null, lead_id: row?.lead_id || null, email: o.email || null,
+  purpose: "inicio_inmediato", granted: true, text, source: `pago ${o.number} · seguimiento`,
+  ip: clientIp(req) || null, user_agent: String(req.headers["user-agent"] || "").slice(0, 300),
+}]);
 
 async function reservar(req, res, body) {
   if (body.website) return sendJson(res, 400, { ok: false, error: "datos" }); // campo trampa: un bot
@@ -204,6 +243,10 @@ async function reservar(req, res, body) {
     await rpc("api_partner_attach", { p_code: String(body.ref), p_order_id: r.order_id }).catch((e) => console.error("código profesional", e.message));
   }
   const o = await rpc("api_order_for_payment", { p_code: r.tracking_code });
+  // Con el código, la web les sale a 0 €: nada que cobrar. Van a su página a confirmarla (accion: "confirmar").
+  if (isFree(o)) {
+    return sendJson(res, 200, { ok: true, gratis: true, url: `${trackingUrl(origin(req), r.tracking_code)}?pago=gratis#pago`, codigo: formatCode(r.tracking_code), pedido: r.number });
+  }
   const s = await checkoutFor(o, origin(req));
   return sendJson(res, 200, { ok: true, url: s.url, codigo: formatCode(r.tracking_code), pedido: r.number });
 }
@@ -251,10 +294,18 @@ async function aprobar(req, res, body) {
     const site = origin(req);
     const what = r.proposal ? `propuesta ${r.proposal}` : "tal cual la probaron";
     const euros = (cents) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
-    const lines = [r.paid === false ? "Van a pagar desde su página de seguimiento. No publiques hasta que el pedido esté pagado." : "Ya puedes publicar su web."];
+    // A 0 € (web incluida) no hay pago, pero falta que acepten las condiciones: que nadie publique antes.
+    const o = r.total_cents <= 0 ? await rpc("api_order_for_payment", { p_code: code }).catch(() => null) : null;
+    const free = isFree(o);
+    if (free) {
+      await rpc("api_auto_task", { p_key: `publicar:${o.order_id}`, p_title: `Publicar la web de ${r.names} cuando la confirmen (0 €)`,
+        p_notes: "Se la quedan y va incluida: no pagan nada. Espera a que acepten las condiciones en su página; te llega un aviso.", p_order_id: o.order_id })
+        .catch((e) => console.error("tarea publicar", e.message));
+    }
+    const lines = [free ? "Va incluida (0 €). Falta que acepten las condiciones en su página: te avisamos. No publiques todavía." : r.paid === false ? "Van a pagar desde su página de seguimiento. No publiques hasta que el pedido esté pagado." : "Ya puedes publicar su web."];
     if (r.repriced) lines.unshift(`Sin cambios de diseño: pasan de ${r.repriced.from} a ${r.repriced.to}. Ahora el pedido es de ${euros(r.total_cents)}.`);
     await notifyLuis({
-      subject: r.paid === false ? `«Me la quedo»: ${r.names} (${what}), falta el pago${r.repriced ? ` de ${euros(r.total_cents)}` : ""}` : `¡Aprobada! ${r.names} (${what})`,
+      subject: free ? `«Me la quedo»: ${r.names} (${what}), falta que confirmen (0 €)` : r.paid === false ? `«Me la quedo»: ${r.names} (${what}), falta el pago${r.repriced ? ` de ${euros(r.total_cents)}` : ""}` : `¡Aprobada! ${r.names} (${what})`,
       lines,
       panelUrl: r.wedding_id ? `${site}/panel/#/bodas/${r.wedding_id}` : r.client_id ? `${site}/panel/#/clientes/${r.client_id}` : null,
     }).catch((e) => console.error("aviso aprobada", e.message));

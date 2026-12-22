@@ -95,6 +95,7 @@ export default async function boda(ctx) {
   // Su enlace por WhatsApp, con lo que toca: pagar al final o subir sus fotos.
   const linkMsg = !trackUrl ? "" : step.key === "pago"
     ? `¡Hola! Vuestra web ya está como queríais. Para que la publiquemos, solo falta el pago: lo hacéis desde vuestra página, sin contraseña: ${trackUrl}`
+    : step.key === "confirmar" ? `¡Hola! Vuestra web ya está como queríais y va incluida: no pagáis nada. Para que la publiquemos, solo falta que la confirméis desde vuestra página, sin contraseña: ${trackUrl}`
     : `¡Hola! Para terminar vuestra web nos faltan vuestras fotos. Las podéis subir desde vuestra página, también desde el móvil, y van directas a vuestra web: ${trackUrl}`;
   const stepButtons = {
     "ir-fotos": html`<button class="btn btn--primary" type="button" data-step-act="fotos">Ir a Fotos</button>`,

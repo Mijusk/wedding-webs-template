@@ -77,8 +77,26 @@ export function paymentEmail({ names, number, plan, amountCents, promised, track
     `Lo esencial de lo que habéis aceptado (condiciones del ${CONDITIONS_DATE}): precio final con IVA incluido y pago único. Nos pedisteis empezar ya: podéis desistir en los 14 días naturales siguientes al pago escribiéndonos (basta con contestar a este email), y os devolvemos lo pagado menos la parte proporcional del trabajo hecho; cuando os entregamos la web terminada, ya no se puede desistir. Aparte, si la primera versión no os gusta, la garantía os devuelve el importe completo en sus condiciones.`,
     `Las condiciones completas, por si las queréis guardar: ${conditionsUrl}`,
   ].filter(Boolean);
+  return confirmation(`Pago recibido · pedido ${number}`, lines, trackingUrl);
+}
+
+// Lo mismo cuando no tienen que pagar nada (web incluida con el código de un profesional): sin pago ni factura.
+export function freeEmail({ names, number, plan, promised, trackingUrl, code, conditionsUrl, extra }) {
+  const extraParagraphs = extra ? fill(extra, { nombres: names, pedido: number }).trim().split(/\n\s*\n/) : [];
+  return confirmation(`Web confirmada · pedido ${number}`, [
+    `¡Hola${names ? `, ${names}` : ""}!`,
+    `Vuestra web de boda${plan ? ` «${plan}»` : ""} está confirmada y no tenéis que pagar nada. Pedido ${number}.`,
+    promised ? `Os la entregamos como tarde el ${longDate(promised)} (cuenta desde que tenemos vuestros datos y fotos).` : "",
+    `En vuestra página de seguimiento veréis cómo va, las propuestas que os mandemos y podréis pedir cambios. Vuestro código es ${code}; no hace falta contraseña.`,
+    ...extraParagraphs,
+    `Lo esencial de lo que habéis aceptado (condiciones del ${CONDITIONS_DATE}): precio final 0 €. Nos pedisteis empezar ya: podéis desistir en los 14 días naturales siguientes a esta confirmación escribiéndonos (basta con contestar a este email); cuando os entregamos la web terminada, ya no se puede desistir.`,
+    `Las condiciones completas, por si las queréis guardar: ${conditionsUrl}`,
+  ].filter(Boolean), trackingUrl);
+}
+
+function confirmation(subject, lines, trackingUrl) {
   return {
-    subject: `Pago recibido · pedido ${number}`,
+    subject,
     text: `${lines.join("\n\n")}\n\nSeguimiento: ${trackingUrl}\n\nWeddingWebs`,
     html: html(lines.map((l) => esc(l).replace(/\n/g, "<br>")), { url: trackingUrl, label: "Ver cómo va nuestra web" }),
   };

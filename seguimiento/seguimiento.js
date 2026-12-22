@@ -151,15 +151,15 @@ function show(code, p, payments, poll) {
   // Esencial se entrega tal cual: ya dijeron «Me la quedo» en el escaparate, así que van al pago.
   if (welcome && !welcomed) {
     welcomed = true;
-    if (!approved && p.payable && p.rounds?.included === 0) ui.mode = "pagar";
+    if (!approved && (p.payable || p.gratis) && p.rounds?.included === 0) ui.mode = "pagar";
   }
   // Vienen de un enlace de pago (/pagar/<código>): se les enseña el pago, con la casilla de las condiciones,
   // aunque aún no hayan pulsado «Me la quedo». Una vez: después pueden volver a los cambios.
-  if (pago === "condiciones" && !sentToPay) {
+  if ((pago === "condiciones" || pago === "gratis") && !sentToPay) {
     sentToPay = true;
-    if (p.payable) ui.mode = "pagar";
+    if (p.payable || p.gratis) ui.mode = "pagar";
   }
-  const stage = closed ? "cerrado" : published ? "publicada" : (approved || ui.mode === "pagar") && p.payable ? "pagar" : approved ? "aprobada" : "revisar";
+  const stage = closed ? "cerrado" : published ? "publicada" : (approved || ui.mode === "pagar") && (p.payable || p.gratis) ? "pagar" : approved ? "aprobada" : "revisar";
 
   render(app, html`
     <header class="couple__head"><div class="couple__inner track__inner">
@@ -189,11 +189,12 @@ function show(code, p, payments, poll) {
       ${pago === "ok" && paid ? html`<p class="notice notice--ok" role="status">¡Pago recibido! Os hemos mandado un email con la confirmación${p.invoices.length ? " y la factura" : ""}.</p>` : ""}
       ${waiting ? html`<p class="notice" role="status">${poll < 20 ? "Estamos confirmando el pago con el banco… (unos segundos)" : "El pago aún no nos ha llegado. Si en unos minutos no se actualiza, escribidnos."}</p>` : ""}
       ${pago === "cancelado" && !paid ? html`<p class="notice" role="status">No se ha completado el pago. Podéis intentarlo otra vez cuando queráis.</p>` : ""}
-      ${pago === "condiciones" && !paid ? html`<p class="notice" role="status">Para pagar, marcad antes la casilla de las condiciones, justo encima del botón.</p>` : ""}
+      ${pago === "gratis" && p.gratis ? html`<p class="notice notice--ok" role="status">Vuestra web va incluida: no tenéis que pagar nada. Solo falta que la confirméis aquí abajo.</p>` : ""}
+      ${pago === "condiciones" && p.payable ? html`<p class="notice" role="status">Para pagar, marcad antes la casilla de las condiciones, justo encima del botón.</p>` : ""}
       ${closed ? html`<p class="notice">Este pedido está ${p.status === "reembolsado" ? "devuelto" : "cancelado"}. Si es un error, escribidnos.</p>` : ""}
       ${stage !== "cerrado" && stage !== "publicada" ? todoBlock(p) : ""}
 
-      ${stage === "pagar" ? payBlock(code, p, payments, due, approved) : ""}
+      ${stage === "pagar" ? p.gratis ? freeBlock(p, approved) : payBlock(code, p, payments, due, approved) : ""}
       ${stage === "pagar" ? exampleBlock(p) : ""}
       ${stage === "pagar" ? extrasBlock(p) : ""}
       ${stage === "pagar" ? dataBlock(code, p) : ""}
@@ -202,7 +203,7 @@ function show(code, p, payments, poll) {
         <p>Ya podéis compartirla por WhatsApp o en la invitación.</p>
         <div class="btn-row"><a class="btn btn--primary" href="/b/${p.web.slug}" target="_blank" rel="noopener">Abrir vuestra web</a></div></section>` : ""}
       ${stage === "aprobada" ? html`<section class="keep keep--done" id="es-vuestra"><h2>¡Es vuestra!</h2>
-        <p>${paid ? "Nos dijisteis «Me la quedo» y ya está pagada: la estamos publicando y os avisamos en cuanto esté en internet." : "Nos dijisteis «Me la quedo». Os escribimos enseguida para el siguiente paso."}</p></section>` : ""}
+        <p>${paid ? `Nos dijisteis «Me la quedo» y ya está ${p.total_cents > 0 ? "pagada" : "confirmada"}: la estamos publicando y os avisamos en cuanto esté en internet.` : "Nos dijisteis «Me la quedo». Os escribimos enseguida para el siguiente paso."}</p></section>` : ""}
 
       ${stage === "revisar" && hasPreview(p) ? reviewBlock(code, p, paid, latest) : ""}
       ${stage === "revisar" && !hasPreview(p) ? html`<section class="keep" id="preparando"><h2>Estamos preparando vuestra web</h2>
@@ -380,9 +381,9 @@ function reviewBlock(code, p, paid, latest) {
       <section class="keep" id="me-la-quedo" aria-labelledby="keep-t">
         <h2 id="keep-t">¿Os encanta así?</h2>
         ${p.keep_as_is ? html`<p class="keep__price"><b>${fmtMoney(p.keep_as_is.total_cents)}</b> <s>${fmtMoney(due)}</s></p>
-          <p>${latest ? `Si os quedáis la versión ${latest.number} así, sin cambios de diseño,` : "Si os la quedáis tal cual la probasteis, sin cambios de diseño,"} es la web ${p.keep_as_is.name} y pagáis <b>${fmtMoney(p.keep_as_is.total_cents)}</b>.</p>
+          <p>${latest ? `Si os quedáis la versión ${latest.number} así, sin cambios de diseño,` : "Si os la quedáis tal cual la probasteis, sin cambios de diseño,"} es la web ${p.keep_as_is.name} y ${p.keep_as_is.total_cents > 0 ? html`pagáis <b>${fmtMoney(p.keep_as_is.total_cents)}</b>` : html`<b>no pagáis nada</b>`}.</p>
           <p class="small muted">Si pedís cambios de diseño, sigue siendo ${p.keep_as_is.from}: ${fmtMoney(due)}${p.rounds?.included ? `, con hasta ${p.rounds.included} rondas` : ""}.</p>`
-        : html`<p>${latest ? `Si la versión ${latest.number} está perfecta, es vuestra.` : "Si ya os gusta tal cual, es vuestra."}${p.payable ? html` Pagáis al quedárosla: <b>${fmtMoney(due)}</b>.` : " La publicamos tal cual."}</p>`}
+        : html`<p>${latest ? `Si la versión ${latest.number} está perfecta, es vuestra.` : "Si ya os gusta tal cual, es vuestra."}${p.payable ? html` Pagáis al quedárosla: <b>${fmtMoney(due)}</b>.` : p.gratis ? html` Va incluida: <b>no pagáis nada</b>.` : " La publicamos tal cual."}</p>`}
         <button class="btn btn--primary btn--big" type="button" data-keep>${raw(ICON.heart)} Me la quedo</button>
         <p class="fine">No hace falta pedir cambios: este botón está siempre aquí.</p>
       </section>
@@ -576,11 +577,26 @@ const isAccepted = (p) => Boolean(ui.accepted ?? p.condiciones_aceptadas) && !p.
 const manualKinds = (p) => p.manual_payment || p.manual_bloqueado || {};
 const manualOpen = (p) => (isAccepted(p) && p.manual_payment) || null;
 
-function acceptBox(p) {
+// error: lo que dice si intentan seguir sin marcarla.
+function acceptBox(p, error = "Marcad antes esta casilla para pagar.") {
   const [before, after] = PAY_CONSENT_TEXT.split("condiciones de contratación");
   return html`<label class="pay__accept"><input type="checkbox" data-accept ${isAccepted(p) ? "checked" : ""} ${manualMessage(p) ? raw('aria-describedby="pay-manual-msg"') : ""}>
     <span>${before}<a href="/studio/legal.html#condiciones" target="_blank" rel="noopener">condiciones de contratación</a>${after}</span></label>
-    <p class="pay__accept-error" data-accept-error role="alert" hidden>Marcad antes esta casilla para pagar.</p>`;
+    <p class="pay__accept-error" data-accept-error role="alert" hidden>${error}</p>`;
+}
+
+// A 0 € (web incluida con el código de un profesional): la misma casilla y un botón, sin formas de pago.
+function freeBlock(p, approved) {
+  return html`<section class="pay" id="pago" aria-labelledby="pay-t">
+    <div class="pay__head">
+      <h2 id="pay-t">¡Es vuestra! No tenéis que pagar nada</h2>
+      <p class="pay-box__amount">${fmtMoney(0)}</p>
+      <p class="small muted">Vuestra web va incluida. En cuanto la confirméis, ${approved ? "la publicamos" : "nos ponemos con ella"} y os mandamos un email con las condiciones.</p>
+    </div>
+    ${acceptBox(p, "Marcad antes esta casilla para confirmar.")}
+    <div><button class="btn btn--primary btn--big" type="button" data-confirm-free>Confirmar nuestra web</button></div>
+    ${!approved ? html`<p class="small" style="margin-top:14px"><button class="btn btn--quiet btn--small" type="button" data-back-review>Al final queremos cambiar algo</button></p>` : ""}
+  </section>`;
 }
 
 function manualMessage(p) {
@@ -646,7 +662,7 @@ function orderBlock(code, p, paid) {
       <div class="ref-form__row"><input id="ref-code" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required>
       <button class="btn btn--small" type="submit">Aplicar</button></div>
     </form>` : ""}
-    <p class="small muted" style="margin-top:6px">${paid ? `Pagado${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : p.keep_as_is ? `Se paga al quedárosla. Sin cambios de diseño: ${fmtMoney(p.keep_as_is.total_cents)} (${p.keep_as_is.name}).` : "Se paga al quedárosla."}</p>
+    <p class="small muted" style="margin-top:6px">${p.gratis ? "Va incluida: no pagáis nada." : paid ? `${p.total_cents > 0 ? "Pagado" : "Confirmado"}${p.paid_at ? ` el ${fmtDate(p.paid_at)}` : ""}.` : p.paid_cents ? `Pagado: ${fmtMoney(p.paid_cents)}.` : p.keep_as_is ? `Se paga al quedárosla. Sin cambios de diseño: ${fmtMoney(p.keep_as_is.total_cents)} (${p.keep_as_is.name}).` : "Se paga al quedárosla."}</p>
     ${sections.length ? html`<p class="small muted" style="margin:14px 0 6px">Secciones</p><div class="chips">${sections.map((s) => html`<span class="tag">${s}</span>`)}</div>` : ""}
     ${p.invoices.length ? html`<p class="small muted" style="margin:14px 0 6px">Facturas</p><div class="rows">${p.invoices.map((f) => html`<div class="row">
       <a class="row__title" href="/api/factura?c=${code}&amp;n=${encodeURIComponent(f.number)}" target="_blank" rel="noopener">${f.number}</a>
@@ -798,22 +814,24 @@ function bind(code, p, latest, payments) {
     const asIs = !latest && k && p.payable;
     if ((latest && !latest.approved_at) || asIs) {
       const title = latest ? `¿Os quedáis la versión ${latest.number}?` : "¿Os la quedáis tal cual la probasteis?";
-      const text = k ? `Sin cambios de diseño, es la web ${k.name}: pagáis ${fmtMoney(k.total_cents)} (en vez de ${fmtMoney(p.total_cents - p.paid_cents)}). ${latest ? "Después la publicamos." : "La hacemos con vuestros datos y fotos y la publicamos."} Corregir datos y erratas sigue incluido.`
-        : p.payable ? "Perfecto: la dejamos tal cual y pasáis a pagar. Después la publicamos." : "Perfecto: la publicamos tal cual y os avisamos.";
+      const text = k ? `Sin cambios de diseño, es la web ${k.name}: ${k.total_cents > 0 ? `pagáis ${fmtMoney(k.total_cents)}` : "no pagáis nada"} (en vez de ${fmtMoney(p.total_cents - p.paid_cents)}). ${latest ? "Después la publicamos." : "La hacemos con vuestros datos y fotos y la publicamos."} Corregir datos y erratas sigue incluido.`
+        : p.payable ? "Perfecto: la dejamos tal cual y pasáis a pagar. Después la publicamos."
+        : p.gratis ? "Perfecto: la dejamos tal cual. Va incluida, así que solo tenéis que confirmarla. Después la publicamos." : "Perfecto: la publicamos tal cual y os avisamos.";
       const ok = await confirmDialog(title, text, "Sí, ¡nos la quedamos!");
       if (!ok) return;
+      let r;
       try {
-        await api({ accion: "aprobar", c: code, propuesta: latest ? latest.number : null });
+        r = await api({ accion: "aprobar", c: code, propuesta: latest ? latest.number : null });
       } catch (ex) {
         return toast(ex.code === "propuesta" ? "Ha cambiado algo: recargad la página." : "No se ha podido enviar. Probad otra vez.", { error: true });
       }
       ui.mode = "pagar";
       seg("seg_me_la_quedo", { version: latest?.number || 0, como_esencial: Boolean(k) });
-      toast(p.payable ? "¡Genial! Solo falta el pago." : "¡Genial! Os avisamos en cuanto esté publicada.");
+      toast((p.payable || p.gratis) && r.total_cents <= 0 ? "¡Genial! Solo falta que la confirméis." : p.payable ? "¡Genial! Solo falta el pago." : "¡Genial! Os avisamos en cuanto esté publicada.");
       await start();
       return scrollTo({ top: 0, behavior: "smooth" });
     }
-    if (p.payable) { ui.mode = "pagar"; show(code, p, payments, 0); return scrollTo({ top: 0, behavior: "smooth" }); }
+    if (p.payable || p.gratis) { ui.mode = "pagar"; show(code, p, payments, 0); return scrollTo({ top: 0, behavior: "smooth" }); }
     toast("¡Es vuestra! Os mandamos la primera versión en cuanto esté.");
   }));
   // Casilla «web de ejemplo»: se guarda al marcarla o quitarla.
@@ -945,6 +963,22 @@ function bind(code, p, latest, payments) {
   $("[data-pay]")?.addEventListener("click", (e) => {
     if (needsAccept(e)) return;
     e.currentTarget.href = `/api/pedido?c=${code}&pagar=1&acepto=1`;
+  });
+  $("[data-confirm-free]")?.addEventListener("click", async (e) => {
+    if (needsAccept(e)) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await api({ accion: "confirmar", c: code, acepto: true });
+      seg("seg_confirmada_gratis");
+      toast("¡Confirmada! Os hemos mandado un email con las condiciones.");
+      await start();
+      scrollTo({ top: 0, behavior: "smooth" });
+    } catch (ex) {
+      if (["total", "pago", "cerrado"].includes(ex.code)) { toast("Ha cambiado algo en vuestro pedido: miradlo otra vez.", { error: true }); return start(); }
+      btn.disabled = false;
+      toast(ex.code === "demasiadas" ? "Demasiados intentos. Esperad unos minutos." : "No se ha podido confirmar. Probad otra vez.", { error: true });
+    }
   });
   $("[data-manual-foot]")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-paid-manual]");
