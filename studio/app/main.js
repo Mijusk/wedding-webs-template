@@ -48,7 +48,7 @@ async function start() {
   const catalog = makeCatalog(studio);
   initAnalytics(studio);
   initAds(studio);
-  const { styles, available, templateIds, demoPhotos, urlOf, configFor, previewFor, withTheme } = catalog;
+  const { styles, available, demoPhotos, urlOf, configFor, previewFor, withTheme } = catalog;
 
   document.title = studio.brand.name;
   const faq = faqItems(studio);
@@ -59,10 +59,9 @@ async function start() {
   if (!fromAd && $("#brand-tagline").getAttribute("aria-label") !== studio.brand.tagline) $("#brand-tagline").textContent = studio.brand.tagline;
 
   // Estilos
-  const templates = new Set(templateIds);
   const soon = styles.filter((s) => s.status !== "available").map((s) => s.name);
   $("#styles-note").textContent =
-    `Ahora mismo hay ${templates.size === 1 ? "una plantilla" : `${templates.size} plantillas`} en ${available.length} estilos.`
+    `Ahora mismo hay ${available.length} estilos para elegir.`
     + (soon.length ? ` ${soon.join(", ")} está en camino.` : "");
   renderStyleCards($("#styles-grid"), catalog);
   limitToTwoRows($("#styles-grid"), $("#styles-more"));

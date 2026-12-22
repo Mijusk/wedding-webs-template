@@ -23,3 +23,11 @@ test("todos los estilos tienen un grupo que existe", () => {
   const bad = studio.styles.filter((s) => !ids.has(s.group)).map((s) => `${s.id} (${s.group ?? "sin grupo"})`);
   assert.deepEqual(bad, [], `sin grupo válido: ${bad.join(", ")} (añadid "group" en studio.json > styles)`);
 });
+
+test("la portada cuenta estilos, con el número del catálogo y nunca escrito a mano", () => {
+  const read = (f) => readFileSync(join(ROOT, "studio", f), "utf8");
+  assert.match(read("app/main.js"), /Ahora mismo hay \$\{available\.length\} estilos/);
+  assert.match(read("app/catalog.js"), /link\.textContent = `Ver \$\{phraseOf\(cat, n\)\}`/);
+  assert.match(read("app/filters.js"), /`los \$\{n\} estilos/);
+  for (const f of ["index.html", "plantillas.html"]) assert.doesNotMatch(read(f), />[^<]*\b\d+ (plantillas|estilos)/, f);
+});

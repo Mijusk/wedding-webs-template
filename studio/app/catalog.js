@@ -241,7 +241,7 @@ export function limitToTwoRows(grid, more) {
   v.after.push((n) => {
     const cat = v.filters?.category;
     more.hidden = n <= v.max;
-    link.textContent = cat ? `Ver ${phraseOf(cat, n)}` : `Ver todas las plantillas (${n})`;
+    link.textContent = `Ver ${phraseOf(cat, n)}`;
     link.href = cat ? `plantillas.html?tipo=${encodeURIComponent(cat.id)}` : "plantillas.html";
   });
   const fit = () => {
