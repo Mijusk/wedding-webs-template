@@ -14,8 +14,10 @@ export function groupsOf(studio, styles) {
     .filter((g) => g.set.size);
 }
 
-// Frase para un enlace: «los 13 estilos elegantes», «los 5 estilos de playa y mediterráneos».
-export const phraseOf = (g, n) => `los ${n} estilos ${g.name.toLowerCase()}`;
+// Frase para un enlace: «los 13 estilos elegantes», «los 5 estilos de playa y mediterráneos»; sin
+// grupo, «los 55 estilos». A las parejas siempre se les cuentan estilos (lo que eligen), no plantillas
+// (las maquetaciones): son menos, porque la Clásica y la Editorial tienen varios estilos.
+export const phraseOf = (g, n) => `los ${n} estilos${g ? ` ${g.name.toLowerCase()}` : ""}`;
 
 // el: el contenedor vacío de los botones. onChange(grupo, g) al cambiar (grupo "" = todos).
 // desde: para la analítica (portada, plantillas, probar).
