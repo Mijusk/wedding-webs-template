@@ -32,6 +32,18 @@ insert into public.guest_groups (wedding_id, name, email) select id, 'Invitados 
 -- El pedido de Marta y Pablo se pagó hace 3 días y su web aún no tiene fotos.
 update public.orders set paid_at = now() - interval '3 days' where tracking_code = 'DEMB2345';
 
+-- Dos parejas empezaron a pagar hace 3 días: una debe 79 € y a la otra la web le sale a 0 € con un código.
+insert into public.clients (id, display_name, email) values
+  ('c1000000-0000-4000-8000-000000000001', 'Debe y Paga', 'debe.79@example.com'),
+  ('c1000000-0000-4000-8000-000000000002', 'Web Incluida', 'incluida.0@example.com');
+insert into public.orders (id, client_id, status, source, created_at) values
+  ('e1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'pendiente_pago', 'escaparate', now() - interval '3 days'),
+  ('e1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000002', 'pendiente_pago', 'escaparate', now() - interval '3 days');
+insert into public.order_lines (order_id, description, unit_price_cents) values
+  ('e1000000-0000-4000-8000-000000000001', 'Esencial', 7900),
+  ('e1000000-0000-4000-8000-000000000002', 'Esencial', 7900),
+  ('e1000000-0000-4000-8000-000000000002', 'Incluida por la finca', -7900);
+
 set local role service_role;
 do $$
 declare
@@ -67,6 +79,20 @@ begin
   assert not exists (select 1 from jsonb_array_elements(due) e where e ->> 'code' = 'rsvp_cerrado'), 'FALLO: plazo cerrado antes de tiempo';
   assert exists (select 1 from jsonb_array_elements(due) e where e ->> 'code' = 'retirada_aviso' and e ->> 'email' = 'lucia@example.com'), 'FALLO: aviso de retirada';
   raise notice 'OK parejas e invitados: faltan fotos, web publicada, recordatorio de RSVP y aviso de retirada';
+
+  -- «Empezó a pagar y no terminó»: solo si hay algo que pagar.
+  assert (select total_cents = 0 from public.orders where id = 'e1000000-0000-4000-8000-000000000002'), 'FALLO: el pedido incluido no está a 0 €';
+  assert (select e -> 'vars' ->> 'importe' from jsonb_array_elements(due) e where e ->> 'code' = 'pago_pendiente'
+          and e ->> 'email' = 'debe.79@example.com') = '79,00 €', 'FALLO: recordatorio a quien debe 79 €';
+  assert not exists (select 1 from jsonb_array_elements(due) e where e ->> 'code' = 'pago_pendiente' and e ->> 'email' = 'incluida.0@example.com'),
+    'FALLO: recordatorio de pago a una web de 0 €';
+  -- Si luego añaden algo de pago, ese pedido sí cuenta.
+  reset role;
+  insert into public.order_lines (order_id, description, unit_price_cents) values ('e1000000-0000-4000-8000-000000000002', 'Extra', 2000);
+  set local role service_role;
+  assert exists (select 1 from jsonb_array_elements(public.api_automation_due()) e where e ->> 'code' = 'pago_pendiente'
+                 and e ->> 'email' = 'incluida.0@example.com' and e -> 'vars' ->> 'importe' = '20,00 €'), 'FALLO: incluida con un extra de 20 €';
+  raise notice 'OK pago a medias: solo a quien tiene algo que pagar, nunca a una web de 0 €';
 
   -- Reservar el envío: el segundo intento (otro aviso a la vez) no vuelve a mandarlo.
   assert public.api_automation_claim((r ->> 'automation_id')::uuid, r ->> 'key'), 'FALLO: reservar';
