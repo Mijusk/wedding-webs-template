@@ -3,6 +3,9 @@
 // aquí se sustituyen los campos comunes. Una plantilla nueva que use otros campos
 // para lo mismo (fotos, historia...) necesita su línea aquí.
 
+// ¿Son los mismos nombres? (la portada, para volver a su web en vez de empezar otra)
+export const sameCouple = (x, y) => Boolean(x && y) && [0, 1].every((i) => x[i].trim() === y[i].trim());
+
 const addMinutes = (hhmm, mins) => {
   const [h, m] = hhmm.split(":").map(Number);
   const t = (h * 60 + m + mins) % 1440;
