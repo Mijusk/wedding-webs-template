@@ -14,7 +14,7 @@ Para Luis. Lo que pasa desde que una pareja prueba hasta que tiene su web, y qu�
 4. **En su página** (`/seguimiento/CÓDIGO`, sin contraseña) ven su web en grande, piden cambios, suben sus fotos (hasta 20), el programa del día y la fecha límite para confirmar. Todo va directo a su web. Hasta que pagan pueden cambiar de tarifa ellos mismos.
 5. **Tú creas su web** cuando te pidan algo (sale «Crea su web») y les mandas versiones («Manda la propuesta»). Cada versión la ven en su página.
 6. **«Me la quedo».** Cuando les encanta, lo pulsan. Si eran Completa y no pidieron ningún cambio de diseño, pasan solos a Esencial (79 €). Si se arrepienten, tienen un botón grande para volver a la Completa.
-7. **Pagan desde su página**, por Bizum o transferencia (los datos salen de Panel › Ajustes). Si te dicen «Ya hemos pagado», el siguiente paso pasa a «Dicen que ya han pagado»: míralo en el banco y pulsa «Apuntar el pago». Les llega la confirmación.
+7. **Pagan desde su página**, por Bizum o transferencia (los datos salen de Panel › Ajustes, y ellos los ven al marcar la casilla de las condiciones). Si te dicen «Ya hemos pagado», el siguiente paso pasa a «Dicen que ya han pagado»: míralo en el banco y pulsa «Apuntar el pago». Les llega la confirmación.
 8. **Publicas.** Si faltan sus fotos, el siguiente paso te lo dice («Faltan sus fotos») y les puedes mandar su enlace otra vez.
 
 Al publicar, la pareja queda dada de alta en **su panel** (`/pareja/`): invitados y respuestas, horarios, dirección y regalo. Les llega el email «Web publicada» si tienes encendida esa automatización (Panel › Automatizaciones).

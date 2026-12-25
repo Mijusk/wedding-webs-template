@@ -11,6 +11,15 @@ const unpaid = (o = {}) => order({ status: "pendiente_pago", paid_cents: 0, ...o
 const wedding = (status = "borrador") => ({ id: "w1", status });
 const change = (o = {}) => ({ kind: "cambio", status: "pendiente", created_at: "2026-11-02", message: "Más clarito", ...o });
 
+test("web incluida (0 €): hasta que aceptan las condiciones, falta que la confirmen; después, como pagada", () => {
+  const free = (o = {}) => unpaid({ total_cents: 0, ...o });
+  const s = nextStep({ client: {}, order: free({ approved_at: "2026-11-02" }), wedding: wedding(), hasPhotos: true });
+  assert.equal(s.key, "confirmar");
+  assert.deepEqual(s.actions, ["enlace-pago"]);
+  assert.equal(nextStep({ client: {}, order: free() }).key, "esperando", "aún no se la han quedado");
+  assert.equal(nextStep({ client: {}, order: order({ total_cents: 0, paid_cents: 0, approved_at: "2026-11-02" }), wedding: wedding(), hasPhotos: true }).key, "publicar");
+});
+
 test("contacto: nuevo → escríbeles; reservó una tarifa → mándales su enlace (el pedido se crea solo)", () => {
   assert.equal(nextStep({ lead: { status: "nuevo", phone: "6" } }).key, "escribir");
   assert.deepEqual(nextStep({ lead: { status: "nuevo", phone: "6" } }).actions, ["whatsapp", "email"]);

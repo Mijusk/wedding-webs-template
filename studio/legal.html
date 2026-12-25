@@ -48,10 +48,12 @@
     <h2>Aviso legal</h2>
     <p>En cumplimiento del artículo 10 de la Ley 34/2002 de Servicios de la Sociedad de la Información (LSSI), estos son los datos del titular de esta web:</p>
     <ul>
-      <li>Titular: <span data-field="owner"></span></li>
+      <li>Titular: <span data-field="owner"></span><span data-optional>, <span data-field="ownerType"></span></span></li>
       <li data-optional>NIF: <span data-field="nif"></span></li>
       <li data-optional>Domicilio: <span data-field="address"></span></li>
       <li>Email: <span data-field="email"></span></li>
+      <li data-optional>Teléfono: <span data-field="phone"></span></li>
+      <li data-optional>Actividad: <span data-field="activity"></span></li>
     </ul>
     <p>Los diseños, textos y código de <span data-brand>WeddingWebs</span> son del titular. Las fotos y textos que suben las parejas siguen siendo suyos.</p>
   </section>
@@ -96,8 +98,9 @@
   <section id="condiciones">
     <h2>Condiciones de contratación</h2>
     <ul>
-      <li><strong>Cómo se contrata.</strong> En las tarifas Esencial y Completa podéis pagar al momento desde la web. También podéis reservar sin pagar: al reservar entráis en vuestra página de seguimiento, donde veis vuestra web, pedís cambios, subís vuestras fotos y pagáis al final. En Atelier os mandamos el precio y un enlace de pago. El contrato queda cerrado cuando pagáis, y os mandamos la confirmación por email con un enlace a estas condiciones.</li>
-      <li><strong>Precio.</strong> El que aparece en la tarifa elegida, precio final con IVA incluido y pago único. Pago con tarjeta o Bizum (a través de Stripe) o por transferencia.</li>
+      <li><strong>Con quién contratáis.</strong> Con el titular que aparece en el <a href="#aviso-legal">Aviso legal</a>, que presta el servicio por su cuenta. Lo que contratáis es el diseño, la preparación y el alojamiento de vuestra web de boda, con las secciones, las rondas de cambios y el tiempo online de la tarifa elegida.</li>
+      <li><strong>Cómo se contrata.</strong> Al reservar entráis en vuestra página de seguimiento, donde veis vuestra web, pedís cambios, subís vuestras fotos y pagáis al final. En las tarifas Esencial y Completa también se puede pagar al momento desde la web, cuando el pago con tarjeta está activo. En Atelier os mandamos el precio y un enlace de pago. Antes de pagar, marcáis la casilla «He leído y acepto las condiciones de contratación», que incluye pedirnos que empecemos ya (ver <a href="#desistimiento">Desistimiento</a>). El contrato queda cerrado cuando pagáis. Os mandamos la confirmación por email con lo esencial de estas condiciones y un enlace a ellas, y guardamos cuándo las aceptasteis. El contrato se hace en español.</li>
+      <li><strong>Precio.</strong> El que aparece en la tarifa elegida, precio final con IVA incluido y pago único, sin cuotas ni permanencia. Se paga por Bizum o por transferencia y, cuando lo tenemos activo en la web, también con tarjeta en la página segura de Stripe. Las formas de pago disponibles salen en vuestra página de seguimiento al pagar.</li>
       <li id="lanzamiento"><strong>Precio de Navidad.</strong> Esencial 59 € y Completa 99 € (IVA incluido; Atelier no cambia) para las 10 primeras parejas que reserven, y como tarde hasta el 31 de enero de 2027. Junto a los precios veis cuántas plazas quedan. Se aplica al reservar mientras queden plazas y se mantiene en ese pedido aunque cambiéis entre Esencial y Completa.</li>
       <li id="extras"><strong>Extras.</strong> Opcionales y con precio cerrado, IVA incluido: invitación imprimible con QR, dominio propio (con el primer año incluido), segundo idioma y entrega en 24 horas (días laborables, desde que tenemos vuestros datos y fotos; no en Atelier). Los precios son los que veis al reservar y en vuestra página de seguimiento, donde podéis añadirlos o quitarlos hasta que paguéis. Se pagan junto con la web.</li>
       <li id="ejemplo"><strong>Descuento por dejarnos enseñar vuestra web.</strong> Con el precio de Navidad, si marcáis en vuestra página de seguimiento la casilla «Podéis enseñar nuestra web como ejemplo» antes de pagar, os descontamos 10 €. Es voluntario. Qué quiere decir y cómo retirarlo está en <a href="#ejemplo-privacidad">Privacidad</a>. Si lo quitáis antes de pagar, el descuento se quita; si lo quitáis después, no os cobramos nada más.</li>
@@ -108,8 +111,26 @@
       <li><strong>Cuánto tiempo sigue online.</strong> Hasta <span data-field="onlineMonths"></span> meses después de la boda.</li>
       <li id="garantia" data-guarantee><strong>Garantía: si la primera versión no os gusta, os devolvemos el dinero.</strong> <span data-guarantee-text>Vale para las tres tarifas. Basta con pedírnoslo en los 7 días siguientes a recibir la primera versión de vuestra web, y antes de publicarla o de compartirla con los invitados. Os devolvemos el importe completo, por el mismo medio de pago, en un máximo de 14 días desde que nos lo pedís.</span> Para pedirlo, escribidnos a <span data-field="email"></span>. Es una garantía comercial nuestra: se suma a vuestro derecho de desistimiento (justo debajo) y no lo sustituye ni lo limita.</li>
       <li id="profesionales"><strong>Códigos de profesionales.</strong> Algunas fincas, wedding planners y fotógrafos nos recomiendan. Si reserváis con el código de uno de ellos, tenéis el descuento o la ventaja que indica el código, y ese profesional puede recibir de nosotros una pequeña comisión. A vosotros no os cuesta nada más. Al profesional solo le decimos que habéis reservado con su código, nunca vuestros datos de contacto ni los de vuestros invitados.</li>
-      <li><strong>Desistimiento.</strong> Tenéis 14 días naturales desde el pago para desistir sin dar motivos y os devolvemos el importe. Si al pagar nos pedís expresamente empezar antes de que acabe ese plazo (la casilla «Queremos que empecéis ya») y la web ya está entregada, se pierde ese derecho (artículo 103 del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios).</li>
+      <li id="desistimiento"><strong>Desistimiento.</strong> Como consumidores, tenéis 14 días naturales desde el pago (que es cuando se cierra el contrato) para desistir sin dar motivos. Para hacerlo, basta con decírnoslo por email a <span data-field="email"></span> con una frase clara; si queréis, podéis usar el modelo de aquí abajo. Os devolvemos lo pagado en un máximo de 14 días desde que nos lo decís, por el mismo medio de pago y sin ningún coste.
+        <ul>
+          <li><strong>Empezar ya.</strong> Al pagar nos pedís expresamente que empecemos antes de que acaben esos 14 días (es la casilla de las condiciones). Por eso, si desistís cuando ya hemos empezado, os devolvemos el importe menos la parte proporcional del trabajo hecho hasta ese día (artículo 108.3 del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios).</li>
+          <li><strong>Web entregada.</strong> Cuando os entregamos la web terminada (publicada, o lista para publicar si así nos lo pedís), el servicio está completamente prestado y ya no se puede desistir: lo aceptáis al marcar la casilla (artículo 103 a) de esa misma ley).</li>
+          <li><strong>La garantía sigue.</strong> Aparte de esto, si la primera versión no os gusta, la <a href="#garantia">garantía</a> os devuelve el importe completo en sus condiciones.</li>
+          <li><strong>Modelo de desistimiento</strong> (no es obligatorio usarlo): «A la atención de <span data-field="owner"></span>, <span data-field="email"></span>: os comunicamos que desistimos del contrato de la web de boda del pedido [número], pagado el [fecha]. Nombres: [vuestros nombres]. Fecha: [hoy].»</li>
+        </ul>
+      </li>
+      <li id="encargo-invitados"><strong>Datos de vuestros invitados: los tratamos por encargo vuestro.</strong> Con vuestra web, vuestros invitados nos dan sus respuestas (nombre, si vienen, cuántos son, la canción y lo que vosotros preguntéis, como alergias o intolerancias). Sobre esos datos decidís vosotros; nosotros solo los alojamos y os los enseñamos, como encargados del tratamiento (artículo 28 del Reglamento General de Protección de Datos). Con estas condiciones nos comprometemos a:
+        <ul>
+          <li>usarlos solo para vuestra web y vuestro panel (recoger las respuestas, enseñároslas, mandaros los avisos y los recordatorios que activéis), siguiendo lo que nos pidáis, y nunca para nada nuestro;</li>
+          <li>que solo los vea quien tiene que verlos, con obligación de confidencialidad;</li>
+          <li>protegerlos con medidas de seguridad adecuadas: conexión cifrada, acceso a vuestro panel solo con vuestro enlace o vuestra cuenta, copias de seguridad y permisos mínimos;</li>
+          <li>trabajar solo con los proveedores que aparecen en <a href="#privacidad">Privacidad</a> (Supabase, en la UE, para guardarlos; Vercel para servir la web; Resend para los emails), con contrato y las mismas garantías. Si cambiamos alguno, lo avisamos en esa lista y podéis oponeros;</li>
+          <li>ayudaros si un invitado os pide ver, corregir o borrar sus datos, y avisaros sin demora si les pasa algo a esos datos (una brecha de seguridad);</li>
+          <li>borrarlos a los <span data-field="guestDataMonths"></span> meses de la boda (antes podéis descargarlos en Excel desde vuestro panel) o antes si nos lo pedís, y daros la información que necesitéis para comprobar que cumplimos.</li>
+        </ul>
+        Las alergias y las intolerancias son datos de salud: preguntadlas solo si las necesitáis para el menú. Vuestro panel no se los enseña a nadie más.</li>
       <li><strong>Lo que ponéis vosotros.</strong> Necesitamos que las fotos y textos sean vuestros o tengáis permiso para usarlos.</li>
+      <li><strong>Si algo no va bien.</strong> Escribidnos a <span data-field="email"></span> y lo arreglamos; contestamos en un máximo de 30 días, normalmente en el mismo día. También podéis acudir a la oficina de consumo de vuestro municipio (OMIC) o a la de vuestra comunidad autónoma (en Cataluña, la Agència Catalana del Consum). Estas condiciones se rigen por la ley española; si hubiera un juicio, sería en los juzgados de vuestro domicilio.</li>
     </ul>
   </section>
 </main>

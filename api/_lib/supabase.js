@@ -62,6 +62,10 @@ export const select = (path) => request(`/rest/v1/${path}`);
 export const insert = (table, rows) =>
   request(`/rest/v1/${table}`, { method: "POST", body: rows, prefer: "return=representation" });
 
+// Cambia filas de una tabla: update("orders?id=eq.<id>", { campo: valor }). Devuelve las filas cambiadas.
+export const update = (query, patch) =>
+  request(`/rest/v1/${query}`, { method: "PATCH", body: patch, prefer: "return=representation" });
+
 // La misma llamada, pero con los permisos del usuario que hace la petición (su token de sesión).
 export const rpcAs = (token, name, args = {}) => request(`/rest/v1/rpc/${name}`, { method: "POST", body: args, asUser: token });
 

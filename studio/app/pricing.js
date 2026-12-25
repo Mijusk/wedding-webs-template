@@ -4,6 +4,7 @@ import { saveLead, goToTracking } from "./leads.js";
 import { attribution } from "./attribution.js";
 import { conversion } from "./ads.js";
 import { validNif } from "../../lib/nif.js";
+import { consentRecord } from "../../lib/condiciones.js";
 import { getRef, setRef, wireRefField } from "./referral.js";
 
 const writeUs = (studio) => `escribidnos a ${studio.legal?.email || CONTACT_EMAIL}`;
@@ -58,7 +59,7 @@ export function setupPricing({ studio, templateUrl }) {
     const extra = extrasTotal(studio, chosenExtras(extrasBox));
     $("#c-submit").textContent = pay ? `Pagar ${extra ? `${t.price[0] + extra} ${currency}` : priceLabel(t.price, currency)} y reservar` : "Enviar reserva";
     $("#c-fine").innerHTML = pay
-      ? 'Pagáis con tarjeta o Bizum en la página segura de Stripe. Al terminar veréis vuestro pedido con un código, sin contraseña, y os llega la factura por email. Ver <a href="legal.html#condiciones" target="_blank">condiciones</a>.'
+      ? 'Pagáis con tarjeta en la página segura de Stripe. Al terminar veréis vuestro pedido con un código, sin contraseña, y os llega la factura por email. Ver <a href="legal.html#condiciones" target="_blank">condiciones</a>.'
       : FINE_RESERVE;
   };
   wireRefField($("#c-ref"), $("#c-ref-hint"));
@@ -151,7 +152,7 @@ export function setupPricing({ studio, templateUrl }) {
 
   // Pagar al momento: se crea el pedido y se va a la página de pago de Stripe.
   async function pay(d, btn) {
-    if (!$("#c-start").checked) { err.textContent = "Para pagar, marcad la casilla «Queremos que empecéis ya»."; return $("#c-start").focus(); }
+    if (!$("#c-start").checked) { err.textContent = "Para pagar, marcad la casilla de las condiciones."; return $("#c-start").focus(); }
     let billing;
     if ($("#c-invoice").checked) {
       billing = { nombre: d.bname?.trim(), nif: d.nif?.trim(), direccion: d.addr?.trim(), codigo_postal: d.cp?.trim(), ciudad: d.bcity?.trim(), pais: "ES" };
@@ -165,7 +166,7 @@ export function setupPricing({ studio, templateUrl }) {
       tier: d.tier, style: d.style, message: d.message?.trim() || undefined, billing, extras: d.extras,
       nameA: a, nameB: b, weddingDate: c?.event?.date ? `${c.event.date.slice(0, 10)} ${c.event.date.slice(11, 16)}` : undefined,
       venue: c?.venue?.name, city: c?.venue?.city, wedding: chosen ? withoutPhotos(c) : undefined,
-      startNow: true, startNowText: $("#c-start-text").textContent.replace(/\s+/g, " ").trim(),
+      startNow: true, startNowText: consentRecord($("#c-start-text").textContent.replace(/\s+/g, " ").trim()),
       attribution: attribution(), page: location.pathname,
     };
     if (d.ref) setRef(d.ref);
@@ -176,7 +177,7 @@ export function setupPricing({ studio, templateUrl }) {
       const r = await res.json().catch(() => ({}));
       if (r.ok && r.url) {
         const t = tierOf();
-        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: (t?.price[0] || 0) + extrasTotal(studio, d.extras || []) });
+        conversion("reserva", { tarifa: t?.id, estilo: d.style, valor: r.gratis ? 0 : (t?.price[0] || 0) + extrasTotal(studio, d.extras || []) });
         await new Promise((ok) => setTimeout(ok, 300)); // que salgan los avisos antes de ir a Stripe
         location.href = r.url;
         return;

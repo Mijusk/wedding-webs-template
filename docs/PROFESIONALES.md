@@ -38,6 +38,10 @@ solo lleva la cuenta de las webs usadas.
   página de seguimiento antes de pagar.
 - Su contacto y su pedido quedan con el profesional. En el pedido sale una línea «Descuento: os
   recomienda X» (o «Incluida por X»). Si cambian de tarifa antes de pagar, el descuento se recalcula solo.
+- Si con el código la web les sale a **0 €** (incluida), no pasan por Stripe: en su página marcan la misma
+  casilla de las condiciones y pulsan «Confirmar nuestra web». Queda guardado como en un pago, el pedido
+  pasa a «Pagado» (0 €, sin factura), les llega un email con las condiciones y a ti un aviso. Hasta
+  entonces, el siguiente paso dice «Falta que la confirmen»: no la publiques.
 - Te llega el aviso de siempre con la línea «Les recomienda: X».
 
 ## Pagar las comisiones (una vez al mes)

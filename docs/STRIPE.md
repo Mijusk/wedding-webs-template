@@ -79,13 +79,17 @@ Si algo falla, en Stripe › **Webhooks** › tu destino verás cada aviso con s
 
 ---
 
-## Más adelante: cobrar de verdad
+## Cobrar de verdad (el día del alta, 4 de enero de 2027)
 
-No hagas esto todavía:
+Con el 036 y el RETA ya presentados, y tu NIF y domicilio ya en la página legal (`studio/studio.json` › `legal`: Stripe y Bizum lo piden).
 
-1. En Stripe, **Activar pagos**: datos del negocio (autónomo o sociedad), NIF, tu cuenta del banco y tu DNI.
-2. Desactiva el modo de prueba y repite los pasos 3 y 4 con la clave `sk_live_…` y un webhook a tu dominio de producción (sin el `x-vercel-protection-bypass`: producción no está protegida).
-3. En Vercel, las dos variables marcando **solo Production**.
-4. Pon tus datos fiscales reales en el panel.
+1. En Stripe, **sin** el modo de prueba: **Activar pagos** como persona física / autónomo: DNI y NIF, dirección, sector diseño web, web `www.weddingwebstudio.es`, descripción «Diseño y alojamiento de webs de boda, pago único», extracto `WEDDINGWEBS` y tu cuenta del banco.
+2. **Configuración › Detalles públicos:** email de soporte y las direcciones de condiciones (`https://www.weddingwebstudio.es/studio/legal.html#condiciones`) y privacidad (`…/studio/legal.html#privacidad`).
+3. **Métodos de pago:** tarjeta; pide **Bizum** (necesita aprobación: DNI y el NIF visible en la web). Cuando lo aprueben, cambia `studio/studio.json` › `payments.withCard` a «Con tarjeta o Bizum…».
+4. **Claves de API:** la `sk_live_…`. **Webhooks:** destino `https://www.weddingwebstudio.es/api/stripe` (sin `x-vercel-protection-bypass`) con los 5 eventos del paso 4 de arriba; copia su `whsec_…`.
+5. Vercel › Environment Variables, solo **Production** y **Sensitive**: `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`. Redeploy de producción.
+6. Comprueba **sin pagar**: la pregunta «¿Cómo se paga?» del escaparate ya dice «Con tarjeta…»; en la página de seguimiento de un pedido de prueba, marca la casilla de las condiciones y pulsa Pagar: se abre Stripe con tu nombre; ciérrala. No hagas un pago real de prueba: gastaría la factura `WS-2027-0001` (ver [FACTURACION.md](FACTURACION.md)).
+
+Al pagar, la pareja marca antes la casilla «He leído y acepto las condiciones de contratación…» (escaparate y página de seguimiento). Se guarda en el pedido (`start_now_at`, `start_now_text`) y en `consents` (`inicio_inmediato`), con la versión de las condiciones (`lib/condiciones.js`). El teléfono de Bizum y el IBAN no salen del servidor hasta que consta esa aceptación. Si cambias las condiciones, sube `CONDITIONS_VERSION`: quien no haya pagado tendrá que aceptarlas otra vez.
 
 Lo que cuesta Stripe está en [COSTES.md](COSTES.md).
