@@ -83,7 +83,7 @@ async function start() {
     onAll: (state) => { track("ver_todas", { estilo: state.style.id }); pickWedding = state.wedding; openPicker(state.wedding, { now: state.style.id }); },
     onTry: (styleId) => openBuilder(styleId, { names: lastNames }),
     onKeep: () => { stopGlow(); openKeep(); },
-    onClose: () => { stopGlow(); hideNudge(); hidePrompt(); closeEdit(); },
+    onClose: () => { stopGlow(); hideNudge(); hidePrompt(); closeEdit(); rememberWeb(); },
     onGuest: () => track("probar_como_invitado", { estilo: stageState()?.style.id }),
     onShareOpen: (desde) => { hideNudge(); track("compartir_abierto", { estilo: stageState()?.style.id, desde }); },
     onShareMood: (tono) => track("compartir_tono", { tono }),
@@ -330,6 +330,7 @@ async function start() {
     style: available[0], url: urlOf(available[0]), withTheme,
     // Los nombres se escriben en la portada (también en el móvil); con los dos, directos al juego.
     onStart: async (names) => {
+      if (quick.isMade()) return backToWeb("portada");
       track("probar_abierto", { desde: fromAd ? "anuncio" : "portada_nombres" });
       track("paso_generador", { paso: "nombres", numero: 1 });
       if (!fromAd) return choose(names, "portada");
@@ -345,9 +346,32 @@ async function start() {
       finally { go.disabled = false; go.innerHTML = label; }
     },
   });
+  // Al cerrar su web, los botones de la portada pasan a volver a ella, tal como la dejaron. Con la
+  // pareja de ejemplo del anuncio no: aún no es la suya.
+  let mine = null; // { wedding, style } de su última web
+  function rememberWeb() {
+    const now = stageState();
+    if (!now?.wedding || now.wedding.sample) return;
+    mine = now;
+    quick.remember(now.wedding.couple);
+    document.querySelectorAll("[data-open-builder]").forEach((b) => { b.textContent = "Volver a vuestra web"; });
+  }
+  async function backToWeb(desde) {
+    if (stageState()?.wedding) mine = stageState(); // si no, lo último que han abierto es un ejemplo
+    const { wedding, style } = mine;
+    track("web_vuelta", { estilo: style.id, desde });
+    try {
+      if (!stageState()?.wedding) await prepareStage(wedding, style);
+      // Sin el móvil dejado, sigue saliendo su tarjeta (reveal); por el enlace de su pareja, nunca.
+      if (!saved && !wedding.shared) return await reveal(wedding, style);
+      openStage();
+      afterUnlock(wedding.shared ? { shareAfter: 0 } : {});
+    } catch (e) { console.error("[WeddingWebs] volver a su web:", e); choose(wedding.couple, desde); }
+  }
   // Botones «Probar con vuestra boda» de arriba y el fijo: a los nombres de la portada (si ya
   // están escritos, al juego).
   const startFromTop = (desde) => {
+    if (mine) return backToWeb(desde);
     track("probar_abierto", { desde });
     if (quick.ready()) return choose(quick.names(), desde);
     quick.focus();
