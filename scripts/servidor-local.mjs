@@ -106,7 +106,7 @@ const server = http.createServer(async (req, res) => {
       if (to) { const dest = new URL(to); req.url = dest.pathname + dest.search; path = dest.pathname; rewritten = true; }
     }
     // Como en Vercel: primero los archivos que existen; luego las reescrituras.
-    if (!rewritten && !path.startsWith("/api/") && !staticFile(path)) {
+    if (!rewritten && !existsSync(join(ROOT, `${path.replace(/\/$/, "")}.js`)) && !staticFile(path)) {
       for (const rule of rewrites) {
         const m = rule.re.exec(path);
         if (!m) continue;

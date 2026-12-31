@@ -53,6 +53,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/panel-config",
+      "destination": "/api/productos?panel=1"
+    },
+    {
       "source": "/b/:slug",
       "destination": "/api/boda?slug=:slug"
     },

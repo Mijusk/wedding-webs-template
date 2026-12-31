@@ -238,7 +238,7 @@ Lo pidió una pareja y Luis dijo que sí: extra de 29 €, vídeos de 1 minuto, 
 - **Página propia y no una sección de la web.** Un QR de mesa tiene que abrirse al momento con mala cobertura: pesa muy poco y usa solo las letras y los colores de su estilo.
 - **Sin service worker.** Safari de iOS 26.5 puede mandar archivos vacíos cuando hay uno.
 - **Descargar en carpeta (Chrome y Edge) o en ZIP por partes (Safari, Firefox y móvil).** Un ZIP de 50 GB en el servidor no cabe en Vercel, y un iPhone no puede con uno de más de 1 GB.
-- **`api/album.js` es la función 12 de 12** del plan Hobby. La próxima tendrá que ir dentro de otra o pasar a Vercel Pro.
+- **El tope de 12 funciones del plan Hobby cuenta también `middleware.js`.** Con el álbum eran 13 y Vercel no desplegaba, así que `/api/panel-config` ahora lo contesta `api/productos.js` (reescritura en `vercel.json`). Estamos en 12 de 12: la próxima tendrá que ir dentro de otra o pasar a Vercel Pro. Lo vigila `npm test`.
 
 ## Problemas encontrados que ya estaban en `main`
 
