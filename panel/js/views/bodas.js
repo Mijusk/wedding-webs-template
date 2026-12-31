@@ -2,13 +2,16 @@
 import { db } from "../supa.js";
 import { html, render, $, WEDDING_STATUSES, statusChip, fmtDateLong, untilDate, downloadCsv } from "../ui.js";
 import { catalog } from "../catalogo.js";
+import { sizeText } from "/lib/album.js";
 
 export default async function bodas({ el, query, go }) {
   const estado = query.get("estado") || "";
-  const [rows, studio] = await Promise.all([
+  const [rows, studio, albums] = await Promise.all([
     db.select("weddings", { select: "id,slug,status,template,wedding_date,config->event->couple,config->venue->name,config->theme,published_at,updated_at,client:client_id(display_name)", order: "wedding_date.asc.nullslast", limit: 1000, status: estado ? `eq.${estado}` : undefined }),
     catalog(),
+    db.rpc("panel_albumes").catch(() => null), // fotos de los invitados: cuánto ocupa cada boda
   ]);
+  const albumOf = new Map((albums?.albums || []).map((a) => [a.wedding_id, a]));
   const styleName = (w) => studio.styles.find((s) => s.template === w.template && s.theme === w.theme)?.name || studio.templates[w.template]?.name || w.template;
   const upcoming = rows.filter((w) => !w.wedding_date || untilDate(w.wedding_date).startsWith("en") || untilDate(w.wedding_date) === "hoy");
   const past = rows.filter((w) => !upcoming.includes(w));
@@ -19,11 +22,12 @@ export default async function bodas({ el, query, go }) {
       <span>${w.wedding_date ? html`${fmtDateLong(w.wedding_date)} (${untilDate(w.wedding_date)})` : "Sin fecha"}</span>
       <span>${w.name || ""}</span>
       <span>/b/${w.slug}, estilo ${styleName(w)}</span>
+      ${albumOf.get(w.id)?.files ? html`<span>${albumOf.get(w.id).files.toLocaleString("es-ES")} fotos y vídeos de invitados: ${sizeText(albumOf.get(w.id).used_bytes)} de ${sizeText(albumOf.get(w.id).quota_bytes)}</span>` : ""}
     </div></a>`;
 
   render(el, html`
     <div class="page-head">
-      <div><h1>Bodas</h1><p>${rows.length} webs${estado ? ` en estado ${WEDDING_STATUSES.find(([s]) => s === estado)?.[1].toLowerCase()}` : ""}.</p></div>
+      <div><h1>Bodas</h1><p>${rows.length} webs${estado ? ` en estado ${WEDDING_STATUSES.find(([s]) => s === estado)?.[1].toLowerCase()}` : ""}.${albums?.total_bytes ? ` Las fotos de los invitados ocupan ${sizeText(albums.total_bytes)} en total.` : ""}${albums?.purge_stuck ? ` Hay ${albums.purge_stuck} archivos que no se han podido borrar del almacén (docs/ALBUM.md).` : ""}</p></div>
       <div class="page-actions">
         <select data-estado aria-label="Estado" style="width:auto"><option value="">Todas</option>${WEDDING_STATUSES.map(([v, l]) => html`<option value="${v}" ${estado === v ? "selected" : ""}>${l}</option>`)}</select>
         <button class="btn" type="button" data-export>Exportar</button>

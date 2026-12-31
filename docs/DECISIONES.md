@@ -227,6 +227,19 @@ En el iPhone el teclado tapaba la vista previa: en la portada el móvil de ejemp
 
 Probado con Playwright en tamaño iPhone 13 y SE, con el teclado simulado encogiendo la ventana. El teclado de verdad del iPhone solo se puede comprobar en el teléfono.
 
+## 2026-12-31 · Fotos y vídeos de los invitados con un QR
+
+Lo pidió una pareja y Luis dijo que sí: extra de 29 €, vídeos de 1 minuto, 50 GB por boda, guardado 12 meses. Guía y funcionamiento en [ALBUM.md](ALBUM.md).
+
+- **Cloudflare R2 y no Supabase Storage.** Descargar no cuesta (en Supabase, cada pareja que baja 50 GB sí) y el almacén se puede fijar en la Unión Europea. Va aparte del cubo público de las webs: este es privado y todo se ve con enlaces que caducan.
+- **Del móvil directo al almacén.** Vercel no deja pasar más de 4,5 MB por petición. El servidor solo firma y comprueba.
+- **No nos creemos lo que dice el móvil.** Tamaño, tipo y duración se miran en el archivo ya subido. Un vídeo largo se avisa antes de subirlo y se rechaza después si alguien se lo salta.
+- **Sin convertir nada.** Se guarda el original (HEIC, MOV…), que es lo que la pareja quiere. La miniatura la hace el móvil del invitado; si no puede, sale un icono.
+- **Página propia y no una sección de la web.** Un QR de mesa tiene que abrirse al momento con mala cobertura: pesa muy poco y usa solo las letras y los colores de su estilo.
+- **Sin service worker.** Safari de iOS 26.5 puede mandar archivos vacíos cuando hay uno.
+- **Descargar en carpeta (Chrome y Edge) o en ZIP por partes (Safari, Firefox y móvil).** Un ZIP de 50 GB en el servidor no cabe en Vercel, y un iPhone no puede con uno de más de 1 GB.
+- **`api/album.js` es la función 12 de 12** del plan Hobby. La próxima tendrá que ir dentro de otra o pasar a Vercel Pro.
+
 ## Problemas encontrados que ya estaban en `main`
 
 - **La plantilla Clásica no se pinta** (estilos Olivar, Atardecer y Noche): `js/sections/hero.js` importa `longDate`, que no existe en `js/format.js`; además usa `t` sin definir y `js/main.js` no registra `story`, `gifts` ni `closing`. Parece un cambio a medias. No se ha tocado: hay que decidir cómo debía quedar. **Resuelto:** volvió a la versión que funcionaba y, desde el 25/11/2026, también admite el RSVP ampliado.

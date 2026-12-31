@@ -1,8 +1,9 @@
 // /api/cron  ·  lo llama Vercel Cron cada mañana (vercel.json > crons) y hace:
 //   · el resumen de respuestas de cada pareja (diario, o semanal los lunes);
 //   · las automatizaciones que toquen (emails, tareas y retención de datos; Panel › Automatizaciones);
+//   · el álbum de los invitados: avisos a la pareja, borrar lo que ha cumplido su plazo (_lib/album.js);
 //   · el aviso «Buenos días» a Luis con las parejas de anoche que aún esperan su primer WhatsApp.
-// ?tarea=resumen o ?tarea=automatizaciones para hacer solo una parte.
+// ?tarea=resumen, ?tarea=automatizaciones o ?tarea=album para hacer solo una parte.
 // ?tarea=recordar (cada 5 min, desde pg_cron en Supabase): segundo aviso a Luis de las parejas que llevan
 // 15 minutos sin que nadie les escriba. Se identifica con la clave de settings «recordar_aviso» (x-recordar).
 // ?tarea=probar-aviso (desde Panel › Ajustes, con sesión de administrador): manda a Luis un aviso de
@@ -18,12 +19,13 @@ import { whenLabel, isNight } from "../lib/primer-mensaje.js";
 import { digestEmail } from "./_lib/emails.js";
 import { callerToken } from "./_lib/acceso.js";
 import { runDue } from "./_lib/automatizaciones.js";
+import { albumDaily } from "./_lib/album.js";
 
 export default async function handler(req, res) {
   if (!isConfigured()) return sendJson(res, 503, { ok: false, error: "no_configurado" });
   const secret = process.env.CRON_SECRET;
   const tarea = new URL(req.url, "http://x").searchParams.get("tarea") || "todo";
-  if (!["todo", "resumen", "automatizaciones", "probar-aviso", "recordar"].includes(tarea)) return sendJson(res, 400, { ok: false, error: "tarea" });
+  if (!["todo", "resumen", "automatizaciones", "album", "probar-aviso", "recordar"].includes(tarea)) return sendJson(res, 400, { ok: false, error: "tarea" });
 
   if (tarea === "recordar") {
     const cron = secret && req.headers.authorization === `Bearer ${secret}`;
@@ -55,9 +57,10 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { ok: true, repetida: true });
   }
   const out = { ok: true };
-  if (tarea !== "automatizaciones") out.resumen = await digests(req);
+  if (tarea === "todo" || tarea === "resumen") out.resumen = await digests(req);
   if (tarea === "todo") out.esperando = await waitingLeads(req);
-  if (tarea !== "resumen") {
+  if (tarea === "todo" || tarea === "album") out.album = await albumDaily(origin(req));
+  if (tarea === "todo" || tarea === "automatizaciones") {
     try { out.automatizaciones = await runDue(origin(req)); }
     catch (e) { console.error("automatizaciones", e.message); out.automatizaciones = { error: e.message }; }
   }

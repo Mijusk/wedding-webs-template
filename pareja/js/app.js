@@ -16,6 +16,8 @@ const ROUTES = [
   [/^\/respuestas$/, "respuestas", "Respuestas"],
   [/^\/datos$/, "datos", "Datos de la boda"],
   [/^\/imprimir$/, "imprimir", "Códigos QR"],
+  [/^\/fotos$/, "fotos", "Fotos de los invitados"],
+  [/^\/fotos\/carteles$/, "carteles", "Carteles del QR"],
 ];
 
 export const go = (path) => { location.hash = `#${path}`; };
@@ -141,7 +143,8 @@ const couple = () => (data.wedding.couple || []).filter(Boolean);
 function renderShell() {
   app.removeAttribute("aria-busy");
   app.className = "";
-  const nav = [["/", "Inicio", icons.home], ["/invitados", "Invitados", icons.leads], ["/respuestas", "Respuestas", icons.tasks], ["/datos", "Datos", icons.weddings]].filter(Boolean);
+  const nav = [["/", "Inicio", icons.home], ["/invitados", "Invitados", icons.leads], ["/respuestas", "Respuestas", icons.tasks],
+    data.features?.album_invitados && ["/fotos", "Fotos", icons.photo], ["/datos", "Datos", icons.weddings]].filter(Boolean);
   const [a = "", b = ""] = couple();
   const date = data.wedding.wedding_date;
   render(app, html`<div class="couple">
