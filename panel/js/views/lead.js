@@ -7,6 +7,7 @@ import { MENSAJES, fillMessage } from "../mensajes.js";
 import { trialData, trialLink } from "../enlace-prueba.js";
 import { styles, names, withSamplePhotos, livePreview, sectionInfo } from "../catalogo.js";
 import { nextStep, currentOrder } from "../siguiente.js";
+import { openSummary, timesText, devicesText } from "/lib/muestra.js";
 
 export async function askLostReason() {
   const data = await formDialog({
@@ -45,13 +46,15 @@ export default async function lead(ctx) {
 
   // Siguiente paso: si ya es cliente, lo que toca con su pedido y su web.
   const wedding = weddings[0] || null;
-  const [client, orders, photoCount, proposals, info] = await Promise.all([
+  const [client, orders, photoCount, proposals, info, previewOpens] = await Promise.all([
     l.client_id ? db.one("clients", { select: "id,display_name,phone", id: `eq.${l.client_id}` }).catch(() => null) : null,
     l.client_id ? db.select("orders", { select: "id,number,status,tracking_code,total_cents,paid_cents,approved_at,page_opens,page_last_opened_at,page_tracked_from,created_at,wedding_id,payments(status,amount_cents,refunded_cents),order_lines(product:product_id(code,name,revision_rounds))", client_id: `eq.${l.client_id}`, order: "created_at.desc" }).catch(() => []) : [],
     wedding ? db.select("wedding_assets", { select: "id", wedding_id: `eq.${wedding.id}`, kind: "eq.foto", limit: 1 }).then((r) => r.length).catch(() => 0) : 0,
     wedding ? db.select("wedding_proposals", { select: "number,sent_at,approved_at", wedding_id: `eq.${wedding.id}`, order: "number.desc" }).catch(() => []) : [],
     sectionInfo().catch(() => ({})),
+    wedding ? db.select("preview_opens", { select: "at,device,os,browser,visitor", wedding_id: `eq.${wedding.id}`, order: "at.desc", limit: 1000 }).catch(() => null) : null,
   ]);
+  const opens = openSummary(previewOpens || []);
   const ord = currentOrder(orders);
   // Lo que piden en su página va con su pedido (también antes de que exista su web).
   const requests = ord ? await db.select("change_requests", { select: "kind,message,status,created_at", order_id: `eq.${ord.id}` }).catch(() => []) : [];
@@ -133,6 +136,7 @@ export default async function lead(ctx) {
             <dt>Estilo</dt><dd>${nm.style(l.style) || "—"}</dd>
             <dt>Tarifa</dt><dd>${nm.tier(l.tier) || "—"}${l.reserved_at ? html` <span class="tag tag--accent">reservó ${timeAgo(l.reserved_at)}</span>` : ""}</dd>
             <dt>Pruebas</dt><dd>${l.trials ? `${l.trials} en el escaparate` : "—"}</dd>
+            ${previewOpens ? html`<dt>Su muestra</dt><dd>${opens ? html`La han abierto <b>${timesText(opens.times)}</b> desde ${devicesText(opens)}; la última, ${fmtDateTime(opens.last)}` : "Aún no consta que la hayan abierto"}</dd>` : ""}
             ${chosen.length ? html`<dt>Secciones</dt><dd>${chosen.join(", ")}</dd>` : ""}
             ${l.message ? html`<dt>Nos escribieron</dt><dd style="white-space:pre-line">${l.message}</dd>` : ""}
           </dl>

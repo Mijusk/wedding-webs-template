@@ -10,6 +10,7 @@ import { formatIban, ibanOk } from "/lib/iban.js";
 import { textGroups, setText, plain } from "../textos.js";
 import { claudeBrief, toldItems, isAtelierBrief } from "../claude.js";
 import { nextStep, roundsOf, planName } from "../siguiente.js";
+import { openSummary, timesText, devicesText, kindsText } from "/lib/muestra.js";
 
 const BUCKET = "wedding-assets";
 const TZS = [["Europe/Madrid", "Península y Baleares"], ["Atlantic/Canary", "Canarias"], ["Europe/Lisbon", "Portugal"], ["Europe/London", "Reino Unido"], ["Europe/Paris", "Francia, Italia, Alemania…"], ["America/Mexico_City", "México"], ["America/New_York", "Nueva York"]];
@@ -35,7 +36,7 @@ export default async function boda(ctx) {
     db.select("clients", { select: "id,display_name", order: "display_name" }),
   ]);
   if (!w) return render(el, html`<p class="empty"><strong>Esta boda no existe.</strong><a href="#/bodas">Volver</a></p>`);
-  const [couples, plan, orders, proposals, requests, lead, leadNotes, client] = await Promise.all([
+  const [couples, plan, orders, proposals, requests, lead, leadNotes, client, previewOpens] = await Promise.all([
     db.select("couple_users", { select: "*", wedding_id: `eq.${id}`, order: "created_at" }),
     db.rpc("pareja_resumen", { p_wedding_id: id }).then((r) => r.features).catch(() => ({})),
     db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,approved_at,page_opens,page_last_opened_at,page_tracked_from,created_at,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
@@ -45,12 +46,14 @@ export default async function boda(ctx) {
     w.lead_id ? db.one("leads", { select: "id,names,message,status,phone", id: `eq.${w.lead_id}` }).catch(() => null) : null,
     w.lead_id ? db.select("activities", { select: "kind,title,body,created_at", lead_id: `eq.${w.lead_id}`, order: "created_at.asc", limit: 100 }).catch(() => []) : [],
     w.client_id ? db.one("clients", { select: "id,display_name,notes,phone", id: `eq.${w.client_id}` }).catch(() => null) : null,
+    db.select("preview_opens", { select: "at,device,os,browser,visitor", wedding_id: `eq.${id}`, order: "at.desc", limit: 1000 }).catch(() => null),
   ]);
   const order = orders[0] || null;
   const rounds = roundsOf(order); // 0 = Esencial (sin propuestas), null = Completa, número = Atelier
   // Con pedido se pueden mandar propuestas en cualquier tarifa (en Esencial, para que la vean antes de
   // publicar; solo pueden pedir correcciones). El siguiente paso, en Esencial, recomienda publicar.
   const usesProposals = Boolean(order);
+  const opens = openSummary(previewOpens || []); // cuándo han abierto el enlace de vista previa
   const pendingReq = requests.filter((r) => r.status === "pendiente");
   const latestProposal = proposals[0] || null;
   const trackUrl = order ? `${siteUrl()}/seguimiento/${order.tracking_code.slice(0, 4)}-${order.tracking_code.slice(4)}` : null;
@@ -118,6 +121,7 @@ export default async function boda(ctx) {
           ${planName(order) ? html` · ${planName(order)}` : ""}
           ${published ? html` · <a href="${publicUrl}" target="_blank" rel="noopener">${publicUrl.replace(/^https?:\/\//, "")}</a>` : ""}
           ${clientHref ? html` · <a href="${clientHref}">Ficha del cliente</a>` : ""}</p>
+        ${opens ? html`<p class="small" data-opens>Han abierto su muestra <b>${timesText(opens.times)}</b> desde ${devicesText(opens)}. La última, ${fmtDateTime(opens.last)}.</p>` : ""}
       </div>
     </div>
     ${stepBox(step, stepButtons)}
@@ -267,6 +271,10 @@ export default async function boda(ctx) {
             <span class="hint">Ahora mismo: <b data-ext-now>${plan.rsvp_ampliado ? "activada" : "desactivada"}</b>. Enlaces personales por grupo, acompañantes, niños, alergias y autobús. Se aplica al momento, sin publicar.</span></div>
           <h3 class="sec__sub">Enseñarles el borrador</h3>
           <p class="small muted">Un enlace con lo último que has guardado, para que lo vean antes de publicar.</p>
+          ${previewOpens ? html`<p class="small">${opens
+            ? html`Lo han abierto <b>${timesText(opens.times)}</b> desde ${devicesText(opens)}: ${kindsText(opens)}. La primera, ${fmtDateTime(opens.first)}; la última, ${fmtDateTime(opens.last)}.`
+            : "Aún no consta que lo hayan abierto (se apunta desde el 31 de diciembre de 2026)."}
+            <span class="muted">Tus visitas no cuentan. Los dispositivos son aproximados: el mismo móvil con wifi y con datos puede contar dos veces.</span></p>` : ""}
           <div><button class="btn btn--small" type="button" data-share>Enlace de vista previa</button></div>
         </div></details>
 
