@@ -6,6 +6,9 @@
     "api/boda.js": {
       "includeFiles": "{index.html,404.html,plantillas/*/index.html,studio/studio.json}"
     },
+    "api/album.js": {
+      "maxDuration": 60
+    },
     "api/cron.js": {
       "maxDuration": 60,
       "includeFiles": "studio/studio.json"
@@ -50,6 +53,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/panel-config",
+      "destination": "/api/productos?panel=1"
+    },
+    {
       "source": "/b/:slug",
       "destination": "/api/boda?slug=:slug"
     },
@@ -64,6 +71,10 @@
     {
       "source": "/seguimiento/:code([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})",
       "destination": "/seguimiento/index.html"
+    },
+    {
+      "source": "/fotos/:code([A-Za-z0-9-]{10,14})",
+      "destination": "/album/index.html"
     },
     {
       "source": "/v/:d([A-Za-z0-9_-]{10,1200})",
@@ -152,6 +163,23 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(album|fotos)/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         },
         {
           "key": "Cache-Control",

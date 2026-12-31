@@ -1,11 +1,12 @@
-// GET /api/panel-config  ·  lo que el panel necesita para hablar con Supabase desde el navegador:
+// GET /api/panel-config  ·  (vercel.json lo lleva a api/productos.js?panel=1: el plan Hobby solo deja 12 funciones,
+// contando middleware.js.) Lo que el panel necesita para hablar con Supabase desde el navegador:
 // la URL del proyecto y la clave PUBLICABLE (pensada para estar en el navegador; los datos los
 // protege la seguridad por filas). La clave secreta nunca sale de aquí.
-import { config } from "./_lib/supabase.js";
-import { sendJson, origin } from "./_lib/http.js";
-import { cleanDomain } from "../lib/direccion.js";
+import { config } from "./supabase.js";
+import { sendJson, origin } from "./http.js";
+import { cleanDomain } from "../../lib/direccion.js";
 
-export default async function handler(req, res) {
+export function panelConfig(req, res) {
   const { url, anonKey } = config();
   if (!url || !anonKey) return sendJson(res, 503, { ok: false, error: "no_configurado" });
   // Qué está conectado (sin dar ninguna clave): para avisar en el panel de lo que aún es simulado.

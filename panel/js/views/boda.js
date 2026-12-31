@@ -11,6 +11,7 @@ import { textGroups, setText, plain } from "../textos.js";
 import { claudeBrief, toldItems, isAtelierBrief } from "../claude.js";
 import { nextStep, roundsOf, planName } from "../siguiente.js";
 import { openSummary, timesText, devicesText, kindsText } from "/lib/muestra.js";
+import { sizeText, countText } from "/lib/album.js";
 
 const BUCKET = "wedding-assets";
 const TZS = [["Europe/Madrid", "Península y Baleares"], ["Atlantic/Canary", "Canarias"], ["Europe/Lisbon", "Portugal"], ["Europe/London", "Reino Unido"], ["Europe/Paris", "Francia, Italia, Alemania…"], ["America/Mexico_City", "México"], ["America/New_York", "Nueva York"]];
@@ -36,7 +37,7 @@ export default async function boda(ctx) {
     db.select("clients", { select: "id,display_name", order: "display_name" }),
   ]);
   if (!w) return render(el, html`<p class="empty"><strong>Esta boda no existe.</strong><a href="#/bodas">Volver</a></p>`);
-  const [couples, plan, orders, proposals, requests, lead, leadNotes, client, previewOpens] = await Promise.all([
+  const [couples, plan, orders, proposals, requests, lead, leadNotes, client, previewOpens, album] = await Promise.all([
     db.select("couple_users", { select: "*", wedding_id: `eq.${id}`, order: "created_at" }),
     db.rpc("pareja_resumen", { p_wedding_id: id }).then((r) => r.features).catch(() => ({})),
     db.select("orders", { select: "id,number,tracking_code,status,notes,total_cents,paid_cents,approved_at,page_opens,page_last_opened_at,page_tracked_from,created_at,client_id,order_lines(description,position,product:product_id(code,name,revision_rounds))",
@@ -47,6 +48,7 @@ export default async function boda(ctx) {
     w.lead_id ? db.select("activities", { select: "kind,title,body,created_at", lead_id: `eq.${w.lead_id}`, order: "created_at.asc", limit: 100 }).catch(() => []) : [],
     w.client_id ? db.one("clients", { select: "id,display_name,notes,phone", id: `eq.${w.client_id}` }).catch(() => null) : null,
     db.select("preview_opens", { select: "at,device,os,browser,visitor", wedding_id: `eq.${id}`, order: "at.desc", limit: 1000 }).catch(() => null),
+    db.rpc("pareja_album", { p_wedding_id: id }).catch(() => null),
   ]);
   const order = orders[0] || null;
   const rounds = roundsOf(order); // 0 = Esencial (sin propuestas), null = Completa, número = Atelier
@@ -264,11 +266,18 @@ export default async function boda(ctx) {
           <div class="btn-row"><button class="btn btn--small" type="button" data-add-couple>Dar acceso</button>
             <a class="btn btn--small btn--quiet" href="/pareja/?boda=${id}" target="_blank" rel="noopener">Ver su panel</a></div>
           <div class="field"><label for="f-ext">Lista de invitados ampliada</label>
-            <select id="f-ext" data-ext style="max-width:420px">
+            <select id="f-ext" data-ext="rsvp_ampliado" style="max-width:420px">
               <option value="" ${w.features?.rsvp_ampliado === undefined ? "selected" : ""}>Según su plan</option>
               <option value="si" ${w.features?.rsvp_ampliado === true ? "selected" : ""}>Activada en esta boda</option>
               <option value="no" ${w.features?.rsvp_ampliado === false ? "selected" : ""}>Desactivada en esta boda</option></select>
-            <span class="hint">Ahora mismo: <b data-ext-now>${plan.rsvp_ampliado ? "activada" : "desactivada"}</b>. Enlaces personales por grupo, acompañantes, niños, alergias y autobús. Se aplica al momento, sin publicar.</span></div>
+            <span class="hint">Ahora mismo: <b data-ext-now="rsvp_ampliado">${plan.rsvp_ampliado ? "activada" : "desactivada"}</b>. Enlaces personales por grupo, acompañantes, niños, alergias y autobús. Se aplica al momento, sin publicar.</span></div>
+          <div class="field"><label for="f-album">QR de las fotos de los invitados</label>
+            <select id="f-album" data-ext="album_invitados" style="max-width:420px">
+              <option value="" ${w.features?.album_invitados === undefined ? "selected" : ""}>Según su plan</option>
+              <option value="si" ${w.features?.album_invitados === true ? "selected" : ""}>Activado en esta boda</option>
+              <option value="no" ${w.features?.album_invitados === false ? "selected" : ""}>Desactivado en esta boda</option></select>
+            <span class="hint">Ahora mismo: <b data-ext-now="album_invitados">${plan.album_invitados ? "activado" : "desactivado"}</b>. Los invitados suben fotos y vídeos con un QR y la pareja se los descarga. Es un extra de pago.
+              ${album?.code ? html`<br><span data-album>${album.photos + album.videos ? html`Han llegado ${countText(album.photos, album.videos)}. ` : "Aún no ha llegado nada. "}Ocupa ${sizeText(album.used_bytes)} de ${sizeText(album.quota_bytes)}.</span> <a href="/pareja/?boda=${id}#/fotos" target="_blank" rel="noopener">Ver su QR y su álbum</a> (ahí también le puedes dar más espacio).` : ""}</span></div>
           <h3 class="sec__sub">Enseñarles el borrador</h3>
           <p class="small muted">Un enlace con lo último que has guardado, para que lo vean antes de publicar.</p>
           ${previewOpens ? html`<p class="small">${opens
@@ -837,7 +846,7 @@ export default async function boda(ctx) {
     try { await db.rpc("unpublish_wedding", { p_wedding_id: id, p_status: to }); boda(ctx); } catch (e) { fail(e); }
   }));
   $("[data-delete]", el)?.addEventListener("click", async () => {
-    if (!(await confirmDialog("¿Borrar esta boda?", "Se borran la web, sus versiones, sus fotos y las respuestas de los invitados. No se puede deshacer.", "Borrar para siempre", true))) return;
+    if (!(await confirmDialog("¿Borrar esta boda?", `Se borran la web, sus versiones, sus fotos y las respuestas de los invitados.${album?.photos + album?.videos + album?.trash > 0 ? ` También las fotos y los vídeos que han subido sus invitados (${album.photos + album.videos + album.trash}): asegúrate antes de que la pareja se los ha descargado.` : ""} No se puede deshacer.`, "Borrar para siempre", true))) return;
     try {
       await Promise.all(assets.map((a) => storage.remove(a.bucket, a.path).catch(() => {})));
       await db.remove("weddings", { id: `eq.${id}` });
@@ -915,18 +924,19 @@ export default async function boda(ctx) {
     } catch (e) { fail(new Error(e.code === "no_es_pareja" ? "Ese email no tiene acceso a ninguna boda activa." : e.message)); }
     b.disabled = false;
   }));
-  $("[data-ext]", el).addEventListener("change", async (e) => {
+  $$("[data-ext]", el).forEach((sel) => sel.addEventListener("change", async (e) => {
+    const key = sel.dataset.ext;
     const features = { ...(w.features || {}) };
-    if (e.target.value === "") delete features.rsvp_ampliado; else features.rsvp_ampliado = e.target.value === "si";
+    if (e.target.value === "") delete features[key]; else features[key] = e.target.value === "si";
     try {
       const r = await db.update("weddings", { id: `eq.${id}` }, { features });
       w.features = features;
       if (r[0]) version = r[0].updated_at;
-      const now = await db.rpc("pareja_resumen", { p_wedding_id: id }).then((x) => x.features?.rsvp_ampliado).catch(() => null);
-      $("[data-ext-now]", el).textContent = now ? "activado" : "desactivado";
-      toast("Hecho. La web lo aplica en menos de un minuto.");
+      const now = await db.rpc("pareja_resumen", { p_wedding_id: id }).then((x) => x.features?.[key]).catch(() => null);
+      $(`[data-ext-now="${key}"]`, el).textContent = key === "rsvp_ampliado" ? (now ? "activada" : "desactivada") : now ? "activado" : "desactivado";
+      toast(key === "rsvp_ampliado" ? "Hecho. La web lo aplica en menos de un minuto." : now ? "Activado. Ya les sale «Fotos» en su panel." : "Desactivado.");
     } catch (ex) { fail(ex); }
-  });
+  }));
 
   // ── Propuestas y cambios ──
   $$("[data-req]", el).forEach((b) => b.addEventListener("click", async () => {

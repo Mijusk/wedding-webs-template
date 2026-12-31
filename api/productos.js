@@ -4,12 +4,16 @@
 //
 // GET /api/productos?ref=<código>  ·  el código de un profesional: a quién pertenece (si quiere salir)
 // y qué ventaja da a la pareja (descuento o web incluida). Nunca datos de contacto del profesional.
+//
+// GET /api/panel-config  ·  llega aquí con ?panel=1 (vercel.json). Ver _lib/panel-config.js.
 import { rpc, isConfigured } from "./_lib/supabase.js";
 import { sendJson, queryOf, clientIp, ipHash } from "./_lib/http.js";
 import { stripeConfigured } from "./_lib/stripe.js";
 import { validRef } from "./_lib/profesionales.js";
+import { panelConfig } from "./_lib/panel-config.js";
 
 export default async function handler(req, res) {
+  if (queryOf(req).get("panel") === "1") return panelConfig(req, res);
   if (req.method !== "GET") return sendJson(res, 405, { ok: false }, { Allow: "GET" });
   if (!isConfigured()) return sendJson(res, 503, { ok: false, error: "no_configurado" });
   const ref = queryOf(req).get("ref");

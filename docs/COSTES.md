@@ -16,6 +16,7 @@ Precios comprobados el 24 de octubre de 2026 en las webs de cada servicio (en d�
 | Supabase (producción) | Pro | 25 $ | Nunca se pausa, copias de seguridad diarias de 7 días, 8 GB de base de datos y 100 GB de fotos. El staging puede seguir en Free. |
 | Vercel | Pro | 20 $ | **El plan gratis (Hobby) no permite uso comercial.** En cuanto cobras a una pareja, toca Pro. |
 | Resend (emails) | Free | 0 $ | 3.000 emails al mes, como mucho 100 al día. De sobra al principio. El siguiente plan son 20 $/mes. |
+| Cloudflare R2 (fotos de invitados) | Pago por uso | 0 $ al principio | 10 GB gratis; después, 0,0185 $ por GB al mes (precio desde el 1 de enero de 2027; hasta entonces, 0,015 $). Descargar no cuesta. Una boda llena (50 GB) son unos 0,93 $ al mes: 11 $ en los 12 meses que se guarda, de los 29 € del extra. Ver [ALBUM.md](ALBUM.md). |
 | Dominio | — | ~1 € | Unos 10-15 € al año un `.es` o `.com`. |
 | **Total** | | **~45 $** | Unos 42 € al mes. |
 

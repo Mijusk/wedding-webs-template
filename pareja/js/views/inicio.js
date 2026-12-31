@@ -42,6 +42,12 @@ export default async function inicio(ctx) {
     <div class="btn-row"><a class="btn btn--primary" href="#/respuestas">Ver las respuestas</a>
       <a class="btn" href="#/invitados">${s.grupos ? "Lista de invitados" : "Hacer la lista de invitados"}</a></div>
 
+    ${data.features?.album_invitados ? html`<section class="panel-block">
+      <h2>Fotos de vuestros invitados</h2>
+      <p class="muted">Tenéis un QR para que os manden las fotos y los vídeos de la boda. Aquí las veis, las descargáis e imprimís los carteles para las mesas.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn--small" href="#/fotos">Ver el QR y las fotos</a></div>
+    </section>` : ""}
+
     <section class="panel-block web-card">
       <h2>Vuestra web</h2>
       ${published ? html`

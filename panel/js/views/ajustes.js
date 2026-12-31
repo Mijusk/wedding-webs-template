@@ -63,7 +63,8 @@ export default async function ajustes(ctx) {
                 <label class="check"><input type="checkbox" name="online" ${pr.online_checkout ? "checked" : ""}> pago en la web</label>
                 <label class="check"><input type="checkbox" name="from" ${pr.price_is_from ? "checked" : ""}> «desde»</label>
                 <label class="check"><input type="checkbox" name="active" ${pr.active ? "checked" : ""}> activa</label>
-                <label class="check" title="Lista de invitados con enlaces personales, acompañantes, niños, alergias y autobús"><input type="checkbox" name="ext" ${pr.features?.rsvp_ampliado ? "checked" : ""}> RSVP ampliado</label></div>
+                <label class="check" title="Lista de invitados con enlaces personales, acompañantes, niños, alergias y autobús"><input type="checkbox" name="ext" ${pr.features?.rsvp_ampliado ? "checked" : ""}> RSVP ampliado</label>
+                <label class="check" title="QR para que los invitados suban sus fotos y vídeos"><input type="checkbox" name="album" ${pr.features?.album_invitados ? "checked" : ""}> fotos de invitados</label></div>
             </div>`)}
             <div><button class="btn btn--primary" type="submit">Guardar tarifas</button></div>
           </form>
@@ -106,6 +107,13 @@ export default async function ajustes(ctx) {
         </section>
 
         <section class="panel-block">
+          <h2>Almacén de las fotos de los invitados</h2>
+          <p class="small muted" style="margin-bottom:10px">Comprueba que Cloudflare R2 está bien conectado: sube, une, baja y borra unos archivos de prueba. Púlsalo al conectarlo y la semana antes de una boda. Guía: docs/ALBUM.md.</p>
+          <div><button class="btn" type="button" data-store>Comprobar el almacén</button></div>
+          <ul class="small" data-store-out role="status" style="list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px"></ul>
+        </section>
+
+        <section class="panel-block">
           <h2>Reseñas</h2>
           <p class="small muted" style="margin-bottom:10px">Para el email del día después de la boda (Automatizaciones). Si no pones ninguno, ese email no se manda.</p>
           <form class="form" data-reviews>
@@ -129,6 +137,18 @@ export default async function ajustes(ctx) {
         </section>
       </div>
     </div>`);
+
+  $("[data-store]", el).addEventListener("click", async (e) => {
+    const b = e.currentTarget, list = $("[data-store-out]", el);
+    b.disabled = true; list.textContent = "Comprobando…";
+    const paint = (steps) => render(list, html`${steps.map((s) => html`<li data-how="${s.how}"><b>${{ bien: "Bien", aviso: "Ojo", mal: "Mal" }[s.how]}</b> · ${s.what}${s.how === "bien" ? "" : html`. ${s.fix}`}</li>`)}`);
+    try {
+      const { checkStore } = await import("../almacen.js");
+      const steps = await checkStore(paint);
+      paint([...steps, { how: steps.some((s) => s.how === "mal") ? "mal" : "bien", what: steps.some((s) => s.how === "mal") ? "Todavía no se puede usar" : "Todo listo: se pueden subir fotos y vídeos", fix: "Arregla lo de arriba y vuelve a comprobar." }]);
+    } catch (ex) { fail(ex); }
+    b.disabled = false;
+  });
 
   const saveSetting = (key, value) => db.update("settings", { key: `eq.${key}` }, { value, updated_by: staff.id });
 
@@ -180,7 +200,7 @@ export default async function ajustes(ctx) {
         await db.update("products", { id: `eq.${row.dataset.product}` }, {
           name: row.querySelector("[name=name]").value.trim(), price_cents: cents,
           price_is_from: from, active: row.querySelector("[name=active]").checked, revision_rounds: rounds, online_checkout: online,
-          features: { ...(products.find((x) => x.id === row.dataset.product)?.features || {}), rsvp_ampliado: row.querySelector("[name=ext]").checked },
+          features: { ...(products.find((x) => x.id === row.dataset.product)?.features || {}), rsvp_ampliado: row.querySelector("[name=ext]").checked, album_invitados: row.querySelector("[name=album]").checked },
         });
       }
       toast("Tarifas guardadas. El escaparate las mostrará en unos minutos.");

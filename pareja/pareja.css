@@ -158,3 +158,69 @@
   .sheet td.c-name input { width: 118px; }
   .map__row { grid-template-columns: 1fr; }
 }
+
+/* Fotos y vídeos de los invitados (views/fotos.js) */
+.album-top { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 28px; align-items: start; }
+.album-qr { display: block; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.album-qr svg { display: block; width: 100%; height: auto; }
+.album-top__text { display: grid; gap: 14px; }
+.album-top h1 { font: 400 32px/1.1 var(--display); }
+.album-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.album-state b { color: var(--accent); }
+.album-state[data-s="abierto"] b { color: var(--ok); }
+.album-count { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+.album-count__n { font: 400 clamp(26px, 5.5vw, 38px)/1.1 var(--display); }
+.album-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.album-order { display: inline-flex; align-items: center; white-space: nowrap; gap: 8px; font-size: 14px; color: var(--muted); }
+.album-order select { min-height: 38px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font: inherit; color: var(--ink); max-width: 100%; }
+.album-new { margin-bottom: 12px; }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.album-tile { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--line); color: var(--muted); font: 600 13px/1 var(--body); overflow: hidden; cursor: zoom-in; }
+.album-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.album-tile i { position: absolute; right: 7px; bottom: 7px; padding: 3px 7px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 12px/1.2 var(--body); font-variant-numeric: tabular-nums; }
+.album-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.album-empty { grid-column: 1 / -1; padding: 24px 0; }
+.album-more { margin-top: 16px; text-align: center; }
+.album-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.linklike { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.album-dl { display: grid; gap: 8px; }
+.album-dl__bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.album-dl__bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+.dlg [data-body] { display: grid; gap: 14px; }
+.album-parts { display: grid; margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
+.album-parts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .album-top { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .album-qr { width: min(200px, 60vw); }
+  .album-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+dialog.viewer-dialog { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; background: #141216; color: #f4f1ee; }
+.viewer { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+.viewer__stage { display: grid; place-items: center; align-content: center; gap: 14px; padding: 12px; min-height: 0; text-align: center; }
+.viewer__stage img, .viewer__stage video { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.viewer__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); font-size: 15px; }
+.viewer .btn { background: transparent; color: inherit; border-color: rgb(255 255 255 / .4); }
+.viewer .btn--danger { color: #ffb3aa; }
+.viewer__nav, .viewer__close { position: absolute; width: 52px; height: 52px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.viewer__nav { top: 50%; margin-top: -26px; left: 10px; }
+.viewer__nav + .viewer__nav { left: auto; right: 10px; }
+.viewer__nav:disabled { opacity: 0; }
+.viewer__close { top: max(10px, env(safe-area-inset-top)); right: 10px; }
+
+/* Carteles del QR (views/carteles.js) */
+.posters { display: grid; gap: 0; margin-top: 16px; width: min(210mm, 100%); aspect-ratio: 210 / 297; container-type: inline-size; background: #fff; color: var(--p-ink, #1f1a24); font-family: var(--p-body, sans-serif); box-shadow: 0 0 0 1px var(--line); }
+.posters[data-size-now="mesas"] { grid-template: repeat(2, 1fr) / repeat(2, 1fr); }
+.poster { --u: 1cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3.4 * var(--u)); padding: calc(6.5 * var(--u)); text-align: center; overflow: hidden; }
+.posters[data-size-now="mesas"] .poster { --u: .5cqw; border: 1px dashed #cfc9c4; margin: 0 -1px -1px 0; }
+.poster__names { font: 400 calc(var(--names, 11.5) * var(--u))/1.12 var(--p-display, serif); text-wrap: balance; overflow-wrap: anywhere; padding-bottom: .06em; }
+.poster__names span { color: var(--p-accent, #7d2a4b); }
+.poster__title { font-size: calc(5.4 * var(--u)); line-height: 1.25; color: var(--p-accent, #7d2a4b); }
+.poster__qr { width: calc(54 * var(--u)); }
+.poster__qr svg { display: block; width: 100%; height: auto; }
+.poster__text { max-width: 34ch; font-size: calc(4.2 * var(--u)); line-height: 1.4; text-wrap: balance; }
+.poster__small { font-size: calc(3 * var(--u)); line-height: 1.5; opacity: .85; }
+@media print {
+  .couple__body:has(.posters), .couple__body:has(.posters) .couple__inner { margin: 0; padding: 0; max-width: none; }
+  .posters { width: 210mm; height: 296mm; aspect-ratio: auto; margin: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
