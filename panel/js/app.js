@@ -2,6 +2,7 @@
 import * as supa from "./supa.js";
 import { db } from "./supa.js";
 import { html, raw, render, $, icons, debounce, toast, fail, showDialog } from "./ui.js";
+import { teamCookie } from "/lib/muestra.js";
 
 const app = document.getElementById("app");
 let staff = null;
@@ -141,6 +142,7 @@ async function enter() {
   }
   // Las visitas al escaparate desde este navegador son del equipo: el registro no las cuenta.
   try { localStorage.setItem("ww-equipo", "1"); } catch { /* sin almacenamiento */ }
+  document.cookie = teamCookie(location.hostname); // y tampoco sus vistas a las muestras (otro subdominio)
   renderShell();
   addEventListener("hashchange", onHashChange);
   route();

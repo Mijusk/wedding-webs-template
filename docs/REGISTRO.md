@@ -63,6 +63,17 @@ Desde el 1/12/2026, migración `20261201000500_registro_seguimiento.sql`. Son do
   lo que hacen (`seg_estado`, `seg_ver`, `seg_cambio_enviado`, `seg_me_la_quedo`, `seg_tarifa`,
   `seg_dicen_pagado`) y los errores. En un día concreto, cada visita paso a paso.
 
+## Su muestra (el enlace de vista previa)
+
+Desde el 31/12/2026 (`20261231000100_aperturas_muestra.sql`). Al abrir `?vista=<clave>`, `/api/boda` lo
+apunta en `preview_opens` (`api_preview_open`): una vez cada 30 minutos como mucho por dispositivo. Sale
+en el editor de la boda, en la ficha del contacto y en su historial. No cuentan los bots, la tarjeta de
+WhatsApp ni el equipo: el panel deja la cookie `ww-equipo` para todo weddingwebstudio.es, así que **hay que
+haber entrado al panel en ese navegador** (también en el del móvil) para que tus visitas no sumen.
+
+Los dispositivos son aproximados, porque no se usan cookies: se distinguen por una huella de la red y el
+navegador. «Entre 1 y 3» = seguro 1 tipo de aparato, 3 si cada red es uno distinto (`lib/muestra.js`).
+
 Las partes de su página son los `id` de sus secciones (`su-web`, `me-la-quedo`, `cambios`, `tarifa`,
 `pago`, `datos`, `fotos`, `programa`, `fecha`, `recorrido`, `pedido`, `dudas`…), con su nombre en
 `lib/registro.js › SEG_ZONES`. Si añades una sección a su página, ponle `id` y añádela ahí (una

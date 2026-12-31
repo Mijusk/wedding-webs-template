@@ -11,6 +11,8 @@ import { rpc, isConfigured } from "./_lib/supabase.js";
 import { sendHtml, queryOf, origin, clientIp, ipHash, weddingLink } from "./_lib/http.js";
 import { renderWedding, renderNotFound } from "./_lib/render.js";
 import { serveTrialLink } from "./_lib/ver.js";
+import { deviceOf } from "../lib/registro.js";
+import { countsAsOpen, networkOf } from "../lib/muestra.js";
 
 const NO_INDEX = { "X-Robots-Tag": "noindex, nofollow" };
 
@@ -68,6 +70,13 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error("renderWedding", data.slug, e.message);
     return notFound(res, 500);
+  }
+  // Han abierto su muestra: se apunta en su boda y se ve en el panel (lib/muestra.js). Si falla, la web sale igual.
+  if (vista && data.draft && process.env.VERCEL_ENV === "production" && countsAsOpen(req)) {
+    const ua = String(req.headers["user-agent"]);
+    const { device, os, browser } = deviceOf(ua);
+    await rpc("api_preview_open", { p_wedding: data.id, p_visitor: ipHash(`${networkOf(clientIp(req))}|${ua}`), p_device: device, p_os: os, p_browser: browser })
+      .catch((e) => console.warn("muestra", e.message));
   }
   sendHtml(res, 200, html, {
     ...NO_INDEX,
