@@ -1,4 +1,4 @@
-import { $, esc, launchLabel, longDay } from "./util.js";
+import { $, esc, launchLabel, longDay, payWays } from "./util.js";
 import { isNight, monthChoices } from "../../lib/primer-mensaje.js";
 
 // Justo después de dejar el móvil (panel de expertos del 13/12/2026: los 8 contactos de Meta de
@@ -108,7 +108,7 @@ function renderDudas() {
 }
 
 // Huecos: {prices} (precios de ahora, con el de Navidad si hay plazas), {deliveryDays},
-// {guaranteeDays}. Los precios llegan de la base de datos después de pintar: se rellenan al abrir.
+// {guaranteeDays}, {payWays} (con tarjeta solo si Stripe está activo). Los precios llegan de la base de datos después de pintar: se rellenan al abrir.
 function fillDuda(text) {
   const s = ctx.studio;
   const cur = s.pricing?.currency || "€";
@@ -119,6 +119,7 @@ function fillDuda(text) {
   const launch = tiers.some((t) => t.launch) ? ` (${launchLabel(s).toLowerCase()}${hasta ? `, hasta el ${hasta}` : ""})` : "";
   return fill(text, {
     prices: `${prices}${launch}`, deliveryDays: s.legal?.deliveryDays ?? 3, guaranteeDays: s.guarantee?.days ?? 7,
+    payWays: payWays(s),
   });
 }
 

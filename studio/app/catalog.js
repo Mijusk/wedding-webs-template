@@ -25,6 +25,9 @@ export async function applyLivePrices(studio) {
     let changed = false;
     // Precio de lanzamiento (las primeras parejas de diciembre): cuántas plazas quedan.
     studio.launch = lanzamiento?.active ? lanzamiento : null;
+    // Stripe activo: se puede pagar con tarjeta (cambia la pregunta «¿Cómo se paga?»).
+    if (Boolean(pagos) !== Boolean(studio.pagos)) changed = true;
+    studio.pagos = Boolean(pagos);
     for (const tier of studio.pricing?.tiers || []) {
       const p = products.find((x) => x.code === tier.id);
       if (!p) continue;

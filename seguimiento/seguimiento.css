@@ -146,6 +146,14 @@
 /* Pagar */
 .pay { display: grid; gap: 16px; padding: 22px; border-radius: 16px; background: var(--accent-soft); }
 .pay__head h2 { font: 400 clamp(28px, 4vw, 36px)/1.1 var(--display); margin-bottom: 6px; }
+.pay__accept { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; cursor: pointer; font-size: 15px; line-height: 1.45; }
+.pay__accept input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.pay__accept a { color: var(--accent); text-decoration: underline; }
+.pay__accept-error { margin: -8px 0 0 32px; color: var(--danger, #b3261e); font-size: 14px; font-weight: 600; }
+.pay__accept-error[hidden] { display: none; }
+.pay__manual-msg { margin: -4px 0 0; font-size: 14px; color: var(--muted); }
+.pay__manual { display: contents; }
+.pay__foot:empty { display: none; }
 .pay__ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .pay__way { display: grid; gap: 8px; align-content: start; padding: 16px; border-radius: var(--r); background: var(--surface); }
 .pay__way h3 { font-size: 15px; font-weight: 600; }

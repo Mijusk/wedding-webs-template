@@ -42,11 +42,20 @@ export function roundsSummary(tiers = []) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : parts[0] || "";
 }
 
-// Preguntas frecuentes de studio.json > faq, con los huecos rellenos ({onlineMonths}, {rounds}…).
+// Cómo se puede pagar ahora: con tarjeta solo si Stripe está activo (studio.pagos, de /api/productos);
+// si no, lo de siempre (Bizum o transferencia). Los textos, en studio.json > payments.
+export function payWays(studio) {
+  const p = studio.payments || {};
+  return studio.pagos ? p.withCard || "Con tarjeta en la página segura de Stripe, o por Bizum o transferencia."
+    : p.withoutCard || "Por Bizum o transferencia.";
+}
+
+// Preguntas frecuentes de studio.json > faq, con los huecos rellenos ({onlineMonths}, {rounds}, {payWays}…).
 export function faqItems(studio) {
   const g = studio.guarantee;
   const vars = {
     ...studio.legal,
+    payWays: payWays(studio),
     rounds: roundsSummary(studio.pricing?.tiers),
     guarantee: g?.enabled ? fill(g.conditions, { days: g.days }) : "",
   };

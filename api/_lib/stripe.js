@@ -76,6 +76,8 @@ export async function createCheckout(order, origin) {
       description: `WeddingWebs · pedido ${order.number}`,
       metadata: { order_id: order.order_id, order_number: order.number },
     },
+    // Junto al botón de pagar de Stripe: el recordatorio de lo que han aceptado en su página.
+    custom_text: { submit: { message: `Precio final con IVA incluido. Al pagar aceptáis las condiciones de contratación (${origin}/studio/legal.html#condiciones) y que empecemos ya.` } },
     success_url: `${back}?pago=ok`,
     cancel_url: `${back}?pago=cancelado`,
     expires_at: (hour + 23) * 3600, // entre 22 y 23 horas (Stripe admite de 30 minutos a 24 horas)

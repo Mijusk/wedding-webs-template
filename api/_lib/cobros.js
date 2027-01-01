@@ -1,8 +1,8 @@
 // Lo que pasa después de un pago o una devolución: emails a la pareja (con la factura en PDF)
 // y aviso a Luis. Lo usan el aviso de Stripe (api/stripe.js) y el panel.
-import { rpc } from "./supabase.js";
+import { rpc, select } from "./supabase.js";
 import { sendEmail, notifyLuis } from "./avisos.js";
-import { paymentEmail, refundEmail } from "./emails.js";
+import { paymentEmail, freeEmail, refundEmail } from "./emails.js";
 import { provider } from "./facturacion.js";
 import { invoiceFileName } from "./pdf.js";
 import { formatCode } from "./stripe.js";
@@ -51,6 +51,45 @@ export async function afterPayment(r, origin, { amountCents } = {}) {
     panelUrl: r.client_id ? `${origin}/panel/#/clientes/${r.client_id}` : `${origin}/panel/`,
   }));
   await Promise.allSettled(tasks);
+}
+
+// ── Pedidos a 0 € (la web va incluida con el código de un profesional) ──
+// No hay cobro: la pareja acepta las condiciones y confirma. El total es siempre el de la base de datos.
+export const isFree = (o) => Boolean(o) && o.status === "pendiente_pago" && o.total_cents <= 0 && !o.paid_cents;
+
+// Igual que app.business_days_after: laborables, sin los festivos nacionales de fecha fija.
+const HOLIDAYS = ["01-01", "01-06", "05-01", "08-15", "10-12", "11-01", "12-06", "12-08", "12-25"];
+export function businessDaysAfter(from, days) {
+  const d = new Date(`${from}T12:00:00Z`);
+  for (let n = 0; n < days;) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() % 6 && !HOLIDAYS.includes(d.toISOString().slice(5, 10))) n++;
+  }
+  return d.toISOString().slice(0, 10);
+}
+export async function promisedDelivery(now = new Date()) {
+  const days = Number((await select("settings?select=value&key=eq.plazos").catch(() => null))?.[0]?.value?.entrega_dias ?? 3);
+  return businessDaysAfter(now.toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }), Number.isFinite(days) ? days : 3);
+}
+
+// Han confirmado una web a 0 €: email con las condiciones, aviso y tarea para Luis. Como afterPayment, sin factura.
+export async function afterFree(r, origin) {
+  const extra = await rpc("api_automation_block", { p_code: "pago_bienvenida" }).catch(() => null);
+  const day = r.promised ? `${r.promised.slice(8, 10)}/${r.promised.slice(5, 7)}` : "";
+  await Promise.allSettled([
+    r.email ? sendEmail({
+      to: r.email, template: "web_confirmada", clientId: r.client_id, weddingId: r.wedding_id, meta: { pedido: r.number },
+      ...freeEmail({ names: r.names, number: r.number, plan: r.plan, promised: r.promised, trackingUrl: trackingUrl(origin, r.tracking_code),
+        code: formatCode(r.tracking_code), conditionsUrl: `${origin}/studio/legal.html#condiciones`, extra }),
+    }) : null,
+    rpc("api_auto_task", { p_key: `preparar:${r.order_id}`, p_title: `Preparar la web de ${r.names}${day ? ` (entrega el ${day})` : ""}`,
+      p_notes: `Web incluida (0 €): han aceptado las condiciones.${r.wedding_id ? "" : " Créala desde la ficha del cliente («Crear su web»)."}`, p_order_id: r.order_id }),
+    notifyLuis({
+      subject: `Web confirmada sin pago: ${r.names} (0 €)`,
+      lines: [`Pedido ${r.number}${r.plan ? ` · ${r.plan}` : ""}`, "Va incluida y han aceptado las condiciones: ya puedes seguir con ella.", r.promised ? `Entrega prometida: ${r.promised}` : ""],
+      panelUrl: r.client_id ? `${origin}/panel/#/clientes/${r.client_id}` : `${origin}/panel/`,
+    }),
+  ]).then((all) => all.forEach((x) => { if (x.status === "rejected") console.error("web a 0 €", x.reason?.message); }));
 }
 
 export async function afterRefund(r, origin) {

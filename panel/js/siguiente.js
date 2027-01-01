@@ -84,7 +84,9 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
   }
 
   const due = order.total_cents - paidOf(order);
-  const paid = due <= 0;
+  // Web incluida (0 €): no hay nada que cobrar, pero falta que acepten las condiciones en su página.
+  const toConfirm = due <= 0 && order.status === "pendiente_pago" && Boolean(planName(order)) && !paidOf(order);
+  const paid = due <= 0 && !toConfirm;
   const rounds = roundsOf(order);
   const latest = proposals[0] || null;
   const approved = Boolean(order.approved_at || latest?.approved_at);
@@ -96,6 +98,10 @@ export function nextStep({ lead = null, client = null, order = null, wedding = n
   // Se la quedan (o es Esencial, que se entrega tal cual): falta que paguen desde su página.
   if (!paid && (approved || rounds === 0)) {
     const why = approved ? "Dijeron «Me la quedo»." : "Su tarifa es Esencial, se entrega tal cual.";
+    if (toConfirm) {
+      return step("confirmar", "Falta que la confirmen", `${why} Va incluida (0 €): solo tienen que aceptar las condiciones en su página. No la publiques antes.`,
+        wedding ? ["enlace-pago"] : ["enlace-pago", "crear-web"], "wait");
+    }
     return step("pago", "Falta el pago", `${why} Faltan ${eur(due)}: pagan desde su página. Si te pagan por Bizum o transferencia, apúntalo.`,
       wedding ? ["enlace-pago", "apuntar-pago"] : ["enlace-pago", "apuntar-pago", "crear-web"], "wait");
   }
