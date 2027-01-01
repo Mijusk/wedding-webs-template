@@ -1,5 +1,6 @@
 import { $ } from "./util.js";
 import { showInFrame } from "./preview.js";
+import { sameCouple } from "./wedding.js";
 
 // Portada: según escriben sus nombres, el móvil de al lado ya es su web. Solo cambian los
 // nombres (el resto es la web de ejemplo tal cual); al pulsar, sigue el paso a paso con ellos.
@@ -68,10 +69,31 @@ export function setupQuick({ style, url, withTheme, onStart }) {
     form.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     input.focus({ preventScroll: true });
   };
-  [a, b].forEach((i) => i.addEventListener("input", () => { if (!missing()) { label.textContent = labelText; form.classList.remove("is-missing"); } }));
+  [a, b].forEach((i) => i.addEventListener("input", () => { if (!missing()) { label.textContent = labelText; form.classList.remove("is-missing"); } syncGo(); }));
+
+  // Ya tienen su web y la han cerrado: la portada la recuerda y el botón vuelve a ella (antes empezaba
+  // otra vez el juego). Si cambian un nombre, vuelve a ser «Crear nuestra web».
+  const go = form.querySelector(".quick__go"), goText = go.innerHTML;
+  const hereText = "Vuestra web sigue aquí";
+  let made = null; // los nombres de su web
+  const isMade = () => sameCouple(made, names());
+  function syncGo() {
+    if (!made) return;
+    go.innerHTML = isMade() ? 'Volver a nuestra web <span aria-hidden="true">→</span>' : goText;
+    if (isMade()) label.textContent = hereText;
+    else if (label.textContent === hereText) label.textContent = labelText;
+  }
   return {
     paint,
     names,
+    isMade,
+    remember: (couple) => {
+      made = couple;
+      [a.value, b.value] = couple;
+      form.classList.remove("is-missing");
+      syncGo();
+      paint().catch(() => {});
+    },
     ready: () => !missing(),
     focus: () => focusName(missing() || a),
   };
